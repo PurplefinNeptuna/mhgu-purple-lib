@@ -201,5 +201,20 @@
     "verify": "31 game windows, 10 vtable slots",
     "kind": "diagnostic",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r13_2026_11_14": {
+    "emulators": "Eden and MHGURecomp 0.16.1",
+    "nro_sha256": "5b638b12d94c8317... (installed matches)",
+    "user": "tested on eden and mhgurecomp, mod options help does not work in village nor quest",
+    "log": "Every press on both: diagnostic: (-) in Mod Options: help opened false; no-help flag 1, cell +0x200 0, cell +0x1a4 0; guide preset 0x2 flags 0x1 (Eden 14 lines, MHGURecomp 95).",
+    "finding": "0x65ed60 refuses because the start menu's page sets 0x176fdf8 to 1 on the Options page, in the village and in a quest; the UI-manager conditions are clear."
+  },
+  "static_r14": {
+    "date": "2026-11-14",
+    "nro_sha256": "96829b2f9402996119b8b9cdf4a21cb6386a03d60c3060d65195a356752ee856",
+    "host_tests": 38,
+    "verify": "34 game windows, 10 vtable slots",
+    "kind": "diagnostic",
+    "runtime_test": "NOT RUN"
   }
 }

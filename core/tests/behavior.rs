@@ -16,7 +16,7 @@ fn word(window: &[u8; 64], index: usize) -> u32 {
 fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
     let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab7c0, 0x5ababc, 0x5aa968, 0xbaade4];
     assert_eq!(SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(), targets);
-    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, CURSOR_MODE, HELP_OPEN, HELP_BUTTON, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK, TEXT_SET, BODY_SET, HELP_CLOSE] {
+    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, CURSOR_MODE, HELP_OPEN, HELP_BUTTON, QUEST_MENU, NO_HELP_SET, NO_HELP_CLEAR, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK, TEXT_SET, BODY_SET, HELP_CLOSE] {
         assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
     }
     assert_eq!(SIGNATURES.last().unwrap().0, 0x172e52c, "build note last");

@@ -137,9 +137,10 @@ fn log_help_diagnostic(stage: u8) {
     let d = |i: usize| DIAG[i].load(Ordering::Relaxed);
     if stage == 1 {
         log::info!(
-            "{TAG} diagnostic: (-) in Mod Options: help opened {}; no-help flag {}, cell +0x200 {}, cell +0x1a4 {}; guide preset {:#x} flags {:#x}",
+            "{TAG} diagnostic: (-) in Mod Options: help opened {}; no-help flag {} (cleared for the call), quest menu state {}, cell +0x200 {}, cell +0x1a4 {}; guide preset {:#x} flags {:#x}",
             d(DIAG_OPENED) != 0,
             d(DIAG_NO_HELP),
+            d(DIAG_QUEST_STATE) as i32,
             d(DIAG_BLOCK),
             d(DIAG_OPEN_BLOCK),
             d(DIAG_PRESET),
@@ -147,7 +148,9 @@ fn log_help_diagnostic(stage: u8) {
         );
     } else {
         log::info!(
-            "{TAG} diagnostic: the help closed; guide preset {:#x} flags {:#x} (before opening {:#x} {:#x})",
+            "{TAG} diagnostic: the help closed after {} frames; no-help flag {}; guide preset {:#x} flags {:#x} (before opening {:#x} {:#x})",
+            d(DIAG_FRAMES),
+            d(DIAG_NO_HELP_AFTER),
             d(DIAG_PRESET_AFTER),
             d(DIAG_FLAGS_AFTER),
             d(DIAG_PRESET),

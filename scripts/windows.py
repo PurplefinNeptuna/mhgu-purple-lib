@@ -36,6 +36,9 @@ WINDOWS = [
     (0x65f858, 'call: L/R swapped for ZL/ZR'),
     (0x65ed60, 'call: open the help screen (category, topic)'),
     (0x65f830, 'call: the help button mask'),
+    (0x677880, 'call: the quest start menu object, or 0 outside a quest'),
+    (0x65efc8, 'call: set the no-help flag'),
+    (0x65efcc, 'call: clear the no-help flag'),
     (0x172e52c, 'GNU note with the build ID'),
 ]
 

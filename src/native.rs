@@ -73,6 +73,14 @@ pub fn help_open(category: u32, topic: u32) {
 pub fn help_button() -> u32 {
     unsafe { native!(HELP_BUTTON, fn() -> u32)() }
 }
+/// The game's setters of the no-help flag.
+pub fn no_help(on: bool) {
+    unsafe { native!(if on { NO_HELP_SET } else { NO_HELP_CLEAR }, fn())() }
+}
+/// The quest start menu object, or 0 outside a quest.
+pub fn quest_menu() -> u32 {
+    unsafe { native!(QUEST_MENU, fn() -> u32)() }
+}
 /// ForGame's update of the Options window.
 pub fn forgame_update(window: u32) {
     unsafe { native!(FORGAME_UPDATE, fn(u32))(window) }

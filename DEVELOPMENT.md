@@ -1,6 +1,6 @@
 # Purple-lib: development
 
-**Current state.** r13 DEVELOPMENT diagnostic at `build/purple-lib/candidates/r13/`, not run: r12
+**Current state.** r14 DEVELOPMENT diagnostic at `build/purple-lib/candidates/r14/`, not run: r12
 plus phase 1 of `work/purple-lib-mod-help/PLAN.md` ((−) in Mod Options opens the Village/Hub help;
 the copy's slot 0x4c waits while it is open). r12 ran on MHGURecomp and r11 on Eden too. API
 version 2 only: rows up to 65535 values, up to 255 rows a set, a no-wrap flag, `value_text`, action

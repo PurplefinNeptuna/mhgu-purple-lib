@@ -401,7 +401,7 @@ extern "C" fn v_frame(this: u32) {
 static HELP_OPEN_FROM_OPTIONS: AtomicBool = AtomicBool::new(false);
 /// At the press: `NO_HELP`, manager-cell +0x200 and +0x1a4, whether the help opened; the guide's
 /// preset and flags before opening and after the close.
-pub static DIAG: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+pub static DIAG: [AtomicU32; 11] = [const { AtomicU32::new(0) }; 11];
 pub const DIAG_NO_HELP: usize = 0;
 pub const DIAG_BLOCK: usize = 1;
 pub const DIAG_OPEN_BLOCK: usize = 2;
@@ -410,6 +410,12 @@ pub const DIAG_PRESET: usize = 4;
 pub const DIAG_FLAGS: usize = 5;
 pub const DIAG_PRESET_AFTER: usize = 6;
 pub const DIAG_FLAGS_AFTER: usize = 7;
+/// The quest start menu's +0xb0c at the press (0xffffffff outside a quest), and the frames the help
+/// stayed open.
+pub const DIAG_QUEST_STATE: usize = 8;
+pub const DIAG_FRAMES: usize = 9;
+/// `NO_HELP` after the help closed.
+pub const DIAG_NO_HELP_AFTER: usize = 10;
 
 /// The help screen object, or 0.
 fn help_object() -> u32 {
@@ -431,7 +437,17 @@ fn press_help() {
         DIAG[DIAG_PRESET].store(word(guide + GUIDE_PRESET), Ordering::Relaxed);
         DIAG[DIAG_FLAGS].store(word(guide + GUIDE_FLAGS), Ordering::Relaxed);
     }
+    let quest = native::quest_menu();
+    DIAG[DIAG_QUEST_STATE].store(if quest == 0 { u32::MAX } else { word(quest + QUEST_MENU_STATE) }, Ordering::Relaxed);
+    DIAG[DIAG_FRAMES].store(0, Ordering::Relaxed);
+    // The page sets `NO_HELP`; only the opener reads it during this call, so clear it through the
+    // game's setter for the call and set it again after, as the page had it.
+    let no_help = word(base() + NO_HELP) != 0;
+    native::no_help(false);
     native::help_open(DIAGNOSTIC_CATEGORY, 0xffff);
+    if no_help {
+        native::no_help(true);
+    }
     let opened = help_is_open();
     DIAG[DIAG_OPENED].store(opened as u32, Ordering::Relaxed);
     HELP_OPEN_FROM_OPTIONS.store(opened, Ordering::Release);
@@ -443,9 +459,11 @@ fn press_help() {
 extern "C" fn v_update(this: u32) {
     if HELP_OPEN_FROM_OPTIONS.load(Ordering::Acquire) {
         if help_is_open() {
+            DIAG[DIAG_FRAMES].fetch_add(1, Ordering::Relaxed);
             return;
         }
         HELP_OPEN_FROM_OPTIONS.store(false, Ordering::Release);
+        DIAG[DIAG_NO_HELP_AFTER].store(word(base() + NO_HELP), Ordering::Relaxed);
         if let Some(guide) = guide() {
             DIAG[DIAG_PRESET_AFTER].store(word(guide + GUIDE_PRESET), Ordering::Relaxed);
             DIAG[DIAG_FLAGS_AFTER].store(word(guide + GUIDE_FLAGS), Ordering::Relaxed);

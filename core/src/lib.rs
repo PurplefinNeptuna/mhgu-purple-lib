@@ -67,8 +67,17 @@ pub const HELP_OPEN: u32 = 0x65ed60;
 pub const HELP_OBJECT: u32 = 7;
 /// The game's help button: menu bit 0x1, (−), or 0x8, (+), when `sUserInfo` +0x446d is set.
 pub const HELP_BUTTON: u32 = 0x65f830;
-/// "No help now": set to 1 by `0x5aab8c`, to 0 by `0x5ab320`, from the start menus' page code.
+/// "No help now", a start-menu page is open: set to 1 by `0x5aab8c` and by the help's own update,
+/// to 0 by `0x5ab320`. Read only by the help opener (`0x65eddc`) and the query `0x65ee6c`.
 pub const NO_HELP: u32 = 0x176fdf8;
+/// The game's setters of `NO_HELP`: 1 and 0.
+pub const NO_HELP_SET: u32 = 0x65efc8;
+pub const NO_HELP_CLEAR: u32 = 0x65efcc;
+/// In a quest (`0x3f8678` on the session is 1) the start menu object, else 0. The help's own update
+/// (`0x5aa9fc`, slot 0x4c) closes the help and sets `NO_HELP` while that object's +0xb0c is neither
+/// 0 nor 19.
+pub const QUEST_MENU: u32 = 0x677880;
+pub const QUEST_MENU_STATE: u32 = 0xb0c;
 pub const UI_CELL_HELP_BLOCK: u32 = 0x200;
 pub const UI_CELL_OPEN_BLOCK: u32 = 0x1a4;
 /// The help category the diagnostic opens: Village/Hub.
