@@ -132,5 +132,13 @@
     "core_host_tests": 30,
     "verify": "C++ example built with -Werror and no undefined symbols, 27 game windows and 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r6_2026_11_13": {
+    "emulator": "Eden",
+    "nro_sha256": "03de0bf270fdecae829733521c97e957e06134aa5189177eb4554aa52017f2fc",
+    "with": "Please do Better r31 (bb7eaeb79da077b1b4b2f264c3d7c9f7ff012da782f8857fb1416c4bc90dbae7)",
+    "user": "promote them, they work perfectly, tested twice in eden, i tested chinese too, so it works",
+    "log": "[purple-lib] r6 loaded: 10 hooks; API version 1; [purple-lib] Mod Options: 1 sets; [purple-lib] help category 18 \"Village/Hub\": 10 game topics + 1 added; [please-do-better] settings and help added to Purple-lib. No Saved: line. The log ends with Eden's ForceStop and a host SIGSEGV on shutdown, which the user reports as Eden's usual crash on a forced stop.",
+    "previous_log": "eden_log.txt.old.txt is an r5 run (382 s), with the same registration lines."
   }
 }
