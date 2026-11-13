@@ -1,33 +1,21 @@
 # Testing Purple-lib r3
 
 r3 adds phase 2 of `work/mod-menus/PLAN.md` to the phase 1 window: three built-in help topics, two
-in Village/Hub and one in the Smithy, one of which opens an ImGui window. The Options steps are
-unchanged from r2. The tester's request is quoted in that plan.
+in Village/Hub and one in the Smithy, one of which opens an ImGui window. The tester's request is quoted in that plan.
 
 ## Steps
 
-Run each on Eden, Ryubing and MHGURecomp where you can, with your usual mods (WishFinder
-included). After each run send that emulator's log: Eden `eden_log.txt`, Ryubing
+The Options submenu and Mod Options are unchanged since r2, which ran on all three emulators, so
+only the help needs a run. Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing
 `portable/Logs/` (newest), MHGURecomp `recomplog.txt`.
 
-1. In the village, open the start menu and choose Options. A two-row menu should appear
-   beside it: Options and Mod Options. Note where it sits on screen.
-2. Choose Options. The game's Options should look and work as before. Close it with B; the
-   cursor should come back to the two-row menu.
-3. Choose Mod Options. The title should read "Purple-lib test A", with 10 rows over two pages
-   (Left/Right). Change a few rows with A and Left/Right, keep one with A and cancel one with B.
-   Check "Sixteen labels" runs 1..16 and wraps.
-4. Press R, then L: the title should switch between "Purple-lib test A" and "Purple-lib test B"
-   (3 rows), on page 1 row 1, with a cursor sound.
-5. Close with B and open Mod Options again: the values you kept should still show.
-6. Repeat steps 1 to 4 inside a quest.
-7. Open Help in the village (the Help shown at the bottom right). The topic list should have a
+1. Open Help in the village (the Help shown at the bottom right). The topic list should have a
    second page holding "Purple-lib pages" and "Purple-lib window" after the game's 10 topics.
    Open "Purple-lib pages": its title and three pages should read as Purple-lib's, page counter
-   1 / 3. Go back with B, then check two game topics still read as before ("Settings & Search").
-8. Choose "Purple-lib window": the help should close and a "Purple-lib test window" appear.
+   1 / 3. Go back with B, then check a game topic still reads as before ("Settings & Search").
+2. Choose "Purple-lib window": the help should close and a "Purple-lib test window" appear.
    Close it with B or its Close button, then open Help again.
-9. Open the Smithy's help: "Purple-lib smithy test" should follow the game's 12 topics, with two
+3. Open the Smithy's help: "Purple-lib smithy test" should follow the game's 12 topics, with two
    pages. Open another facility's help (Courier, Palico Board) and check it is unchanged.
 
 ## Log lines
