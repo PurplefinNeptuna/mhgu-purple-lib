@@ -1,4 +1,4 @@
-/* Purple-lib API version 1, for C and C++ Forge plugins (see ../../API.md).
+/* Purple-lib API version 1, for C++ (and C) Forge plugins (see ../../API.md).
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  */
 #ifndef PURPLELIB_H
@@ -51,7 +51,10 @@ typedef struct {
     void (*open)(void *context);     /* optional */
 } PurpleLibHelp;
 
-#if defined(__arm__)
+#if defined(__arm__) && defined(__cplusplus)
+static_assert(sizeof(PurpleLibOptions) == 32, "Purple-lib API 1 record size");
+static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 1 record size");
+#elif defined(__arm__)
 _Static_assert(sizeof(PurpleLibOptions) == 32, "Purple-lib API 1 record size");
 _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 1 record size");
 #endif

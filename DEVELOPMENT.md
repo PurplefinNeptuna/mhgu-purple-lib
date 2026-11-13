@@ -3,7 +3,7 @@
 **Current state.** r5 DEVELOPMENT candidate at `build/purple-lib/candidates/r5/`, not run; r4 is
 the last accepted build (Eden, Ryubing and MHGURecomp, with Please do Better r30). r5 adds the L/R
 hint to the button guide while two or more mods have pages, translates Purple-lib's own text into
-the game's seven languages, and ships a C and a Rust example (`examples/`, tested). The API, the
+the game's seven languages, and ships a C++ and a Rust example (`examples/`, tested). The API, the
 window and the help code are unchanged since r4. [Install](README.md); [status](DISTRIBUTION.json);
 [tester steps](TESTING.md); [results](EVIDENCE.json).
 
@@ -91,10 +91,11 @@ The language passed to callbacks is session (`0x188ca48`) +0xa5, 0 before the se
 
 ## Examples
 
-`examples/c/` (header and plugin source) and `examples/rust/purple_lib_client.rs` find Purple-lib
-and register a two-row page and a two-page topic. `verify.py` compiles the C example with the
-workspace's C plugin flags under `-Werror` and refuses any undefined symbol (C plugins link no
-libnx code, so it carries its own svc 0x6 wrapper). The host tests include the Rust example as a
+`examples/cpp/` (header and plugin source) and `examples/rust/purple_lib_client.rs` find Purple-lib
+and register a two-row page and a two-page topic. `verify.py` compiles the C++ example with the
+workspace's C++ plugin template flags under `-Werror` and refuses any undefined symbol but the
+linker's `_GLOBAL_OFFSET_TABLE_` (template plugins compile against libnx's headers and link none of
+its code, so it carries its own svc 0x6 wrapper). The host tests include the Rust example as a
 module: its records pass `api::options_acceptable`/`help_acceptable` and a real `Registry`, its rows
 pass `row_acceptable` in English and French, and its `nro_symbol` finds the three exports in this
 build's NRO at the addresses `arm-none-eabi-nm` gives (`build.py test` writes the listing).

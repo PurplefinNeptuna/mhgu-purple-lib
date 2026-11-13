@@ -52,12 +52,15 @@ def verify():
     disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
     writes=[line for line in disasm.splitlines() if GE_AFFECTING.search(line)]
     if writes: raise ValueError('GE-affecting instruction emitted: '+str(writes[:5]))
-    # The C example builds for the Switch with the workspace's C plugin flags and imports nothing.
-    gcc=Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-gcc';example=CARGO_TARGET/'example.o'
-    subprocess.run([gcc,'-std=c11','-Wall','-Wextra','-Werror','-O2','-fPIC','-marm','-march=armv8-a+crc+crypto','-mfloat-abi=softfp',
-        '-mfpu=crypto-neon-fp-armv8','-fno-builtin','-c',MOD/'examples/c/example.c','-o',example],check=True)
-    undefined=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-u',example],text=True).split()
-    if undefined: raise ValueError('C example imports '+str(undefined))
+    # The C++ example builds for the Switch with the workspace's C++ plugin template flags and imports
+    # nothing but the linker-provided GOT symbol.
+    gxx=Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-g++';example=CARGO_TARGET/'example.o'
+    subprocess.run([gxx,'-std=c++17','-Wall','-Wextra','-Werror','-O2','-fPIC','-marm','-march=armv8-a+crc+crypto',
+        '-mfloat-abi=softfp','-mfpu=crypto-neon-fp-armv8','-fno-exceptions','-fno-rtti','-fno-unwind-tables',
+        '-fno-asynchronous-unwind-tables','-fno-threadsafe-statics','-fno-builtin','-fno-tree-loop-distribute-patterns',
+        '-c',MOD/'examples/cpp/example.cpp','-o',example],check=True)
+    undefined=set(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-u',example],text=True).split())-{'U','_GLOBAL_OFFSET_TABLE_'}
+    if undefined: raise ValueError('C++ example imports '+str(undefined))
     expected={'romfs/nativeNX/plugins/'+NRO,'manifest.txt'}
     package=BUILD_ROOT/'package';actual={str(p.relative_to(package)) for p in package.rglob('*') if p.is_file()}
     if actual!=expected: raise ValueError('Unexpected runtime payload files: '+str(actual))
@@ -65,5 +68,5 @@ def verify():
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':[hex(w) for w in windows],
         'hook_addresses':[hex(h) for h in HOOKS],'hook_abi_bytes':24,'ordinary_hook_slot_bytes':16,'text_relocations':False,
         'ge_affecting_instructions':0,'runtime_test':'NOT RUN'})
-    print('PASS: native imports, C example, 27 game windows, 9 vtable slots, GE audit, exports and payload inventory')
+    print('PASS: native imports, C++ example, 27 game windows, 9 vtable slots, GE audit, exports and payload inventory')
 if __name__=='__main__': verify()

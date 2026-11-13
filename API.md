@@ -143,14 +143,17 @@ language you do not translate; Purple-lib shows whatever string you return.
 
 Two complete, built and tested examples add the same two-row page and two-page help topic:
 
-- C: [`examples/c/example.c`](examples/c/example.c) with the header
-  [`examples/c/purplelib.h`](examples/c/purplelib.h). Call `example_register()` from your
-  `forge_onInit` and poll `example_take_save()` from your `forge_onUpdate`. Purple-lib's `verify`
-  builds it for the Switch with the workspace's C plugin flags and checks it imports nothing.
+- C++: [`examples/cpp/example.cpp`](examples/cpp/example.cpp) with the header
+  [`examples/cpp/purplelib.h`](examples/cpp/purplelib.h) (also usable from C). It is written as the
+  workspace's C++ plugin template is (`g++ -std=c++17`, no exceptions, no RTTI, no standard
+  library) and ends with the `forge_onInit` that registers and the `forge_onUpdate` that saves.
+  Purple-lib's `verify` builds it for the Switch with the template's flags and checks it imports
+  nothing.
 - Rust with forge-rs: [`examples/rust/purple_lib_client.rs`](examples/rust/purple_lib_client.rs).
   Copy it into your plugin's `src/`; its header comment shows the `forge_onInit` and
   `forge_onUpdate` that use it. Purple-lib's host tests register its records through the real
   checks and run its symbol lookup on Purple-lib's own built NRO.
 
-Both carry their own `svcQueryMemory` wrapper, because Forge exports no memory query and a C
-plugin built from the workspace template links no libnx library code.
+Both carry their own `svcQueryMemory` wrapper, because Forge exports no memory query and a C++
+plugin built from the workspace template compiles against libnx's headers but links none of its
+code.
