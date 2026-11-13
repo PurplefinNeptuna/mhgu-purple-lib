@@ -5,6 +5,7 @@
 #![no_std]
 mod help;
 mod hooks;
+mod input;
 mod menu;
 mod native;
 mod platform;
@@ -72,6 +73,7 @@ pub extern "C" fn forge_onInit() {
     detours[HELP_FILL] = help::grid_fill as *const () as u32;
     detours[HELP_PAGE] = help::page_draw as *const () as u32;
     detours[HELP_MODE] = help::mode_switch as *const () as u32;
+    detours[PAD_MOVE] = input::pad_move as *const () as u32;
     // The window copy first: a class it does not recognise leaves the game with no hook at all.
     match window::build().and_then(|()| hooks::install(base, &detours)) {
         Ok(()) => {
@@ -151,6 +153,7 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
             ),
             Event::Closed { .. } => window::notify_closed(),
             Event::HelpOpen { number } => help::open(number),
+            Event::Action { set, row } => window::action(set as usize, row as u32),
         }
     }
     let dropped = EVENTS.take_dropped();

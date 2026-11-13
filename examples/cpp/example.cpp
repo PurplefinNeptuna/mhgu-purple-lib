@@ -1,7 +1,7 @@
 // Purple-lib example for a C++ Forge plugin.
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //
-// This file adds one Mod Options page (four rows) and one help topic (two pages) through
+// This file adds one Mod Options page (five rows) and one help topic (two pages) through
 // Purple-lib, and the plugin still loads when Purple-lib is not installed. It is written as the
 // workspace's C++ plugin template is: g++ -std=c++17, no exceptions, no RTTI, no standard
 // library. Copy the `purple` namespace into your plugin.cpp and call it from your Forge callbacks,
@@ -15,8 +15,10 @@
 // 3. It checks the API version, then passes OPTIONS and HELP, which Purple-lib copies.
 // 4. Purple-lib's first update checks the rows once, then shows them. From then on it calls the
 //    callbacks below: `title`, `row` and `value_text` to draw, `get` and `set` as the player
-//    changes values, `closed` when the window closes after a change.
-// 5. Your forge_onUpdate saves when `closed` flagged it.
+//    changes values, `closed` when the window closes after a change, `action` when the player
+//    presses A on the "Window" row.
+// 5. Your forge_onUpdate saves when `closed` flagged it, and your forge_onImGuiFreeRender draws
+//    the window `action` opened, calling purplelib_hold_input every frame it is open.
 //
 // purplelib.h documents each record field; Purple-lib's API.md has the full rules.
 #include <stddef.h>
@@ -142,19 +144,24 @@ uint32_t find_purple_lib() {
 // This example keeps four settings: Enabled (Off/On) and Strength (Low/Medium/High), two labels
 // rows; Volume (0% to 100% in steps of 5), a numbers row that stops at both ends; and Letter (the
 // 24 Greek letters), a text row that wraps. A value is 0-based in every row. Purple-lib never
-// stores them: it asks `get` when it draws and calls `set` when the player changes one.
+// stores them: it asks `get` when it draws and calls `set` when the player changes one. A fifth
+// row, Window, is an action row that opens the mod's own window.
 
 // Your mod's own state. `set` and `get` run inside the game's update, so they only store and read
 // these values: no file access, no locks, no logging there.
 // Volume is 0..20 (0% to 100%); Letter is an index into LETTERS.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile bool g_save_pending = false;
+volatile bool g_window_open = false;
+// purplelib_hold_input, found at registration.
+PurpleLibHoldInputFn g_hold_input = nullptr;
 
 // Every string handed to Purple-lib stays valid for the whole run, because the game's interface
 // keeps the pointers: string literals and static arrays are.
 const char *const OFF_ON[] = {"Off", "On"};
 const char *const OFF_ON_FR[] = {"Désactivé", "Activé"};
 const char *const STRENGTH[] = {"Low", "Medium", "High"};
+const char *const OPEN[] = {"Open"};
 const char *const LETTERS[24] = {
     "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda", "Mu",
     "Nu", "Xi", "Omicron", "Pi", "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega",
@@ -202,6 +209,14 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out->kind = PURPLELIB_ROW_TEXT;
         out->value_count = 24;
         return true;
+    case 4:
+        // A opens the mod's own window, through `action`; "Open" shows on the right.
+        out->name = "Window";
+        out->help = "Opens the example's own window.";
+        out->kind = PURPLELIB_ROW_ACTION;
+        out->labels = OPEN;
+        out->label_count = 1;
+        return true;
     default:
         return false;
     }
@@ -221,6 +236,11 @@ void set(void *, uint32_t index, uint32_t value) {
     if (index < 4) g_settings[index] = value;
 }
 
+// A was pressed on the Window row: open the window forge_onImGuiFreeRender draws.
+void action(void *, uint32_t index) {
+    if (index == 4) g_window_open = true;
+}
+
 // The window closed after a change. This runs from Purple-lib's forge_onUpdate, so it could save
 // here; this example flags its own forge_onUpdate instead, to keep file access in one place.
 void closed(void *) { g_save_pending = true; }
@@ -229,9 +249,9 @@ void closed(void *) { g_save_pending = true; }
 const char *help_page(void *, uint32_t, uint32_t index) { return index < 2 ? PAGES[index] : nullptr; }
 
 // The records Purple-lib copies. Fields in order: size, context, title, row count, row, get, set,
-// closed, value_text; then size, context, category (18 is the village and hub Help), page count,
-// title, page, open (nullptr: show the pages).
-const PurpleLibOptions OPTIONS = {sizeof(PurpleLibOptions), nullptr, title, 4, row, get, set, closed, value_text};
+// closed, value_text, action; then size, context, category (18 is the village and hub Help), page
+// count, title, page, open (nullptr: show the pages).
+const PurpleLibOptions OPTIONS = {sizeof(PurpleLibOptions), nullptr, title, 5, row, get, set, closed, value_text, action};
 const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18, 2, title, help_page, nullptr};
 
 // ---- Registration, from forge_onInit -----------------------------------------------------------
@@ -245,9 +265,11 @@ Registered register_with_purple_lib() {
     auto version = reinterpret_cast<PurpleLibVersionFn>(nro_symbol(base, "purplelib_api_version"));
     auto add_options = reinterpret_cast<PurpleLibAddOptionsFn>(nro_symbol(base, "purplelib_add_options"));
     auto add_help = reinterpret_cast<PurpleLibAddHelpFn>(nro_symbol(base, "purplelib_add_help"));
-    if (!version || !add_options || !add_help) return Registered::Missing;
+    auto hold_input = reinterpret_cast<PurpleLibHoldInputFn>(nro_symbol(base, "purplelib_hold_input"));
+    if (!version || !add_options || !add_help || !hold_input) return Registered::Missing;
     // Another version lays out the records differently: do not register.
     if (version() != PURPLELIB_API_VERSION) return Registered::OtherVersion;
+    g_hold_input = hold_input;
     const bool options = add_options(&OPTIONS);
     const bool help = add_help(&HELP);
     return options && help ? Registered::Done : Registered::Refused;
@@ -271,5 +293,14 @@ extern "C" void forge_onUpdate(float) {
     if (purple::g_save_pending) {
         purple::g_save_pending = false;
         // Write your settings file here.
+    }
+}
+
+// Your own window, opened by the Window row.
+extern "C" void forge_onImGuiFreeRender() {
+    if (purple::g_window_open) {
+        // Keep the game from reacting to the buttons while the window is open.
+        if (purple::g_hold_input) purple::g_hold_input();
+        // Draw the window here with ImGui; set purple::g_window_open = false when it closes.
     }
 }

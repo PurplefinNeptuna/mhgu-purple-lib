@@ -27,6 +27,9 @@ pub fn cursor_length(cursor: u32, count: u32) {
     unsafe { native!(CURSOR_LENGTH, fn(u32, u32, u32))(cursor, count, 3) }
 }
 /// Size the start menu's submenu cursor, as the game's own sizers do.
+pub fn cursor_mode(cursor: u32, mode: u32) {
+    unsafe { native!(CURSOR_MODE, fn(u32, u32))(cursor, mode) }
+}
 pub fn submenu_rows(menu: u32, rows: u32) {
     unsafe { native!(SUBMENU_ROWS, fn(u32, u32, u32))(menu, rows, 1) }
 }

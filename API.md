@@ -5,8 +5,9 @@ Options window, under **Options > Mod Options**, and its help in the game's help
 mod does not link against Purple-lib. Look each function up by name at run time, so your mod
 still loads and works when Purple-lib is missing.
 
-This is API version 2, from Purple-lib r8: rows may have up to 65535 values. Version 2 records
-do not fit version 1 (Purple-lib r4 to r7) or the other way round.
+This is API version 2, from Purple-lib r10: rows of up to 65535 values, action rows that open a
+mod's own window, and an input hold for that window. Its records do not fit those of earlier
+Purple-lib versions, or the other way round.
 
 ## Header
 
@@ -14,16 +15,15 @@ do not fit version 1 (Purple-lib r4 to r7) or the other way round.
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { PURPLELIB_ROW_LABELS = 0, PURPLELIB_ROW_NUMBERS = 1, PURPLELIB_ROW_TEXT = 2 };
+enum { PURPLELIB_ROW_LABELS = 0, PURPLELIB_ROW_NUMBERS = 1, PURPLELIB_ROW_TEXT = 2, PURPLELIB_ROW_ACTION = 3 };
 enum { PURPLELIB_ROW_NO_WRAP = 1 };
 
 typedef struct {
     const char *name;            // row name
     const char *help;            // help-bar line while the cursor is on the row, or NULL
-    const char *const *labels;   // labels rows: label_count strings
-    uint32_t label_count;        // labels rows: 2..65535
-    // labels rows use the four fields above; numbers and text rows the ones below
-    uint32_t kind;               // PURPLELIB_ROW_LABELS (0), _NUMBERS or _TEXT
+    const char *const *labels;   // labels rows: label_count strings; action rows: the text on the right
+    uint32_t label_count;        // labels rows: 2..65535; action rows: 0 or 1
+    uint32_t kind;               // PURPLELIB_ROW_LABELS (0), _NUMBERS, _TEXT or _ACTION
     uint32_t value_count;        // numbers and text rows: 2..65535
     int32_t first;               // numbers rows: the number value 0 shows
     int32_t step;                // numbers rows: added per value, not 0
@@ -32,7 +32,7 @@ typedef struct {
 } PurpleLibOptionRow;
 
 typedef struct {
-    uint32_t size;               // sizeof(PurpleLibOptions): 36
+    uint32_t size;               // sizeof(PurpleLibOptions): 40
     void *context;               // passed back to every callback
     const char *(*title)(void *context, uint32_t language);   // window title, usually your mod's name
     uint32_t row_count;          // 1..22, fixed
@@ -42,6 +42,8 @@ typedef struct {
     void (*closed)(void *context);                            // optional
     // required when a row is PURPLELIB_ROW_TEXT
     const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
+    // required when a row is PURPLELIB_ROW_ACTION
+    void (*action)(void *context, uint32_t index);
 } PurpleLibOptions;
 
 typedef struct {
@@ -57,6 +59,7 @@ typedef struct {
 uint32_t purplelib_api_version(void);                         // returns 2
 bool purplelib_add_options(const PurpleLibOptions *options);
 bool purplelib_add_help(const PurpleLibHelp *help);
+void purplelib_hold_input(void);                              // every frame your own window is open
 ```
 
 Both `add` functions copy the record and return false when they refuse it: a wrong `size`, a
@@ -107,7 +110,7 @@ A value is 0-based too: an index into `labels`, or 0..`value_count`-1.
 
 `get` and `set` run inside the game's update. Keep them short: no file access, no locks, no
 logging. `closed`, `title`, `row` and the help callbacks may run in either place; only
-`closed` and `open` are guaranteed to run from Purple-lib's `forge_onUpdate`.
+`closed`, `action` and `open` are guaranteed to run from Purple-lib's `forge_onUpdate`.
 
 ### Row kinds
 
@@ -119,6 +122,7 @@ only the first four fields is a labels row that wraps.
 | `PURPLELIB_ROW_LABELS` | `labels`, `label_count` 2..65535 | `labels[v]` |
 | `PURPLELIB_ROW_NUMBERS` | `value_count` 2..65535, `first`, `step` (not 0), `suffix` | `first + v * step`, then `suffix` |
 | `PURPLELIB_ROW_TEXT` | `value_count` 2..65535, the set's `value_text` | `value_text(context, language, index, v)` |
+| `PURPLELIB_ROW_ACTION` | `labels` with one string or `label_count` 0, the set's `action` | The string, such as "Open", on the right |
 
 `PURPLELIB_ROW_NO_WRAP` stops a row at its first and last value, with the arrow hidden there, as
 the game does for its own rows; without it Left on the first value goes to the last. Holding Left
@@ -129,6 +133,21 @@ and cut at 63 bytes, at a character boundary, so `value_text`'s string need only
 next call. Keep a value
 to about 11 columns, a Chinese character counting two: the game's own values are at most that
 wide in every language.
+
+### Action rows and your own window
+
+A on an action row calls the set's `action(context, index)` from Purple-lib's `forge_onUpdate`;
+the Options window stays open, with the cursor on the row. Open your own window there (an ImGui
+window drawn from your `forge_onImGuiFreeRender`, for example). An action row has no value:
+`get` and `set` are never called for it, and holding Left or Right does nothing on it.
+
+While your window is open, call `purplelib_hold_input()` every frame. The game then gets no
+controller input, so the Options window and the game behind it stay as they are, while your
+window, which reads Forge's input, still gets it. Stop calling when your window closes: the game
+gets its input back once every button is up, so the press that closed your window does not reach
+the game. Because the calls are the only signal, a window that stops drawing gives the input
+back by itself. `purplelib_hold_input` works for any window of yours, not only one an action row
+opened, and may be called from any thread.
 
 ## Help topics
 

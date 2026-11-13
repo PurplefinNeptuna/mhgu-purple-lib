@@ -21,13 +21,16 @@
  *   runs: the game's interface keeps the pointers. Use string literals or strings you never free.
  *   value_text's string is copied at once. Strings are UTF-8.
  * - `get` and `set` run inside the game's update: keep them short, with no file access, no locks
- *   and no logging. `closed` and `open` run from Purple-lib's forge_onUpdate.
+ *   and no logging. `closed`, `action` and `open` run from Purple-lib's forge_onUpdate.
+ * - While your own window is open, call purplelib_hold_input every frame: the game then gets no
+ *   controller input, and your window, which reads Forge's input, still does. When the calls stop,
+ *   the game gets its input back once every button is up.
  *
  * Limits:
  *
  * - 22 rows a set, 8 to a page. The Options window opens the game's own confirm popups at rows 22,
  *   23 and 24 (counted from 0), so a set stops before them.
- * - A row has 2 to 65535 values, in every kind.
+ * - A labels, numbers or text row has 2 to 65535 values.
  * - About 11 columns a value, a Chinese character counting two: the game's own values are at most
  *   that wide. A value's text is cut at 63 bytes.
  * - Help topics go in help screens 1 to 18 (API.md lists them), up to 16 pages each, five lines a
@@ -54,6 +57,9 @@ enum {
     PURPLELIB_ROW_LABELS = 0,
     PURPLELIB_ROW_NUMBERS = 1,
     PURPLELIB_ROW_TEXT = 2,
+    /* A row that calls PurpleLibOptions.action when the player presses A on it; the Options window
+     * stays open. It has no value: `get` and `set` are never called for it. */
+    PURPLELIB_ROW_ACTION = 3,
 };
 
 /* PurpleLibOptionRow.flags: stop at the first and last value instead of wrapping around. */
@@ -78,11 +84,12 @@ typedef struct {
     const char *name;
     /* The help-bar line while the cursor is on the row, or NULL for none. */
     const char *help;
-    /* Labels rows: label_count strings, one per value. */
+    /* Labels rows: label_count strings, one per value. Action rows: one string, the text on the
+     * right (such as "Open"), or none. */
     const char *const *labels;
-    /* Labels rows: 2..65535, the same at every call. */
+    /* Labels rows: 2..65535, the same at every call. Action rows: 0 or 1. */
     uint32_t label_count;
-    /* PURPLELIB_ROW_LABELS (0), PURPLELIB_ROW_NUMBERS or PURPLELIB_ROW_TEXT. */
+    /* PURPLELIB_ROW_LABELS (0), PURPLELIB_ROW_NUMBERS, PURPLELIB_ROW_TEXT or PURPLELIB_ROW_ACTION. */
     uint32_t kind;
     /* Numbers and text rows: 2..65535 values, the same at every call. */
     uint32_t value_count;
@@ -92,14 +99,14 @@ typedef struct {
     int32_t step;
     /* Numbers rows: text after the number, such as "%", or NULL. */
     const char *suffix;
-    /* PURPLELIB_ROW_NO_WRAP or 0, the same at every call. */
+    /* PURPLELIB_ROW_NO_WRAP or 0, the same at every call; 0 for action rows. */
     uint32_t flags;
 } PurpleLibOptionRow;
 
 /* Your Mod Options page set. The window shows eight rows a page; L and R switch between the mods
  * that registered one. */
 typedef struct {
-    /* sizeof(PurpleLibOptions): 36 on the Switch. */
+    /* sizeof(PurpleLibOptions): 40 on the Switch. */
     uint32_t size;
     /* Passed back unchanged to every callback. */
     void *context;
@@ -122,6 +129,9 @@ typedef struct {
      * copies it at once, so it need only stay valid until your next call. Purple-lib's first
      * update asks for each text row's first and last value and drops the set if either is NULL. */
     const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
+    /* Required when a row is PURPLELIB_ROW_ACTION: the player pressed A on row `index`. Runs from
+     * Purple-lib's forge_onUpdate. */
+    void (*action)(void *context, uint32_t index);
 } PurpleLibOptions;
 
 /* A help topic, added after the game's own topics in one help screen. Its pages turn with Left
@@ -147,18 +157,19 @@ typedef struct {
 
 /* The records' sizes on the Switch, where pointers are 4 bytes. */
 #if defined(__arm__) && defined(__cplusplus)
-static_assert(sizeof(PurpleLibOptions) == 36, "Purple-lib API 2 record size");
+static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 2 record size");
 static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 2 record size");
 static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 2 record size");
 #elif defined(__arm__)
-_Static_assert(sizeof(PurpleLibOptions) == 36, "Purple-lib API 2 record size");
+_Static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 2 record size");
 _Static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 2 record size");
 _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 2 record size");
 #endif
 
-/* The three exports, looked up by these names in Purple-lib's NRO: purplelib_api_version,
- * purplelib_add_options and purplelib_add_help. */
+/* The four exports, looked up by these names in Purple-lib's NRO: purplelib_api_version,
+ * purplelib_add_options, purplelib_add_help and purplelib_hold_input. */
 typedef uint32_t (*PurpleLibVersionFn)(void);
+typedef void (*PurpleLibHoldInputFn)(void);
 typedef bool (*PurpleLibAddOptionsFn)(const PurpleLibOptions *options);
 typedef bool (*PurpleLibAddHelpFn)(const PurpleLibHelp *help);
 

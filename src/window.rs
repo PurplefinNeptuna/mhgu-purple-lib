@@ -8,6 +8,8 @@
 use crate::native::{self, base};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
 use crate::registry;
+use crate::EVENTS;
+use purple_lib_core::events::Event;
 use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use purple_lib_core::api::{self, OptionRow, Options};
@@ -109,12 +111,13 @@ pub fn build() -> Result<(), &'static str> {
     for (i, slot) in table.iter_mut().enumerate() {
         *slot = word(source + i as u32 * 4);
     }
-    let replace: [(u32, u32); 7] = [
+    let replace: [(u32, u32); 8] = [
         (SLOT_COUNT, v_count as *const () as u32),
         (SLOT_TITLE, v_title as *const () as u32),
         (SLOT_DESCRIBE, v_describe as *const () as u32),
         (SLOT_GET, v_get as *const () as u32),
         (SLOT_SET, v_set as *const () as u32),
+        (SLOT_STATE, v_state as *const () as u32),
         (SLOT_REDRAW, v_redraw as *const () as u32),
         (SLOT_FRAME, v_frame as *const () as u32),
     ];
@@ -197,6 +200,16 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
     }
     write_word(record + RECORD_NAME, described.name as u32);
     write_word(record + RECORD_KIND, KIND_LABELS);
+    if shape.action() {
+        // One label, the text on the right, and nothing to step: A never reaches editing.
+        let text = if described.label_count == 1 { unsafe { *described.labels } } else { c"".as_ptr() };
+        write_byte(record + RECORD_WRAP, 0);
+        write_half(record + RECORD_MIN, 0);
+        write_half(record + RECORD_MAX, 0);
+        write_byte(record + RECORD_LABEL_COUNT, 1);
+        write_word(record + RECORD_LABELS, text as u32);
+        return;
+    }
     if !shape.long() {
         write_byte(record + RECORD_WRAP, shape.wraps as u8);
         write_half(record + RECORD_MIN, 0);
@@ -220,10 +233,16 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
     }
 }
 
-/// A labels row's value; a long row is always on its middle label.
+/// A labels row's value; a long row is always on its middle label, an action row on its only one.
 extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
     let Some((_, options, index, shape)) = row_at(page, row) else { return 0 };
-    if shape.long() { values::CURRENT } else { value_of(&options, index, shape) }
+    if shape.action() {
+        0
+    } else if shape.long() {
+        values::CURRENT
+    } else {
+        value_of(&options, index, shape)
+    }
 }
 
 /// Called on every Left or Right while editing, and with the value from when A was pressed on a
@@ -231,6 +250,9 @@ extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
 /// which restores the value `v_frame` recorded before editing began.
 extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
     let Some((set, options, index, shape)) = row_at(page, row) else { return };
+    if shape.action() {
+        return;
+    }
     let to = if !shape.long() {
         (value < shape.count).then_some(value)
     } else {
@@ -243,6 +265,34 @@ extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
     if let Some(to) = to {
         (options.set.unwrap())(options.context, index, to);
         changed(set);
+    }
+}
+
+/// Called whenever the base update stores a new state. A on an action row has just entered
+/// editing (state 2, the cursor in its editing mode, the A tone played): put the window back to
+/// browsing as leaving editing does (`0x5e5bc4`..`0x5e5c00`), and have `forge_onUpdate` call the
+/// set's `action`.
+extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
+    if word(this + WINDOW_STATE) != STATE_EDITING {
+        return;
+    }
+    let Some((set, _, index, shape)) = row_at(page, row) else { return };
+    if !shape.action() {
+        return;
+    }
+    native::cursor_mode(this + WINDOW_CURSOR, 0);
+    write_word(this + WINDOW_STATE, STATE_BROWSING);
+    write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
+    EVENTS.push(Event::Action { set: set as u8, row: index as u8 });
+}
+
+/// From `forge_onUpdate`: the set's `action` for row `row`.
+pub fn action(set: usize, row: u32) {
+    let shown = (0..registry::shown_sets()).filter_map(registry::shown).find(|&(index, _)| index == set);
+    if let Some((_, options)) = shown {
+        if let Some(action) = options.action {
+            action(options.context, row);
+        }
     }
 }
 
@@ -324,6 +374,9 @@ fn remember(page: u32, row: u32) {
 /// this frame's press, applied as the base update applies a press (set, redraw bit, step tone).
 fn hold(this: u32, page: u32, row: u32, pressed: u32, repeat: u32) {
     let Some((set, options, index, shape)) = row_at(page, row) else { return };
+    if shape.action() {
+        return;
+    }
     if let Step::To(to) = shape.range().repeat(value_of(&options, index, shape), pressed, repeat) {
         (options.set.unwrap())(options.context, index, to);
         changed(set);

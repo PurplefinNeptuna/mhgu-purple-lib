@@ -142,24 +142,32 @@ pub fn number_text(first: i32, step: i32, value: u32, suffix: &[u8], out: &mut [
     copy_text(&text[..digits.len() + suffix.len()], out)
 }
 
-/// A row as checked at the first update: its kind (`api::ROW_*`), how many values it has and
-/// whether it wraps. Later calls must describe the same shape, or the row is drawn blank.
+/// A row as checked at the first update: its kind (`api::ROW_*`), how many values it has (1 for an
+/// action row) and whether it wraps. Later calls must describe the same shape, or the row is drawn
+/// blank.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shape {
     pub kind: u32,
-    /// 2..=MAX_VALUES.
+    /// 2..=MAX_VALUES, or 1 for an action row.
     pub count: u32,
     pub wraps: bool,
 }
 
 impl Shape {
+    pub fn action(self) -> bool {
+        self.kind == crate::api::ROW_ACTION
+    }
     pub fn of(row: &crate::api::OptionRow) -> Shape {
         Shape { kind: row.kind, count: row.values(), wraps: row.wraps() }
     }
     /// Labels rows of up to 16 labels keep the window's own value; the others use the three-label
     /// window.
     pub fn long(self) -> bool {
-        self.kind != crate::api::ROW_LABELS || self.count > crate::pages::MAX_LABELS as u32
+        match self.kind {
+            crate::api::ROW_LABELS => self.count > crate::pages::MAX_LABELS as u32,
+            crate::api::ROW_ACTION => false,
+            _ => true,
+        }
     }
     pub fn range(self) -> Range {
         Range { count: self.count, wraps: self.wraps }
@@ -170,6 +178,6 @@ impl Shape {
     }
     pub fn unpack(word: u32) -> Option<Shape> {
         let shape = Shape { kind: word >> 16 & 3, count: word & 0xffff, wraps: word >> 18 & 1 != 0 };
-        (shape.count >= 2).then_some(shape)
+        (shape.count >= 1).then_some(shape)
     }
 }

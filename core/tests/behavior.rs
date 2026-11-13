@@ -14,9 +14,9 @@ fn word(window: &[u8; 64], index: usize) -> u32 {
 
 #[test]
 fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
-    let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab7c0, 0x5ababc, 0x5aa968];
+    let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab7c0, 0x5ababc, 0x5aa968, 0xbaade4];
     assert_eq!(SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(), targets);
-    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK, TEXT_SET, BODY_SET, HELP_CLOSE] {
+    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, CURSOR_MODE, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK, TEXT_SET, BODY_SET, HELP_CLOSE] {
         assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
     }
     assert_eq!(SIGNATURES.last().unwrap().0, 0x172e52c, "build note last");
@@ -117,6 +117,7 @@ fn events_survive_packing() {
         Event::Closed { forced: true },
         Event::Closed { forced: false },
         Event::HelpOpen { number: 31 },
+        Event::Action { set: 127, row: 21 },
     ];
     for event in all {
         assert_eq!(Event::unpack(event.pack()), Some(event));
@@ -357,6 +358,7 @@ fn options(rows: u32) -> Options {
         set: Some(set),
         closed: None,
         value_text: None,
+        action: None,
     }
 }
 fn help(category: u32, pages: u32) -> Help {
@@ -385,21 +387,21 @@ fn a_record_must_carry_its_size_callbacks_and_limits() {
 fn a_labels_row_needs_a_name_and_2_to_65535_non_null_labels() {
     let mut out = OptionRow::EMPTY;
     row(std::ptr::null_mut(), 0, 0, &mut out);
-    assert!(api::row_acceptable(&out, false));
+    assert!(api::row_acceptable(&out, false, false));
     row(std::ptr::null_mut(), 0, 9, &mut out);
-    assert!(!api::row_acceptable(&out, false), "one label");
+    assert!(!api::row_acceptable(&out, false, false), "one label");
     let nulls = [std::ptr::null::<c_char>(); 2];
     let with_null = OptionRow { name: c"Row".as_ptr(), labels: nulls.as_ptr(), label_count: 2, ..OptionRow::EMPTY };
-    assert!(!api::row_acceptable(&with_null, false), "a null label");
+    assert!(!api::row_acceptable(&with_null, false, false), "a null label");
     // Past 16 labels only the first 16 are checked on every call; the first update checks all.
     let mut many = vec![c"L".as_ptr(); 30];
     let long = OptionRow { name: c"Row".as_ptr(), labels: many.as_ptr(), label_count: 30, ..OptionRow::EMPTY };
-    assert!(api::row_acceptable(&long, false) && api::labels_present(&long));
+    assert!(api::row_acceptable(&long, false, false) && api::labels_present(&long));
     assert!(purple_lib_core::values::Shape::of(&long).long(), "more than 16 labels use the three-label window");
     many[29] = std::ptr::null();
     let late_null = OptionRow { labels: many.as_ptr(), ..long };
-    assert!(api::row_acceptable(&late_null, false) && !api::labels_present(&late_null));
-    assert!(!api::row_acceptable(&OptionRow { label_count: 65536, ..long }, false), "past the window's 16-bit max");
+    assert!(api::row_acceptable(&late_null, false, false) && !api::labels_present(&late_null));
+    assert!(!api::row_acceptable(&OptionRow { label_count: 65536, ..long }, false, false), "past the window's 16-bit max");
     let sixteen = OptionRow { label_count: 16, ..long };
     assert!(!purple_lib_core::values::Shape::of(&sixteen).long(), "16 labels stay in the window's own record");
 }
@@ -407,17 +409,17 @@ fn a_labels_row_needs_a_name_and_2_to_65535_non_null_labels() {
 #[test]
 fn long_rows_need_a_value_count_and_their_kind_s_fields() {
     let numbers = OptionRow { name: c"Volume".as_ptr(), kind: api::ROW_NUMBERS, value_count: 21, step: 5, ..OptionRow::EMPTY };
-    assert!(api::row_acceptable(&numbers, false));
+    assert!(api::row_acceptable(&numbers, false, false));
     assert_eq!((numbers.values(), numbers.wraps()), (21, true));
-    assert!(!api::row_acceptable(&OptionRow { step: 0, ..numbers }, false), "a step of 0");
-    assert!(!api::row_acceptable(&OptionRow { value_count: 1, ..numbers }, false), "one value");
-    assert!(api::row_acceptable(&OptionRow { value_count: 65535, ..numbers }, false));
-    assert!(!api::row_acceptable(&OptionRow { value_count: 65536, ..numbers }, false), "past the window's 16-bit max");
+    assert!(!api::row_acceptable(&OptionRow { step: 0, ..numbers }, false, false), "a step of 0");
+    assert!(!api::row_acceptable(&OptionRow { value_count: 1, ..numbers }, false, false), "one value");
+    assert!(api::row_acceptable(&OptionRow { value_count: 65535, ..numbers }, false, false));
+    assert!(!api::row_acceptable(&OptionRow { value_count: 65536, ..numbers }, false, false), "past the window's 16-bit max");
     let text = OptionRow { kind: api::ROW_TEXT, flags: api::ROW_NO_WRAP, ..numbers };
-    assert!(api::row_acceptable(&text, true) && !text.wraps());
-    assert!(!api::row_acceptable(&text, false), "a text row needs value_text");
-    assert!(!api::row_acceptable(&OptionRow { flags: 2, ..text }, true), "an unknown flag");
-    assert!(!api::row_acceptable(&OptionRow { kind: 3, ..text }, true), "an unknown kind");
+    assert!(api::row_acceptable(&text, true, false) && !text.wraps());
+    assert!(!api::row_acceptable(&text, false, false), "a text row needs value_text");
+    assert!(!api::row_acceptable(&OptionRow { flags: 2, ..text }, true, false), "an unknown flag");
+    assert!(!api::row_acceptable(&OptionRow { kind: 3, ..text }, true, false), "an unknown kind");
 }
 
 #[test]
@@ -458,6 +460,47 @@ fn a_row_s_shape_survives_packing_and_marks_long_rows() {
     let mut labels = OptionRow::EMPTY;
     row(std::ptr::null_mut(), 0, 0, &mut labels);
     assert!(!Shape::of(&labels).long());
+}
+
+#[test]
+fn an_action_row_has_one_value_an_optional_text_and_needs_action() {
+    use purple_lib_core::values::*;
+    let open = [c"Open".as_ptr()];
+    let action = OptionRow { name: c"Window".as_ptr(), kind: api::ROW_ACTION, labels: open.as_ptr(), label_count: 1, ..OptionRow::EMPTY };
+    assert!(api::row_acceptable(&action, false, true));
+    assert!(!api::row_acceptable(&action, false, false), "the set needs action");
+    assert!(api::row_acceptable(&OptionRow { labels: std::ptr::null(), label_count: 0, ..action }, false, true), "no text");
+    assert!(!api::row_acceptable(&OptionRow { label_count: 2, ..action }, false, true), "one text at most");
+    assert!(!api::row_acceptable(&OptionRow { flags: api::ROW_NO_WRAP, ..action }, false, true), "no flags");
+    let shape = Shape::of(&action);
+    assert_eq!(shape, Shape { kind: api::ROW_ACTION, count: 1, wraps: false });
+    assert!(shape.action() && !shape.long());
+    assert_eq!(Shape::unpack(shape.pack()), Some(shape));
+    assert_eq!(shape.range().repeat(0, 0, PAD_RIGHT), Step::Ignore, "holding never steps it");
+}
+
+#[test]
+fn the_input_hold_lasts_while_called_then_until_every_button_is_up() {
+    use purple_lib_core::hold::*;
+    let hold = Hold::new();
+    assert!(!hold.update(true), "no hold until a mod asks");
+    hold.hold();
+    for _ in 0..HOLD_UPDATES {
+        assert!(hold.update(false));
+    }
+    // The calls stopped: a held button keeps the block, letting go ends it.
+    assert!(hold.update(true) && hold.update(true));
+    assert!(!hold.update(false) && !hold.blocking());
+    hold.hold();
+    for _ in 0..HOLD_UPDATES {
+        hold.update(true);
+    }
+    for _ in 0..RELEASE_LIMIT - 1 {
+        assert!(hold.update(true));
+    }
+    assert!(!hold.update(true), "a button held this long ends the block anyway");
+    hold.hold();
+    assert!(hold.update(true), "a new call holds again");
 }
 
 #[test]
@@ -513,7 +556,7 @@ fn registration_closes_at_the_freeze_and_holds_every_set() {
 #[test]
 fn the_export_names_are_the_ones_api_md_documents() {
     let doc = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../API.md")).unwrap();
-    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP] {
+    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP, api::EXPORT_HOLD_INPUT] {
         assert!(doc.contains(std::str::from_utf8(name).unwrap()));
     }
     assert!(doc.contains(&format!("returns {}", api::API_VERSION)));
@@ -569,7 +612,7 @@ fn the_rust_example_registers_through_the_real_checks() {
         for index in 0..set.row_count {
             let mut out = OptionRow::EMPTY;
             assert!((set.row.unwrap())(set.context, language, index, &mut out));
-            assert!(api::row_acceptable(&out, set.value_text.is_some()), "row {index}, language {language}");
+            assert!(api::row_acceptable(&out, set.value_text.is_some(), set.action.is_some()), "row {index}, language {language}");
             let value = (set.get.unwrap())(set.context, index);
             assert!(value < out.values(), "get stays below the row's value count");
             if out.kind == api::ROW_TEXT {
@@ -607,7 +650,7 @@ fn the_rust_example_finds_the_api_in_the_real_nro() {
     };
     let mut memory = Bytes(std::fs::read(nro).unwrap());
     let listing = std::fs::read_to_string(symbols).unwrap();
-    for name in ["purplelib_api_version", "purplelib_add_options", "purplelib_add_help"] {
+    for name in ["purplelib_api_version", "purplelib_add_options", "purplelib_add_help", "purplelib_hold_input"] {
         let nm = listing
             .lines()
             .find_map(|l| l.strip_suffix(&format!(" T {name}")).map(|a| u32::from_str_radix(a, 16).unwrap()))

@@ -13,6 +13,8 @@ pub enum Event {
     /// A help topic with an `open` callback was chosen; the help closed. `number` is its index
     /// in the help registry.
     HelpOpen { number: u8 },
+    /// A was pressed on an action row: registry index of the set, and the row.
+    Action { set: u8, row: u8 },
 }
 
 impl Event {
@@ -22,6 +24,7 @@ impl Event {
             Event::Foreign { menu } => (2, menu as u32, 0, 0),
             Event::Closed { forced } => (3, forced as u32, 0, 0),
             Event::HelpOpen { number } => (4, number as u32, 0, 0),
+            Event::Action { set, row } => (5, set as u32, row as u32, 0),
         };
         kind << 28 | a << 20 | b << 12 | c
     }
@@ -33,6 +36,7 @@ impl Event {
             2 => Event::Foreign { menu: a },
             3 => Event::Closed { forced: a != 0 },
             4 => Event::HelpOpen { number: a },
+            5 => Event::Action { set: a, row: b },
             _ => return None,
         })
     }

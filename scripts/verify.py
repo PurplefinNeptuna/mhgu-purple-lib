@@ -10,7 +10,7 @@ from native_support import nso_exports
 
 NRO='purple_lib.nro'
 # Hook targets, mirrored from core/src/lib.rs (hook-index order).
-HOOKS=[0x792490,0x6786d0,0x7918d8,0x6793d0,0x66fd7c,0x674da0,0x674e7c,0x5ab7c0,0x5ababc,0x5aa968]
+HOOKS=[0x792490,0x6786d0,0x7918d8,0x6793d0,0x66fd7c,0x674da0,0x674e7c,0x5ab7c0,0x5ababc,0x5aa968,0xbaade4]
 # GE stays untouched: no SEL/MRS/MSR or parallel add/subtract in emitted code.
 GE_AFFECTING=re.compile(r'\t(?:sel|mrs|msr|[su]h?(?:add|sub)(?:8|16)|[su]h?(?:asx|sax)|q(?:add|sub)(?:8|16))\b',re.I)
 def verify():
@@ -24,7 +24,7 @@ def verify():
     if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(path) or receipt.get('source_sha256')!=source_hashes():
         raise ValueError('Build receipt differs from the staged NRO or current sources')
     exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
-    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','purplelib_api_version','purplelib_add_options','purplelib_add_help','init','fini'}:
+    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','purplelib_api_version','purplelib_add_options','purplelib_add_help','purplelib_hold_input','init','fini'}:
         raise ValueError('Unexpected plugin exports: '+str(exports))
     imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
     available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))
@@ -36,7 +36,7 @@ def verify():
         expected=bytes(ast.literal_eval('['+raw+']'));offset=int(offset,16)
         if len(expected)!=64 or image[offset:offset+64]!=expected: raise ValueError('Signature mismatch: '+hex(offset))
         windows.append(offset)
-    if len(windows)!=27 or windows[:len(HOOKS)]!=HOOKS or windows[-1]!=0x172e52c: raise ValueError('Signature table changed')
+    if len(windows)!=29 or windows[:len(HOOKS)]!=HOOKS or windows[-1]!=0x172e52c: raise ValueError('Signature table changed')
     # Every vtable word the plugin relies on, read from the pinned main (relocated words hold
     # main-relative offsets in the image).
     lib=(MOD/'core/src/lib.rs').read_text()
@@ -46,7 +46,7 @@ def verify():
     slots=[(int(a,16),int(b,16)) for a,b in re.findall(r'\((0x[0-9a-f]+), (0x[0-9a-f]+)\)',forgame)]
     menus=re.search(r'pub const MENU_SLOTS[^=]*=\s*\[(.*?)\];',lib,re.S)[1]
     menu_slots=[(const(v),int(a,16),int(b,16)) for v,a,b in re.findall(r'\((\w+), (0x[0-9a-f]+), (0x[0-9a-f]+)\)',menus)]
-    if len(slots)!=5 or len(menu_slots)!=4: raise ValueError('Vtable slot tables changed')
+    if len(slots)!=6 or len(menu_slots)!=4: raise ValueError('Vtable slot tables changed')
     for table,slot,target in [(const('FORGAME_VTABLE'),a,b) for a,b in slots]+menu_slots:
         if word(table+slot)!=target: raise ValueError(f'Vtable {table:#x} slot {slot:#x} holds {word(table+slot):#x}, not {target:#x}')
     disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
@@ -68,5 +68,5 @@ def verify():
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':[hex(w) for w in windows],
         'hook_addresses':[hex(h) for h in HOOKS],'hook_abi_bytes':24,'ordinary_hook_slot_bytes':16,'text_relocations':False,
         'ge_affecting_instructions':0,'runtime_test':'NOT RUN'})
-    print('PASS: native imports, C++ example, 27 game windows, 9 vtable slots, GE audit, exports and payload inventory')
+    print('PASS: native imports, C++ example, 29 game windows, 10 vtable slots, GE audit, exports and payload inventory')
 if __name__=='__main__': verify()

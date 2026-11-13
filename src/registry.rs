@@ -76,7 +76,7 @@ pub fn language() -> u32 {
 pub fn row(set: &Options, index: u32) -> Option<OptionRow> {
     let mut out = OptionRow::EMPTY;
     let described = (set.row?)(set.context, language(), index, &mut out);
-    (described && api::row_acceptable(&out, set.value_text.is_some())).then_some(out)
+    (described && api::row_acceptable(&out, set.value_text.is_some(), set.action.is_some())).then_some(out)
 }
 
 /// A text row's text for `value`, or null.

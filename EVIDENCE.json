@@ -160,5 +160,11 @@
     "nro_sha256": "a39560d794b088ad51f061a3a9fc4092f5a9d49570b460e8419367d5a5b3c75a",
     "core_host_tests": 35,
     "runtime_test": "NOT RUN"
+  },
+  "static_r10": {
+    "date": "2026-11-14",
+    "nro_sha256": "ae803f21cf03e8158081b147a444f039ce87fc49a03ccca5a20278c808b1f05e",
+    "host_tests": 37,
+    "runtime_test": "NOT RUN"
   }
 }

@@ -1,9 +1,9 @@
 # Purple-lib: development
 
-**Current state.** r9 DEVELOPMENT candidate at `build/purple-lib/candidates/r9/`, not run: API
-version 2 only (rows of every kind up to 65535 values, a no-wrap flag, `value_text`), hold to
-repeat in every row, and a cancel that restores long rows. Please do Better and Purple-lib
-Tester (`mods/purple-lib-tester`) use it. r6 is the last accepted build (Eden with Please do
+**Current state.** r10 DEVELOPMENT candidate at `build/purple-lib/candidates/r10/`, not run: API
+version 2 only (rows up to 65535 values, a no-wrap flag, `value_text`, action rows and the input
+hold for a mod's own window), hold to repeat in every row, and a cancel that restores long rows.
+Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. r6 is the last accepted build (Eden with Please do
 Better r31, English and Chinese; r4 on Ryubing and MHGURecomp too); its ZIP is in
 `build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
 [tester steps](TESTING.md); [results](EVIDENCE.json).
@@ -18,7 +18,7 @@ scanners, is `work/mod-menus/` (PLAN.md).
 
 ## Hooks
 
-Ten Forge entry hooks. They act only while some mod's Mod Options set passed the check (the
+Eleven Forge entry hooks. They act only while some mod's Mod Options set passed the check (the
 submenu) or for added help topics; otherwise each passes straight through. Each runs the original once with its own arguments and only reads or
 writes around it, so each may stack on another plugin's hook (WishFinder hooks the sizers, fills
 and help reader too, gated on top index 5). The installer's whitelist adds two displaced forms the
@@ -35,6 +35,7 @@ template lacked: data processing with an immediate and no `pc` operand (`sub r1,
 | `0x674e7c` | Options close helper (forced close) | ForGame's vtable back |
 | `0x5ab7c0` | cUIOHelp topic grid fill (help) | Added topics on the grid page get their titles (the mod's `title`): panel slot j shows topic page x (columns x rows) + j; text through `0x56e808(panel, +0x50, +0x8c, title)`, skipping hidden panels (+0x88 = 2) |
 | `0x5ababc` | cUIOHelp page view draw, mode 1 (help) | On an added topic: `title` into instance 0x11 part 2, `page(+0xb0)` into instance 0x14 (`0x56fac8`) |
+| `0xbaade4` | `sPad::move` (pad), called only from `sFestaPad::move` `0x3ddf1c` before it builds the gameplay and menu views | While a mod holds the input (`core/src/hold.rs`): zeroes the 66 input bytes from +400 of the nine `sPad::Pad` records (`PAD_*`), as WishFinder's welcome window does; WishFinder hooks it too |
 | `0x5aa968` | cUIOHelp mode switch (help, mode, force) | Entering the page view (+0x4c = 1) on an added topic with `open`: closes the help (`0x5aaa7c(help, 0)`; the update returns right after the switch) and queues `open` for `forge_onUpdate` |
 
 The runner has exactly two callers (`0x7904ac` lobby, `0x677f64` quest) and the close helper two
@@ -72,8 +73,20 @@ restores it.
 Hold: the window steps only on the menu-pressed edge (+0x6bfc, `held & ~previous`). While
 editing, slot 0x94 steps the row on the repeat word's (+0x6c34) Left/Right bits that are not this
 frame's press, then sets the redraw bit and plays tone 4, as the window does for a press
-(`0x5e6144`). Which of slot 0x94 and the base update runs first in a frame is unread; the snapshot
-and the hold do not depend on it. L/R: menu-pad pressed bits from `0x65f8c4`/`0x65f914`
+(`0x5e6144`). Slot 0x94 runs at the very end of the base update (`0x5e62bc`), after its input
+and its redraw.
+
+Action rows: describe gives one label (the mod's text, or "") with min = max = 0. A runs the base
+update's edit entry (`0x5e5cb0`: tone 1, `0x54ecc0(+0x4c, 1)`, the dirty bit; get into +0x7c;
+state 2 stored at `0x5e6274`), which then calls slot 0x84 (this, page, row, record), empty in
+ForGame (`0x5e69cc`). The copy's slot 0x84 sees state 2 on an action row and leaves editing as
+`0x5e5bc4` does (`0x54ecc0(+0x4c, 0)`, state 1, the dirty bit), then queues `Event::Action` for
+`forge_onUpdate`, which calls the set's `action`. get and set are never called for action rows.
+
+Input hold (`core/src/hold.rs`, `src/input.rs`): each `purplelib_hold_input` call keeps the block
+for 10 pad updates; after the calls stop it lasts until every button is up in Forge's input
+(`forge::input`, which reads `nn::hid` itself) or 180 pad updates. Forge's ImGui reads that same
+input, so the mod's window keeps it. L/R: menu-pad pressed bits from `0x65f8c4`/`0x65f914`
 (0x100/0x200, 0x400/0x800 when the shoulder swap byte is set); the window's cursor uses Up/Down
 and Left/Right only. A switch sets the cursor length (`0x54ee34(+0x4c, rows, 3)`), page +0x5c and
 row +0x59 to 0, the dirty bit +0x78, and plays tone 4.

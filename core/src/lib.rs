@@ -5,6 +5,7 @@
 pub mod api;
 pub mod events;
 pub mod help;
+pub mod hold;
 pub mod install;
 pub mod pages;
 pub mod signatures;
@@ -12,7 +13,7 @@ pub mod text;
 pub mod values;
 
 /// Hooks, in the order of the first entries of `signatures::SIGNATURES`.
-pub const HOOK_COUNT: usize = 10;
+pub const HOOK_COUNT: usize = 11;
 pub const LOBBY_SIZER: usize = 0;
 pub const QUEST_SIZER: usize = 1;
 pub const LOBBY_FILL: usize = 2;
@@ -23,6 +24,8 @@ pub const OPTIONS_CLOSE: usize = 6;
 pub const HELP_FILL: usize = 7;
 pub const HELP_PAGE: usize = 8;
 pub const HELP_MODE: usize = 9;
+/// `sPad::move` `0xbaade4`, after it: empties the game's pad records while a mod holds the input.
+pub const PAD_MOVE: usize = 10;
 /// Every hook runs the original once with its own arguments and only reads or writes around it,
 /// so each may stack on another plugin's Forge hook (WishFinder hooks the sizers, fills and help
 /// line too).
@@ -33,6 +36,8 @@ pub const BASE_REDRAW: u32 = 0x5e635c;
 /// The base update ForGame's update `0x5e7000` tail-calls.
 pub const BASE_UPDATE: u32 = 0x5e5840;
 pub const CURSOR_LENGTH: u32 = 0x54ee34;
+/// The window cursor's mode (cursor, mode): editing sets 1, leaving editing 0 (`0x5e5cc4`, `0x5e5bcc`).
+pub const CURSOR_MODE: u32 = 0x54ecc0;
 pub const SUBMENU_ROWS: u32 = 0x670098;
 pub const MENU_SOUND: u32 = 0x54f260;
 pub const HELP_BAR: u32 = 0x65e5bc;
@@ -103,8 +108,9 @@ pub const VTABLE_WORDS: usize = 0xa4 / 4;
 /// `scripts/verify.py` checks every entry against the pinned main. Slot 0x4c is ForGame's own update
 /// `0x5e7000`: it tail-calls the base update while byte +0x85 is 0 (open and close write 0; no
 /// write of its other mode, 10, is in the window's code) and returns for other values.
-pub const FORGAME_SLOTS: [(u32, u32); 5] =
-    [(0x14, 0x5e9098), (0x18, 0x5e6f98), (0x4c, 0x5e7000), (0x60, 0x5e7534), (0x90, 0x5e87d0)];
+/// Slot 0x84, which the copy replaces, is empty in ForGame (`bx lr`).
+pub const FORGAME_SLOTS: [(u32, u32); 6] =
+    [(0x14, 0x5e9098), (0x18, 0x5e6f98), (0x4c, 0x5e7000), (0x60, 0x5e7534), (0x84, 0x5e69cc), (0x90, 0x5e87d0)];
 /// Start menu slots the hooks stand for, by vtable: checked by `scripts/verify.py` only, so the
 /// vtable constants above name the classes whose functions are hooked.
 pub const MENU_SLOTS: [(u32, u32, u32); 4] = [
@@ -119,6 +125,8 @@ pub const SLOT_TITLE: u32 = 0x64;
 pub const SLOT_DESCRIBE: u32 = 0x68;
 pub const SLOT_GET: u32 = 0x6c;
 pub const SLOT_SET: u32 = 0x74;
+/// Called by the base update whenever it stores a new state +0x74 (`0x5e6274`), with (page, row, record).
+pub const SLOT_STATE: u32 = 0x84;
 pub const SLOT_REDRAW: u32 = 0x90;
 pub const SLOT_FRAME: u32 = 0x94;
 /// Window fields.
@@ -145,6 +153,15 @@ pub const KIND_LABELS: u32 = 8;
 pub const PAD_CELL: u32 = 0x188c670;
 pub const PAD_PRESSED: u32 = 0x6bfc;
 pub const PAD_REPEAT: u32 = 0x6c34;
+/// `sFestaPad`'s `sPad::Pad` records (2896 bytes; eight in `mPad` at +0x40, then `Handheld` at
+/// +0x5ac0, DTI): `On`, `Old`, `Trg`, `Rel`, `Chg`, `Rep` (u64) from +400, the sticks (s32) and the
+/// triggers (u8), 66 bytes. `sFestaPad::move` builds its gameplay and menu views from them after
+/// `sPad::move`, so emptying them there leaves the game no input.
+pub const PAD_RECORDS: u32 = 9;
+pub const PAD_FIRST: u32 = 0x40;
+pub const PAD_SIZE: u32 = 2896;
+pub const PAD_INPUT: u32 = 400;
+pub const PAD_INPUT_BYTES: usize = 66;
 /// Session pointer cell (+0x30 is the local hunter index); its byte +0xa5 is the game language: 2 French,
 /// 3 Spanish, 4 German, 5 Italian, 7 Traditional and 8 Simplified Chinese, anything else English.
 pub const SESSION_CELL: u32 = 0x188ca48;

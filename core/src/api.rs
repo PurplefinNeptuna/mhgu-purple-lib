@@ -7,9 +7,11 @@ use core::ffi::{c_char, c_void};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 /// A mod registers only when `purplelib_api_version` returns the version it was built for; the
-/// records of one version do not fit another. Version 2: rows with more than 16 values.
+/// records of one version do not fit another. Version 2: rows with up to 65535 values, action rows
+/// and the input hold.
 pub const API_VERSION: u32 = 2;
 pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
+pub const EXPORT_HOLD_INPUT: &[u8] = b"purplelib_hold_input";
 pub const EXPORT_ADD_OPTIONS: &[u8] = b"purplelib_add_options";
 pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
 
@@ -17,6 +19,8 @@ pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
 pub const ROW_LABELS: u32 = 0;
 pub const ROW_NUMBERS: u32 = 1;
 pub const ROW_TEXT: u32 = 2;
+/// A row that calls the set's `action` when the player presses A on it; the window stays open.
+pub const ROW_ACTION: u32 = 3;
 /// `OptionRow::flags`: the row stops at its ends instead of wrapping.
 pub const ROW_NO_WRAP: u32 = 1;
 
@@ -61,11 +65,16 @@ impl OptionRow {
     };
 
     /// How many values the row has.
+    /// How many values the row has; an action row has one.
     pub fn values(&self) -> u32 {
-        if self.kind == ROW_LABELS { self.label_count } else { self.value_count }
+        match self.kind {
+            ROW_LABELS => self.label_count,
+            ROW_ACTION => 1,
+            _ => self.value_count,
+        }
     }
     pub fn wraps(&self) -> bool {
-        self.flags & ROW_NO_WRAP == 0
+        self.kind != ROW_ACTION && self.flags & ROW_NO_WRAP == 0
     }
 }
 
@@ -74,7 +83,7 @@ impl OptionRow {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Options {
-    /// `size_of::<Options>()`: 36 on the Switch.
+    /// `size_of::<Options>()`: 40 on the Switch.
     pub size: u32,
     pub context: *mut c_void,
     /// Window title, usually the mod's name.
@@ -94,6 +103,9 @@ pub struct Options {
     /// Required when a row is `ROW_TEXT`: that row's text for a value, copied at once, so the
     /// string need only last until the next call.
     pub value_text: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, value: u32) -> *const c_char>,
+    /// Required when a row is `ROW_ACTION`: A was pressed on row `index`. Called from Purple-lib's
+    /// `forge_onUpdate`.
+    pub action: Option<extern "C" fn(context: *mut c_void, index: u32)>,
 }
 
 /// A help topic added after the game's topics in one help category.
@@ -117,7 +129,7 @@ pub struct Help {
 
 #[cfg(target_pointer_width = "32")]
 const _: () = assert!(
-    core::mem::size_of::<Options>() == 36 && core::mem::size_of::<Help>() == 28 && core::mem::size_of::<OptionRow>() == 40
+    core::mem::size_of::<Options>() == 40 && core::mem::size_of::<Help>() == 28 && core::mem::size_of::<OptionRow>() == 40
 );
 
 /// Option sets and help topics in all, from every mod: the registry's fixed size.
@@ -145,8 +157,9 @@ pub fn help_acceptable(h: &Help) -> bool {
 /// A row as the mod described it, checked: a name and known flags, then by kind. Labels: 2..=65535
 /// labels, the first 16 non-null (all of them are checked once, by `labels_present`, at the first
 /// update). Numbers: 2..=65535 values and a step. Text: 2..=65535 values, and the set has
-/// `value_text`.
-pub fn row_acceptable(row: &OptionRow, has_value_text: bool) -> bool {
+/// `value_text`. Action: at most one label (the text on the right), no flags, and the set has
+/// `action`.
+pub fn row_acceptable(row: &OptionRow, has_value_text: bool, has_action: bool) -> bool {
     if row.name.is_null() || row.flags & !ROW_NO_WRAP != 0 {
         return false;
     }
@@ -162,6 +175,11 @@ pub fn row_acceptable(row: &OptionRow, has_value_text: bool) -> bool {
         }
         ROW_NUMBERS => values.contains(&row.value_count) && row.step != 0,
         ROW_TEXT => values.contains(&row.value_count) && has_value_text,
+        ROW_ACTION => {
+            has_action
+                && row.flags == 0
+                && (row.label_count == 0 || (row.label_count == 1 && !row.labels.is_null() && !unsafe { *row.labels }.is_null()))
+        }
         _ => false,
     }
 }
