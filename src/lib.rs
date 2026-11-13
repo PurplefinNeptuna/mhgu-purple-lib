@@ -115,6 +115,14 @@ fn freeze() {
                     done.native,
                     done.added
                 );
+                if done.dropped > 0 {
+                    log::warn!(
+                        "{TAG} help category {}: {} topics left out, a screen holds {} with the game's",
+                        done.category,
+                        done.dropped,
+                        purple_lib_core::help::MAX_TOPICS
+                    );
+                }
             }
         }
         Err(error) => log::error!("{TAG} help topics not added: {error}"),

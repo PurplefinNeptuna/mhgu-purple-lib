@@ -390,18 +390,19 @@ fn a_row_needs_a_name_and_two_to_sixteen_non_null_labels() {
 }
 
 #[test]
-fn registration_closes_at_the_freeze_and_holds_sixteen_sets() {
-    let registry: Registry<Options, 16> = Registry::new();
+fn registration_closes_at_the_freeze_and_holds_every_set() {
+    let registry: Registry<Options, { api::MAX_SETS }> = Registry::new();
+    assert_eq!((api::MAX_SETS, api::MAX_TOPICS), (128, 128));
     assert_eq!(registry.get(0).map(|o| o.row_count), None, "nothing is read before the freeze");
-    for i in 0..16 {
+    for i in 0..api::MAX_SETS {
         assert_eq!(registry.add(options(2), true), Ok(i));
     }
     assert_eq!(registry.add(options(2), true), Err(Refusal::Full));
     assert_eq!(registry.add(options(0), false), Err(Refusal::Invalid));
     registry.freeze();
     assert_eq!(registry.add(options(2), true), Err(Refusal::Closed));
-    assert_eq!(registry.len(), 16);
-    assert_eq!(registry.get(15).map(|o| o.row_count), Some(2));
+    assert_eq!(registry.len(), api::MAX_SETS);
+    assert_eq!(registry.get(api::MAX_SETS - 1).map(|o| o.row_count), Some(2));
 }
 
 #[test]

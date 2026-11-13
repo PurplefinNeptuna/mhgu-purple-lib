@@ -67,8 +67,9 @@ pub struct Help {
 #[cfg(target_pointer_width = "32")]
 const _: () = assert!(core::mem::size_of::<Options>() == 32 && core::mem::size_of::<Help>() == 28);
 
-pub const MAX_SETS: usize = 16;
-pub const MAX_TOPICS: usize = 32;
+/// Option sets and help topics in all, from every mod: the registry's fixed size.
+pub const MAX_SETS: usize = 128;
+pub const MAX_TOPICS: usize = 128;
 
 pub fn options_acceptable(o: &Options) -> bool {
     o.size as usize == core::mem::size_of::<Options>()

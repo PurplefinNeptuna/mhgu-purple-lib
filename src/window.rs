@@ -9,7 +9,7 @@ use crate::platform::{byte, half, readable, word, write_byte, write_half, write_
 use crate::registry;
 use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
-use purple_lib_core::api::Options;
+use purple_lib_core::api::{self, Options};
 use purple_lib_core::pages;
 use purple_lib_core::text::{self, GUIDE_NEXT, GUIDE_PREVIOUS};
 use purple_lib_core::*;
@@ -25,7 +25,8 @@ static READY: AtomicBool = AtomicBool::new(false);
 /// The set on screen, as its position among the sets on show.
 static SET: AtomicUsize = AtomicUsize::new(0);
 /// Registry indices of the sets whose `set` ran since the window opened (bit per set).
-static CHANGED: AtomicU32 = AtomicU32::new(0);
+const _: () = assert!(api::MAX_SETS % 32 == 0);
+static CHANGED: [AtomicU32; api::MAX_SETS / 32] = [const { AtomicU32::new(0) }; api::MAX_SETS / 32];
 
 /// The set on screen: registry index and record.
 fn current() -> Option<(usize, Options)> {
@@ -99,7 +100,7 @@ pub fn prepare(menu: u32, mods: bool) -> bool {
     let Some(window) = window(menu) else { return false };
     if mods && available() {
         SET.store(0, Ordering::Relaxed);
-        CHANGED.store(0, Ordering::Relaxed);
+        CHANGED.iter().for_each(|w| w.store(0, Ordering::Relaxed));
         write_word(window, ours());
     } else {
         write_word(window, forgame());
@@ -119,9 +120,9 @@ pub fn restore(menu: u32) -> bool {
 
 /// After the window closed (from `forge_onUpdate`): `closed` for every set changed while it was open.
 pub fn notify_closed() {
-    let changed = CHANGED.swap(0, Ordering::AcqRel);
+    let changed: [u32; api::MAX_SETS / 32] = core::array::from_fn(|w| CHANGED[w].swap(0, Ordering::AcqRel));
     for (set, options) in (0..registry::shown_sets()).filter_map(registry::shown) {
-        if changed & (1 << set) != 0 {
+        if changed[set / 32] & (1 << (set % 32)) != 0 {
             if let Some(closed) = options.closed {
                 closed(options.context);
             }
@@ -173,7 +174,7 @@ extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
     let Some((set, options, index, labels)) = row_at(page, row) else { return };
     if (value as usize) < labels {
         (options.set.unwrap())(options.context, index, value);
-        CHANGED.fetch_or(1 << set, Ordering::AcqRel);
+        CHANGED[set / 32].fetch_or(1 << (set % 32), Ordering::AcqRel);
     }
 }
 

@@ -1,7 +1,8 @@
-# Testing Purple-lib r5
+# Testing Purple-lib r6
 
-r5 adds the L/R hint to the button guide and translates Purple-lib's own text into the game's
-seven languages. The Mod Options window, the help topics and the API are unchanged since r4,
+r6 adds the L/R hint to the button guide, translates Purple-lib's own text into the game's seven
+languages and makes room for 128 mods' pages and 128 help topics. The Mod Options window, the
+help topics and the API otherwise work as in r4,
 which was accepted with Please do Better r30 on Eden, Ryubing and MHGURecomp. Install Please do
 Better r31 beside it.
 
@@ -32,10 +33,10 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r5 loaded: 10 hooks; API version 1` | Every hook installed and the window copy built |
+| `r6 loaded: 10 hooks; API version 1` | Every hook installed and the window copy built |
 | `Mod Options: 1 sets` | Mods registered pages that passed the check |
 | `no Mod Options registered; Options opens the game's Options` | Nothing registered (step 2) |
 | `help category 18 "Village/Hub": 10 game topics + 1 added` | Registered help topics went in |
-| `registration calls refused`, `refused at the check`, `help topics not added` | A mod's registration was refused: send the log |
+| `registration calls refused`, `refused at the check`, `help topics not added`, `topics left out` | A mod's registration was refused: send the log |
 | `Options submenu not added`, `unknown vtable`, `events dropped` | Problems: send the log |
 | `Inactive: ...` | Purple-lib refused to start; nothing was changed |

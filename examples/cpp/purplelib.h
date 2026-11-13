@@ -13,8 +13,8 @@
  *   order does not matter.
  * - Call purplelib_api_version first and register only when it returns PURPLELIB_API_VERSION.
  * - The add functions copy your record. They return false when they refuse it: a wrong `size`,
- *   a missing required callback, a value out of range, a full registry (16 option sets, 32 help
- *   topics) or a call after registration closed.
+ *   a missing required callback, a value out of range, a full registry (128 option sets, 128
+ *   help topics) or a call after registration closed.
  * - Every string a callback returns must stay valid for as long as the game runs: the game's
  *   interface keeps the pointers. Use string literals or strings you never free. Strings are UTF-8.
  * - `get` and `set` run inside the game's update: keep them short, with no file access, no locks
@@ -26,8 +26,9 @@
  *
  * - 8 rows a page (game): the Options window pages rows in eights itself.
  * - 22 rows a set (game): the window's shared update opens the game's own confirm popups by row
- *   position, for any options page: page 2 rows 6 and 7 and page 3 row 0, which are rows 22, 23
- *   and 24. A set stops before them.
+ *   position, for any options page: on screen, the 7th and 8th rows of the 3rd page and the 1st
+ *   row of the 4th. Counted from 0, as row indices are everywhere in this API, those are rows 22,
+ *   23 and 24. A set stops before them.
  * - 16 labels a row (game): the window's row record holds sixteen label pointers. At least 2 is
  *   Purple-lib's rule: a row with one value cannot change.
  * - Help categories 1..18 (game): category 0, the touch panels' help, shows a picture per topic
@@ -37,7 +38,9 @@
  * - 16 pages a help topic (Purple-lib): each added page borrows a valid message id 0..15 from the
  *   help screen's own text table, which holds more than 16 in every screen; Purple-lib then draws
  *   your text over it.
- * - 16 option sets and 32 help topics in all (Purple-lib): its registry's fixed size.
+ * - 128 option sets and 128 help topics in all (Purple-lib): its registry's fixed size.
+ * - 64 help topics a help screen, the game's own included (Purple-lib): its storage per screen.
+ *   Topics past that are left out, the first registered kept, and Purple-lib logs a warning.
  */
 #ifndef PURPLELIB_H
 #define PURPLELIB_H
@@ -87,7 +90,7 @@ typedef struct {
     /* The window title, usually your mod's name. */
     const char *(*title)(void *context, uint32_t language);
     /* 1..22 rows, fixed at registration. 22 is the game's limit: the window opens its own confirm
-     * popups at rows 22, 23 and 24. */
+     * popups at rows 22, 23 and 24 (counted from 0). */
     uint32_t row_count;
     /* Describe row `index`; return false only for an index you do not have. */
     bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibOptionRow *out);

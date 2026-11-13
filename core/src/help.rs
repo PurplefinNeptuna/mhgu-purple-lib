@@ -9,7 +9,8 @@ pub const CATEGORIES: usize = 19;
 /// Pages per topic: an added topic's native page ids are 0..pages-1 of the category's body table,
 /// which holds more than 16 messages in every category.
 pub const MAX_PAGES: usize = 16;
-/// Topics a category may hold: its native ones plus the added ones (the count is a u8).
+/// Topics one help screen may hold, its native ones plus the added ones: Purple-lib's storage per
+/// screen (the game's count is a byte, so up to 255). Added topics past it are left out.
 pub const MAX_TOPICS: usize = 64;
 
 /// The 16-byte native topic record for an added topic: title and head both message 0 of the

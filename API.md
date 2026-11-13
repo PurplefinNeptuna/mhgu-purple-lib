@@ -45,8 +45,10 @@ bool purplelib_add_help(const PurpleLibHelp *help);
 ```
 
 Both `add` functions copy the record and return false when they refuse it: a wrong `size`, a
-missing required callback, a value outside its range, a full registry (16 option sets, 32 help
-topics), or a call after registration closed.
+missing required callback, a value outside its range, a full registry (128 option sets, 128 help
+topics), or a call after registration closed. A help screen holds 64 topics, the game's own
+included: topics past that are left out at the first update, the first registered kept, with a
+warning in the log.
 
 ## When to call
 
@@ -75,6 +77,10 @@ Purple-lib adds Mod Options beside the game's Options once at least one set is r
 Mod Options opens the game's own Options window with your rows, eight to a page. L and R
 switch between the registered mods. A row's value is shown as `labels[value]` and changes with
 A, then Left and Right, wrapping at both ends.
+
+Every index the callbacks receive counts from 0: row `index` 0 is the first row of the first
+page, row 8 the first of the second page, and help page `index` 0 is a topic's first page.
+A value is a 0-based index into `labels`.
 
 - `get` returns the row's current value, below its `label_count`.
 - `set` is called for every Left or Right while the row is being changed, and again with the

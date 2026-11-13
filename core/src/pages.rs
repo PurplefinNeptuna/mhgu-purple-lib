@@ -3,7 +3,8 @@
 
 pub const ROWS_PER_PAGE: u32 = 8;
 /// The shared base update `0x5e5840` opens game confirm popups by position, for any subclass:
-/// page 2 rows 6 and 7 and page 3 row 0 (set rows 22, 23 and 24). A set stops before them.
+/// page 2 rows 6 and 7 and page 3 row 0, all from 0 (set rows 22, 23 and 24; on screen the 3rd
+/// page's 7th and 8th rows and the 4th page's 1st). A set stops before them.
 pub const MAX_ROWS: usize = 22;
 /// The row record holds sixteen label pointers.
 pub const MAX_LABELS: usize = 16;

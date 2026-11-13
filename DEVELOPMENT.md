@@ -1,10 +1,10 @@
 # Purple-lib: development
 
-**Current state.** r5 DEVELOPMENT candidate at `build/purple-lib/candidates/r5/`, not run; r4 is
-the last accepted build (Eden, Ryubing and MHGURecomp, with Please do Better r30). r5 adds the L/R
-hint to the button guide while two or more mods have pages, translates Purple-lib's own text into
-the game's seven languages, and ships a C++ and a Rust example (`examples/`, tested). The API, the
-window and the help code are unchanged since r4. [Install](README.md); [status](DISTRIBUTION.json);
+**Current state.** r6 DEVELOPMENT candidate at `build/purple-lib/candidates/r6/`, not run; r4 is
+the last accepted build (Eden, Ryubing and MHGURecomp, with Please do Better r30). Since r4: the L/R
+hint in the button guide while two or more mods have pages, Purple-lib's own text in the game's
+seven languages, C++ and Rust examples (`examples/`, tested), and room for 128 option sets and 128
+help topics, with a full help screen keeping the topics that fit. API version 1 is unchanged. [Install](README.md); [status](DISTRIBUTION.json);
 [tester steps](TESTING.md); [results](EVIDENCE.json).
 
 ## Developing purple-lib
@@ -75,12 +75,13 @@ French, Spanish, German, Italian and Traditional and Simplified Chinese, indexed
 language byte; "Mod" stays "Mod", and "Options" follows the game's StartMenuMsg 23.
 
 A set has at most 22 rows: the base update opens game confirm popups by position for any subclass
-(page 2 rows 6/7 and page 3 row 0 in editing).
+(page 2 rows 6/7 and page 3 row 0 in editing; page +0x5c and row +0x59 count from 0, and
+`0x5e5c44` tests page 3, row 0).
 
 ## API and registry
 
 `registry.rs` exports `purplelib_api_version` (1), `purplelib_add_options` and `purplelib_add_help`
-(`API.md`). The add calls copy the record into a fixed registry (`core/src/api.rs`: 16 sets, 32
+(`API.md`). The add calls copy the record into a fixed registry (`core/src/api.rs`: 128 sets, 128
 topics) after checking its size, required callbacks and ranges; they do not depend on Purple-lib's
 own `forge_onInit`. Forge runs every plugin's `forge_onLoad` and `forge_onInit` in turn
 (`tools/forge-local/source/forge/plugin.cpp` `forge_plugin_loadPlugins`), and `forge_onUpdate` starts
@@ -113,7 +114,10 @@ its size from the count at open, so topics go in before any help opens.
 
 Category 0 is refused: its page view (mode 2) also sets a per-topic picture from a table clamped at
 24 entries. Pages are at most 16, so ids 0..15 of the body table (LbHelp or CommonHelpMsg, both
-longer) stay valid. Page text uses `\r\n`, five lines at most.
+longer) stay valid. Page text uses `\r\n`, five lines at most. A screen holds 64 topics with the
+game's (`help::MAX_TOPICS`, storage; the game's count is a byte): past that the later-registered
+topics are left out and logged. The topic grid has been seen with at most 12 topics plus one added
+(Smithy's 12 is the most in categories 1..18); longer grids are unseen.
 
 ## Logs
 

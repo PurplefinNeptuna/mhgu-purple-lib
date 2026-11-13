@@ -45,6 +45,8 @@ pub struct Installed {
     pub category: u8,
     pub native: u8,
     pub added: u8,
+    /// Topics left out because the screen was full.
+    pub dropped: u8,
 }
 
 /// Point every category that got topics at its copy. Runs once, at the first update, after the
@@ -69,15 +71,18 @@ pub fn install(out: &mut [Option<Installed>; CATEGORIES]) -> Result<(), &'static
         }
         let native = byte(record + HELP_RECORD_COUNT) as usize;
         let array = word(record + HELP_RECORD_TOPICS);
-        if native + added > MAX_TOPICS || (native > 0 && (array == 0 || !readable(array, native as u32 * 16))) {
+        if native > MAX_TOPICS || (native > 0 && (array == 0 || !readable(array, native as u32 * 16))) {
             return Err("a help category has too many or unreadable topics");
         }
+        // A full screen keeps the topics registered first.
+        let dropped = added.saturating_sub(MAX_TOPICS - native);
+        let added = added - dropped;
         let table = half(record + HELP_RECORD_BODY_TABLE);
         let words = &mut storage.topics[category];
         for i in 0..native * 4 {
             words[i] = word(array + i as u32 * 4);
         }
-        for (n, (number, topic)) in mine().enumerate() {
+        for (n, (number, topic)) in mine().take(added).enumerate() {
             let bytes = help::topic_record(table, topic.page_count as u8);
             for w in 0..4 {
                 words[(native + n) * 4 + w] = u32::from_le_bytes(bytes[w * 4..w * 4 + 4].try_into().unwrap());
@@ -93,7 +98,7 @@ pub fn install(out: &mut [Option<Installed>; CATEGORIES]) -> Result<(), &'static
         copy[2] = words.as_ptr() as u32;
         NATIVE[category].store(native as u8, Ordering::Release);
         write_word(slot, copy.as_ptr() as u32);
-        out[category] = Some(Installed { category: category as u8, native: native as u8, added: added as u8 });
+        out[category] = Some(Installed { category: category as u8, native: native as u8, added: added as u8, dropped: dropped as u8 });
     }
     Ok(())
 }
