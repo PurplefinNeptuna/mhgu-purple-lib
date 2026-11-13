@@ -7,8 +7,8 @@ use core::sync::atomic::{AtomicU32, Ordering};
 use forge::patch::Patch;
 use forge::sys::hook::{Hook, forge_hook_create};
 use purple_lib_core::install::{self, HookSpec, InstallError, LDR_PC, Platform};
-use purple_lib_core::signatures::SIGNATURES;
-use purple_lib_core::{CHAINS, HOOK_COUNT};
+use purple_lib_core::signatures::{HOOK_COUNT, SIGNATURES};
+use purple_lib_core::CHAINS;
 
 // Native Forge ABI: target/detour/original/context/ctx_cell pointers, then has_ctx.
 const _: () = assert!(core::mem::size_of::<Hook>() == 24 && core::mem::offset_of!(Hook, ctx_cell) == 16);

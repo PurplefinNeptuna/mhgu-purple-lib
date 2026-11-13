@@ -1,14 +1,15 @@
-# Testing Purple-lib r15
+# Testing Purple-lib r16
 
-Purple-lib is API version 2: up to 255 rows a set, rows of up to 65535 values, action rows that
-open a mod's own window with the game's input held, rows that stop at their ends, holding Left or
-Right to keep stepping, and, new in r15, a help screen of each page's own. Install Please do
+r16 should behave exactly as r15 did. It reads a mod's records by their size and refuses a second
+page from one record address, and its source was reorganised; no installed mod sends a longer
+record or repeats an address, so the run checks that nothing else changed. Install Please do
 Better r34 and Purple-lib Tester r9 beside it.
 
 ## Steps
 
-1. Run Purple-lib Tester's TESTING.md (`mods/purple-lib-tester/TESTING.md`), its page help step
-   above all, in the village and in a quest.
+1. Run Purple-lib Tester's TESTING.md (`mods/purple-lib-tester/TESTING.md`) in the village and in
+   a quest: every row kind, the action rows' windows, the preview beside the page (it follows the
+   page and the cursor's row) and the page help.
 2. On Please do Better's page, (−) opens its own help, titled "Please do Better", with its one
    topic (Please do Better's TESTING.md has the details).
 3. Closing by itself: in a quest, open Mod Options, change a Please do Better value and leave the
@@ -25,7 +26,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r15 loaded: 11 hooks; API version 2` | Every hook installed and the window copy built |
+| `r16 loaded: 11 hooks; API version 2` | Every hook installed and the window copy built |
 | `Mod Options: 3 sets, 4 topics in their own help` | Pages and page help topics that passed the check (Please do Better 1 set, the tester 2 sets and 4 topics) |
 | `no Mod Options registered; Options opens the game's Options` | Nothing registered |
 | `help category 18 "Village/Hub": 10 game topics + 2 added` | Registered help topics went in (also category 5, Smithy) |

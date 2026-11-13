@@ -268,7 +268,7 @@ const PurpleLibHelp SET_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, row_help_t
 
 // ---- Registration, from forge_onInit -----------------------------------------------------------
 
-enum class Registered { Done, Missing, OtherVersion, Refused };
+enum class Registered { Done, Missing, OlderVersion, Refused };
 
 // Find Purple-lib and register the three records. Missing is normal when Purple-lib is not
 // installed.
@@ -284,8 +284,8 @@ Registered register_with_purple_lib() {
     auto options_row = reinterpret_cast<PurpleLibOptionsRowFn>(nro_symbol(base, "purplelib_options_row"));
     if (!version || !add_options || !add_help || !add_set_help || !hold_input || !options_shown || !options_row)
         return Registered::Missing;
-    // Another version lays out the records differently: do not register.
-    if (version() != PURPLELIB_API_VERSION) return Registered::OtherVersion;
+    // An older Purple-lib lacks what this header uses: do not register. A newer one is fine.
+    if (version() < PURPLELIB_API_VERSION) return Registered::OlderVersion;
     g_hold_input = hold_input;
     g_options_shown = options_shown;
     g_options_row = options_row;

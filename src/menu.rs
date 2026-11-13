@@ -8,7 +8,7 @@ use crate::platform::{byte, half, word, write_byte, write_word};
 use crate::{window, ACTIVE, EVENTS};
 use core::sync::atomic::Ordering;
 use purple_lib_core::events::Event;
-use purple_lib_core::*;
+use purple_lib_core::{menu::*, signatures::*};
 
 use purple_lib_core::text::{self, MOD_OPTIONS, MOD_OPTIONS_HELP};
 

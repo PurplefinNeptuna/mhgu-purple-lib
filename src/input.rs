@@ -8,7 +8,7 @@ use crate::ACTIVE;
 use core::sync::atomic::Ordering;
 use forge::input::{Button, Input};
 use purple_lib_core::hold::Hold;
-use purple_lib_core::*;
+use purple_lib_core::{pad::*, signatures::*};
 
 static HOLD: Hold = Hold::new();
 

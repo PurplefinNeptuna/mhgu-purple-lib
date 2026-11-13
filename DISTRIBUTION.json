@@ -1,18 +1,20 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "READY_TO_DISTRIBUTE",
-  "reason": "r15: API version 2 only: rows up to 65535 values, up to 255 rows a set, action rows, the input hold, purplelib_options_shown/_row, and a help screen of each page's own (purplelib_add_set_help), opened with the game's help button in Mod Options.",
+  "status": "DEVELOPMENT",
+  "reason": "r16: API version 2 with records read by their size (a size of at least version 2's is accepted, so a later version can add fields at the end), and a second set from one record address refused. Source reorganised with no other change in behaviour: per-set state in the registry, native constants in one module per game object, hook indices generated with the signature table.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r15",
+  "version": "r16",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r15.zip",
-  "runtime_test": "r15 works on Eden and MHGURecomp: \"ok, tested in both eden and mhgurecomp, both work well for help inside options\". Both logs show \"[purple-lib] r15 loaded: 11 hooks; API version 2\" and \"Mod Options: 3 sets, 4 topics in their own help\"; installed NROs match. See EVIDENCE.json.",
+  "archive": "purple-lib-r16-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r16/delivery",
+  "candidate_builder": "scripts/build.py",
+  "runtime_test": "r16 NOT RUN. r15 is the last accepted build (Eden and MHGURecomp); see EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +74,9 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "Version 1 mods (Please do Better r31 and older) no longer register",
+    "r16 has not run in a game",
+    "A longer record and a repeated record address are covered by host tests only: no released mod sends either",
+    "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
     "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen"
   ],
@@ -89,8 +93,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r15: pinned toolchain build, 39 core host tests (API version 2 records and checks, page help topics, action rows, the input hold, the long-row window, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 34 game windows, 10 vtable slots, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r15 works on Eden and MHGURecomp (page help inside Mod Options)."
+    "static_summary": "r16: pinned toolchain build, 41 core host tests (API version 2 records read by size, one set per record address, the export list against the linker list, API.md, the C++ header and both examples, page help topics, action rows, the input hold, the long-row window, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
+    "manual_summary": "r16 not run. r15 works on Eden and MHGURecomp (page help inside Mod Options)."
   },
   "dependencies": [
     {
@@ -101,16 +105,12 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r15/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "d2bc8e86c74de9ebb17d7325ad0ed15f2c03eb29e696f10b6f929ba776a45431"
+      "source": "build/purple-lib/candidates/r16/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "48ad904a5a3f456dcd46a4f03b351dfb30f68022fc42e159491b7e9bd87d8507"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r15/package/manifest.txt",
-      "sha256": "10c73350f514a77626114c33ea70c9eaa3ef53c4322c73b2eaa13b636a6d667c"
+      "source": "build/purple-lib/candidates/r16/package/manifest.txt",
+      "sha256": "d675061a9efa59c7a9e81f0d094d1bc604ccb53c18660620e8ed36b417f92e60"
     }
-  },
-  "approval": {
-    "date": "2026-11-14",
-    "basis": "The user approved on 2026-11-14 after running it on Eden and MHGURecomp (\"ok, tested in both eden and mhgurecomp, both work well for help inside options\"), then: \"okay, do it and mark purple-lib ready to distribute\". The promoted bytes are the r15 candidate both hosts loaded (purple_lib.nro d2bc8e86c74de9ebb17d7325ad0ed15f2c03eb29e696f10b6f929ba776a45431, installed hashes match). Not shown by that run: Ryubing, the forced close's save, help grids longer than 13 topics; and a released Please do Better r31 (API version 1) does not register with r15."
   }
 }

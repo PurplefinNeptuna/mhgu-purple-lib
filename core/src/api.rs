@@ -6,9 +6,10 @@ use core::cell::UnsafeCell;
 use core::ffi::{c_char, c_void};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-/// A mod registers only when `purplelib_api_version` returns the version it was built for; the
-/// records of one version do not fit another. Version 2: rows with up to 65535 values, action rows
-/// and the input hold.
+/// A mod registers when `purplelib_api_version` returns at least the version it was built for. A
+/// later version only adds exports and fields at the end of a record, and a record is read by its
+/// `size` (`read_record`), so a mod built for an earlier header keeps working. Version 2: rows with
+/// up to 65535 values, action rows and the input hold.
 pub const API_VERSION: u32 = 2;
 pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
 pub const EXPORT_HOLD_INPUT: &[u8] = b"purplelib_hold_input";
@@ -17,6 +18,17 @@ pub const EXPORT_OPTIONS_ROW: &[u8] = b"purplelib_options_row";
 pub const EXPORT_ADD_SET_HELP: &[u8] = b"purplelib_add_set_help";
 pub const EXPORT_ADD_OPTIONS: &[u8] = b"purplelib_add_options";
 pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
+/// Every API export. `link/exported.txt`, `API.md` and `examples/cpp/purplelib.h` name the same
+/// seven (host test).
+pub const EXPORTS: [&[u8]; 7] = [
+    EXPORT_VERSION,
+    EXPORT_ADD_OPTIONS,
+    EXPORT_ADD_HELP,
+    EXPORT_HOLD_INPUT,
+    EXPORT_OPTIONS_SHOWN,
+    EXPORT_OPTIONS_ROW,
+    EXPORT_ADD_SET_HELP,
+];
 
 /// Row kinds (`OptionRow::kind`). A value is 0-based in every kind.
 pub const ROW_LABELS: u32 = 0;
@@ -39,7 +51,7 @@ pub struct OptionRow {
     pub labels: *const *const c_char,
     /// Labels rows: 2..=65535.
     pub label_count: u32,
-    /// `ROW_LABELS`, `ROW_NUMBERS` or `ROW_TEXT`.
+    /// `ROW_LABELS`, `ROW_NUMBERS`, `ROW_TEXT` or `ROW_ACTION`.
     pub kind: u32,
     /// Numbers and text rows: 2..=65535 values.
     pub value_count: u32,
@@ -67,7 +79,6 @@ impl OptionRow {
         flags: 0,
     };
 
-    /// How many values the row has.
     /// How many values the row has; an action row has one.
     pub fn values(&self) -> u32 {
         match self.kind {
@@ -86,7 +97,7 @@ impl OptionRow {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Options {
-    /// `size_of::<Options>()`: 40 on the Switch.
+    /// The caller's `size_of::<Options>()`: 40 on the Switch for version 2, the least accepted.
     pub size: u32,
     pub context: *mut c_void,
     /// Window title, usually the mod's name.
@@ -115,7 +126,7 @@ pub struct Options {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Help {
-    /// `size_of::<Help>()`: 28 on the Switch.
+    /// The caller's `size_of::<Help>()`: 28 on the Switch for version 2, the least accepted.
     pub size: u32,
     pub context: *mut c_void,
     /// 1..=18 (0, the touch panels' help, shows a picture per topic and is refused).
@@ -135,6 +146,38 @@ const _: () = assert!(
     core::mem::size_of::<Options>() == 40 && core::mem::size_of::<Help>() == 28 && core::mem::size_of::<OptionRow>() == 40
 );
 
+/// Where a version 2 record ends, the least `size` accepted: 40 and 28 bytes on the Switch. These
+/// stay at the version 2 fields when a later version adds fields after them.
+pub const OPTIONS_MIN_SIZE: usize = core::mem::offset_of!(Options, action) + core::mem::size_of::<usize>();
+pub const HELP_MIN_SIZE: usize = core::mem::offset_of!(Help, open) + core::mem::size_of::<usize>();
+#[cfg(target_pointer_width = "32")]
+const _: () = assert!(OPTIONS_MIN_SIZE == 40 && HELP_MIN_SIZE == 28);
+
+/// A caller's record, read by the `size` in its first word: `None` when the pointer is null or
+/// unaligned or `size` is below `minimum`; otherwise its first `size` bytes, at most this build's
+/// record, over zeroes. So the fields a mod built for an earlier header lacks read as 0 or null,
+/// and the fields of a later header this build does not know are left unread.
+///
+/// # Safety
+/// `record` is null or points at a `u32` size followed by a record of that many bytes in all.
+/// `T` is one of the API records, for which all zeroes is a valid value.
+pub unsafe fn read_record<T: Copy>(record: *const T, minimum: usize) -> Option<T> {
+    if record.is_null() || record as usize % core::mem::align_of::<T>() != 0 {
+        return None;
+    }
+    // SAFETY: the caller's contract; the size word comes first in every record.
+    let size = unsafe { record.cast::<u32>().read() } as usize;
+    if size < minimum {
+        return None;
+    }
+    let mut out = core::mem::MaybeUninit::<T>::zeroed();
+    // SAFETY: `size` readable bytes at `record`, and no more than `T` is written.
+    unsafe {
+        core::ptr::copy_nonoverlapping(record.cast::<u8>(), out.as_mut_ptr().cast::<u8>(), size.min(core::mem::size_of::<T>()));
+        Some(out.assume_init())
+    }
+}
+
 /// Option sets and help topics in all, from every mod: the registry's fixed size.
 pub const MAX_SETS: usize = 128;
 /// Topics of all sets' own help screens together, and of one set's.
@@ -144,7 +187,7 @@ pub const MAX_TOPICS: usize = 128;
 
 /// A record's own fields; its rows are checked at the first update.
 pub fn options_acceptable(o: &Options) -> bool {
-    o.size as usize == core::mem::size_of::<Options>()
+    o.size as usize >= OPTIONS_MIN_SIZE
         && o.title.is_some()
         && o.row.is_some()
         && o.get.is_some()
@@ -153,7 +196,7 @@ pub fn options_acceptable(o: &Options) -> bool {
 }
 
 pub fn help_acceptable(h: &Help) -> bool {
-    h.size as usize == core::mem::size_of::<Help>()
+    h.size as usize >= HELP_MIN_SIZE
         && h.title.is_some()
         && h.page.is_some()
         && (crate::help::FIRST_CATEGORY as u32..crate::help::CATEGORIES as u32).contains(&h.category)
@@ -170,7 +213,7 @@ pub struct SetHelp {
 
 /// A set help topic's own fields; the set is checked by the caller.
 pub fn set_help_acceptable(h: &Help) -> bool {
-    h.size as usize == core::mem::size_of::<Help>()
+    h.size as usize >= HELP_MIN_SIZE
         && h.title.is_some()
         && h.page.is_some()
         && h.category == 0
@@ -219,6 +262,11 @@ pub fn labels_present(row: &OptionRow) -> bool {
 /// with an atomic counter only to keep a reentrant call from overwriting another.
 pub struct Registry<T: Copy, const N: usize> {
     slots: [UnsafeCell<Option<T>>; N],
+    /// Per slot: the key its caller gave (the address of the record a mod passed), 0 for none.
+    /// Stored after the value, and readable before the freeze.
+    keys: [AtomicU32; N],
+    /// Per slot: whether the value passed the check at the freeze.
+    passed: [AtomicBool; N],
     claimed: AtomicU32,
     frozen: AtomicBool,
 }
@@ -230,18 +278,30 @@ pub enum Refusal {
     Closed,
     Full,
     Invalid,
+    /// Another slot already has this key.
+    Duplicate,
 }
 
 impl<T: Copy, const N: usize> Registry<T, N> {
     pub const fn new() -> Self {
-        Registry { slots: [const { UnsafeCell::new(None) }; N], claimed: AtomicU32::new(0), frozen: AtomicBool::new(false) }
+        Registry {
+            slots: [const { UnsafeCell::new(None) }; N],
+            keys: [const { AtomicU32::new(0) }; N],
+            passed: [const { AtomicBool::new(false) }; N],
+            claimed: AtomicU32::new(0),
+            frozen: AtomicBool::new(false),
+        }
     }
-    pub fn add(&self, value: T, acceptable: bool) -> Result<usize, Refusal> {
+    /// Store `value` under `key`, 0 for a value nothing looks up. A key names one slot only.
+    pub fn add(&self, value: T, key: u32, acceptable: bool) -> Result<usize, Refusal> {
         if self.frozen.load(Ordering::Acquire) {
             return Err(Refusal::Closed);
         }
         if !acceptable {
             return Err(Refusal::Invalid);
+        }
+        if self.find(key).is_some() {
+            return Err(Refusal::Duplicate);
         }
         let index = self.claimed.fetch_add(1, Ordering::AcqRel) as usize;
         if index >= N {
@@ -249,7 +309,25 @@ impl<T: Copy, const N: usize> Registry<T, N> {
         }
         // SAFETY: this index was claimed by this call alone, before the freeze.
         unsafe { *self.slots[index].get() = Some(value) };
+        self.keys[index].store(key, Ordering::Release);
         Ok(index)
+    }
+    /// The slot stored under `key`, before or after the freeze; none for key 0.
+    pub fn find(&self, key: u32) -> Option<usize> {
+        (0..self.len()).find(|&i| key != 0 && self.keys[i].load(Ordering::Acquire) == key)
+    }
+    /// A slot's key, 0 for none.
+    pub fn key(&self, index: usize) -> u32 {
+        self.keys.get(index).map_or(0, |key| key.load(Ordering::Acquire))
+    }
+    /// Mark a slot as having passed the check.
+    pub fn pass(&self, index: usize) {
+        if let Some(passed) = self.passed.get(index) {
+            passed.store(true, Ordering::Release);
+        }
+    }
+    pub fn passed(&self, index: usize) -> bool {
+        self.passed.get(index).is_some_and(|passed| passed.load(Ordering::Acquire))
     }
     /// Close registration; later `add` calls are refused.
     pub fn freeze(&self) {

@@ -6,8 +6,8 @@ mod does not link against Purple-lib. Look each function up by name at run time,
 still loads and works when Purple-lib is missing.
 
 This is API version 2, which Purple-lib r15 and later provide: up to 255 rows a set, rows of up to 65535 values,
-action rows that open a mod's own window, and an input hold for that window. Its records do not
-fit those of earlier Purple-lib versions, or the other way round.
+action rows that open a mod's own window, and an input hold for that window. A mod built
+for version 1 does not register, because its records are shorter.
 
 ## Header
 
@@ -32,7 +32,7 @@ typedef struct {
 } PurpleLibOptionRow;
 
 typedef struct {
-    uint32_t size;               // sizeof(PurpleLibOptions): 40
+    uint32_t size;               // sizeof(PurpleLibOptions): 40 in version 2
     void *context;               // passed back to every callback
     const char *(*title)(void *context, uint32_t language);   // window title, usually your mod's name
     uint32_t row_count;          // 1..255, fixed
@@ -47,7 +47,7 @@ typedef struct {
 } PurpleLibOptions;
 
 typedef struct {
-    uint32_t size;               // sizeof(PurpleLibHelp): 28
+    uint32_t size;               // sizeof(PurpleLibHelp): 28 in version 2
     void *context;
     uint32_t category;           // 1..18, see "Help categories"
     uint32_t page_count;         // 1..16
@@ -66,20 +66,30 @@ bool purplelib_add_set_help(const PurpleLibOptions *options,
                             const PurpleLibHelp *help);
 ```
 
-The `add` functions copy the record and return false when they refuse it: a wrong `size`, a
-missing required callback, a value outside its range, a full registry (128 option sets, 128 help
-topics), or a call after registration closed. A help screen holds 64 topics, the game's own
+The `add` functions copy the record and return false when they refuse it: a `size` below
+version 2's, a missing required callback, a value outside its range, a full registry (128 option
+sets, 128 help topics), a call after registration closed, or a second set from the same
+`PurpleLibOptions`. A help screen holds 64 topics, the game's own
 included: topics past that are left out at the first update, the first registered kept, with a
 warning in the log.
 
 ## When to call
 
-Call `purplelib_api_version` first and register only when it returns the version you were
-built for, 2 for this header. Purple-lib refuses a record whose `size` is not its own, so a mod
-built for another version is never misread. Register in your `forge_onInit`. Forge runs every
-plugin's `forge_onInit` before any
+Call `purplelib_api_version` first and register when it returns at least the version you were
+built for, 2 for this header. A later version only adds functions and adds fields at the end of a
+record. Purple-lib reads a record by its `size`: the fields your header lacks count as 0 or
+`NULL`, and all of those are optional. So a mod built for this header keeps working with a later
+Purple-lib. Purple-lib r15 accepts only a `size` of exactly 40 and 28, which this header's
+records have.
+
+Register in your `forge_onInit`. Forge runs every plugin's `forge_onInit` before any
 `forge_onUpdate`, and Purple-lib closes registration at its first update. The plugins' load
 order does not matter: the exports work before Purple-lib's own `forge_onInit` has run.
+
+Give each Mod Options page its own `PurpleLibOptions`, at an address that does not change (a
+static, for example). Purple-lib copies the record, and its address is how
+`purplelib_options_shown`, `purplelib_options_row` and `purplelib_add_set_help` know which page
+you mean. A second `purplelib_add_options` call with the same address is refused.
 
 At its first update Purple-lib calls `title` and every `row` once. A set whose callback returns
 null or false, or whose row is malformed, is dropped with a warning in the log. A row's kind and

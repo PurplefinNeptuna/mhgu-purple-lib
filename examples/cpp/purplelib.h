@@ -11,12 +11,15 @@
  * - Register in your forge_onInit. Forge runs every plugin's forge_onInit before any
  *   forge_onUpdate, and Purple-lib closes registration at its first update. The plugins' load
  *   order does not matter.
- * - Call purplelib_api_version first and register only when it returns PURPLELIB_API_VERSION
- *   (2): the records of one version do not fit another, and Purple-lib refuses a record of
- *   another size.
- * - The add functions copy your record. They return false when they refuse it: a wrong `size`,
- *   a missing required callback, a value out of range, a full registry (128 option sets, 128
- *   help topics) or a call after registration closed.
+ * - Call purplelib_api_version first and register when it returns PURPLELIB_API_VERSION (2) or
+ *   more. A later Purple-lib only adds functions and fields at the end of a record, and reads
+ *   your record by its `size`, so this header keeps working with it.
+ * - The add functions copy your record. They return false when they refuse it: a `size` below
+ *   this header's, a missing required callback, a value out of range, a full registry (128
+ *   option sets, 128 help topics), a call after registration closed, or a second set from the
+ *   same PurpleLibOptions.
+ * - Give each Mod Options page its own PurpleLibOptions and keep it where it is: its address is
+ *   how purplelib_options_shown, purplelib_options_row and purplelib_add_set_help know the page.
  * - Every string a callback returns, except value_text's, must stay valid for as long as the game
  *   runs: the game's interface keeps the pointers. Use string literals or strings you never free.
  *   value_text's string is copied at once. Strings are UTF-8.

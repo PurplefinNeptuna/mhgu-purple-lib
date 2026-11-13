@@ -1,18 +1,22 @@
 # Purple-lib: development
 
-**Current state.** r15 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r15/` and
-accepted on Eden and MHGURecomp: API version 2 only (rows up to 65535 values, up to 255 rows a set, a no-wrap flag, `value_text`, action
-rows, the input hold, `purplelib_options_shown`/`_row`, and r15's page help screens opened with the
-game's help button, `work/purple-lib-mod-help/PLAN.md` phase 2). Please do Better r32+ and Purple-lib Tester (`mods/purple-lib-tester`) use it; Please do
-Better r31 (API version 1) does not register with it. [Install](README.md); [status](DISTRIBUTION.json);
-[tester steps](TESTING.md); [results](EVIDENCE.json).
+**Current state.** r16 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r16/`, built and
+host-tested, not run in a game. It is API version 2 with records read by their `size` and one set
+per record address; the rest is source reorganisation with no other change in behaviour. r15 is the
+last accepted build (Eden and MHGURecomp, `build/purple-lib/candidates/r15/`). Please do Better r32+
+and Purple-lib Tester (`mods/purple-lib-tester`) use the API; Please do Better r31 (API version 1)
+does not register. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
+[results](EVIDENCE.json).
 
 ## Developing purple-lib
 
 `./build.sh fetch|doctor|build|test|verify|package|export --output DEST`, as every Rust mod here.
 `core/` holds the native layout and pure logic with host tests in `core/tests/`; `src/` the
-plugin. `scripts/windows.py` regenerates `core/src/signatures.rs` from the pinned main; never
-edit that file by hand. The research behind every address, with the decompiled sources and the
+plugin. Native constants sit in one core module per game object: `menu` (start menu and session),
+`window` (Options window), `guide` (button guide and UI manager), `pad` and `help`.
+`scripts/windows.py` regenerates `core/src/signatures.rs` from the pinned main (`python3
+scripts/windows.py > core/src/signatures.rs`): the 64-byte windows and the hook index constants,
+each hook's index being its place in that script's `WINDOWS`. Never edit that file by hand. The research behind every address, with the decompiled sources and the
 scanners, is `work/mod-menus/` (PLAN.md).
 
 ## Hooks
@@ -86,8 +90,8 @@ ForGame (`0x5e69cc`). The copy's slot 0x84 sees state 2 on an action row and lea
 Shown and row (`window.rs`): `prepare` sets `OPEN` when it puts the copy on the window and
 `restore` clears it, on the runner's close and the forced close alike; slot 0x94 writes the cursor's
 set row into `CURSOR` every update. `purplelib_options_shown(options)` is `OPEN` and the set on
-screen being the one registered with `options` (the caller's record address, kept by
-`purplelib_add_options`); `purplelib_options_row` adds `CURSOR`, else -1. Atomics only, any thread.
+screen being the one registered with `options` (the caller's record address, the set's registry
+key); `purplelib_options_row` adds `CURSOR`, else -1. Atomics only, any thread.
 
 Input hold (`core/src/hold.rs`, `src/input.rs`): each `purplelib_hold_input` call keeps the block
 for 10 pad updates; after the calls stop it lasts until every button is up in Forge's input
@@ -120,10 +124,20 @@ numbers, text and action rows never reach the checks with a changed value.
 
 ## API and registry
 
-`registry.rs` exports `purplelib_api_version` (2), `purplelib_add_options` and `purplelib_add_help`
-(`API.md`). The add calls copy the record into a fixed registry (`core/src/api.rs`: 128 sets, 128
-topics) after checking its size (36-byte options records only), required callbacks and ranges; they do not depend on Purple-lib's
-own `forge_onInit`. Forge runs every plugin's `forge_onLoad` and `forge_onInit` in turn
+The plugin has seven API exports (`api::EXPORTS`, `API.md`): `registry.rs` holds
+`purplelib_api_version` (2) and the three add calls, `window.rs` `purplelib_options_shown` and
+`_row`, `input.rs` `purplelib_hold_input`. `link/exported.txt` is the linker's list; a host test
+holds it, `api::EXPORTS`, `API.md`'s header, the C++ header and both examples to the same names,
+and `verify.py` holds the NRO to it.
+
+The add calls copy the record into a fixed registry (`core/src/api.rs` `Registry`: 128 sets, 128
+topics, 128 set topics) and do not depend on Purple-lib's own `forge_onInit`. `api::read_record`
+reads a record by its `size`: at least version 2's (40-byte options, 28-byte help) is accepted, and
+the first `size` bytes, at most this build's record, are copied over zeroes. A later version may
+therefore only add fields at the end of a record, each optional when 0. Then the required callbacks
+and ranges are checked. A registry slot also holds its key and whether it passed the check. A set's
+key is the address of the record its mod passed, which `purplelib_options_shown`, `_row` and
+`purplelib_add_set_help` look up, so a second set from one address is refused. Forge runs every plugin's `forge_onLoad` and `forge_onInit` in turn
 (`tools/forge-local/source/forge/plugin.cpp` `forge_plugin_loadPlugins`), and `forge_onUpdate` starts
 afterwards from the game's update hook. So registration closes at Purple-lib's first update
 (`registry::freeze`), which calls every `title` and `row` once with the language then, records each
@@ -140,7 +154,7 @@ workspace's C++ plugin template flags under `-Werror` and refuses any undefined 
 linker's `_GLOBAL_OFFSET_TABLE_` (template plugins compile against libnx's headers and link none of
 its code, so it carries its own svc 0x6 wrapper). The host tests include the Rust example as a
 module: its records pass `api::options_acceptable`/`help_acceptable` and a real `Registry`, its rows
-pass `row_acceptable` in English and French, and its `nro_symbol` finds the three exports in this
+pass `row_acceptable` in English and French, and its `nro_symbol` finds the seven exports in this
 build's NRO at the addresses `arm-none-eabi-nm` gives (`build.py test` writes the listing).
 
 ## A page's own help
@@ -189,6 +203,7 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 
 - Write the help category table without checking its page is RW first.
 - Name a vtable slot from the base class's table: check each slot constant against the subclass's own vtable in the pinned main (`scripts/verify.py` does).
+- Add a field anywhere but the end of an API record, or make a new field required: a mod built for an earlier header sends a shorter record.
 - Give a labels row on set rows 22..24 the window's own value: a confirm there opens the game's popups (see above).
 
 ## Open items

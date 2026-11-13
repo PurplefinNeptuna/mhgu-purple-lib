@@ -7,10 +7,13 @@ from paths import MOD,CONFIG,BUILD_ROOT,CARGO_TARGET,VERSION,input_path
 from build import doctor,digest,record,source_hashes
 from mhgu_binary import Nro,main_image
 from native_support import nso_exports
+from windows import WINDOWS
 
 NRO='purple_lib.nro'
-# Hook targets, mirrored from core/src/lib.rs (hook-index order).
-HOOKS=[0x792490,0x6786d0,0x7918d8,0x6793d0,0x66fd7c,0x674da0,0x674e7c,0x5ab7c0,0x5ababc,0x5aa968,0xbaade4]
+# Hook targets in hook-index order: the entries of scripts/windows.py that name an index constant.
+HOOKS=[entry[0] for entry in WINDOWS if len(entry)==3]
+# The plugin's exports: link/exported.txt, which the linker follows.
+EXPORTS=set(re.search(r'global:(.*?)local:',(MOD/'link/exported.txt').read_text(),re.S)[1].replace(';',' ').split())
 # GE stays untouched: no SEL/MRS/MSR or parallel add/subtract in emitted code.
 GE_AFFECTING=re.compile(r'\t(?:sel|mrs|msr|[su]h?(?:add|sub)(?:8|16)|[su]h?(?:asx|sax)|q(?:add|sub)(?:8|16))\b',re.I)
 def verify():
@@ -24,8 +27,8 @@ def verify():
     if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(path) or receipt.get('source_sha256')!=source_hashes():
         raise ValueError('Build receipt differs from the staged NRO or current sources')
     exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
-    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','purplelib_api_version','purplelib_add_options','purplelib_add_help','purplelib_hold_input','purplelib_options_shown','purplelib_options_row','purplelib_add_set_help','init','fini'}:
-        raise ValueError('Unexpected plugin exports: '+str(exports))
+    if exports!=EXPORTS or len(EXPORTS)!=12:
+        raise ValueError('Plugin exports differ from link/exported.txt: '+str(exports^EXPORTS))
     imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
     available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))
     if imports-available: raise ValueError('Unresolved native imports: '+str(imports-available))
@@ -36,10 +39,13 @@ def verify():
         expected=bytes(ast.literal_eval('['+raw+']'));offset=int(offset,16)
         if len(expected)!=64 or image[offset:offset+64]!=expected: raise ValueError('Signature mismatch: '+hex(offset))
         windows.append(offset)
-    if len(windows)!=34 or windows[:len(HOOKS)]!=HOOKS or windows[-1]!=0x172e52c: raise ValueError('Signature table changed')
+    if len(windows)!=34 or len(HOOKS)!=11 or windows!=[entry[0] for entry in WINDOWS] or windows[-1]!=0x172e52c:
+        raise ValueError('Signature table differs from scripts/windows.py')
+    for index,entry in enumerate(WINDOWS[:len(HOOKS)]):
+        if f'pub const {entry[2]}: usize = {index};' not in source: raise ValueError('Hook index differs from scripts/windows.py: '+entry[2])
     # Every vtable word the plugin relies on, read from the pinned main (relocated words hold
     # main-relative offsets in the image).
-    lib=(MOD/'core/src/lib.rs').read_text()
+    lib=(MOD/'core/src/window.rs').read_text()+(MOD/'core/src/menu.rs').read_text()
     const=lambda name:int(re.search(r'pub const '+name+r': u32 = (0x[0-9a-f]+);',lib)[1],16)
     word=lambda a:int.from_bytes(image[a:a+4],'little')
     forgame=re.search(r'pub const FORGAME_SLOTS[^=]*=\s*\[(.*?)\];',lib,re.S)[1]

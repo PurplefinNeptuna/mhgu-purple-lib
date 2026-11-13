@@ -15,6 +15,7 @@ mod window;
 use core::sync::atomic::{AtomicBool, Ordering};
 use purple_lib_core::events::{Event, Ring};
 use purple_lib_core::*;
+use purple_lib_core::{help::*, menu::*, signatures::*};
 
 /// Hooks act only once every hook is installed and the vtable copy is built.
 pub(crate) static ACTIVE: AtomicBool = AtomicBool::new(false);

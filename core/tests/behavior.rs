@@ -7,6 +7,7 @@ use purple_lib_core::install::*;
 use purple_lib_core::pages::*;
 use purple_lib_core::signatures::SIGNATURES;
 use purple_lib_core::*;
+use purple_lib_core::{help::*, menu::*, pad::*, signatures::*, window::*};
 
 fn word(window: &[u8; 64], index: usize) -> u32 {
     u32::from_le_bytes(window[index * 4..index * 4 + 4].try_into().unwrap())
@@ -376,7 +377,10 @@ fn a_record_must_carry_its_size_callbacks_and_limits() {
     assert!(!api::options_acceptable(&v1), "a version 1 record");
     let mut bad = options(2);
     bad.size += 4;
-    assert!(!api::options_acceptable(&bad), "a record of another API size");
+    assert!(api::options_acceptable(&bad), "a longer record, from a later header");
+    let mut short = help(5, 1);
+    short.size -= 4;
+    assert!(!api::help_acceptable(&short) && !api::set_help_acceptable(&short), "a help record below version 2's size");
     let mut bad = options(2);
     bad.set = None;
     assert!(!api::options_acceptable(&bad));
@@ -573,23 +577,98 @@ fn registration_closes_at_the_freeze_and_holds_every_set() {
     assert_eq!((api::MAX_SETS, api::MAX_TOPICS), (128, 128));
     assert_eq!(registry.get(0).map(|o| o.row_count), None, "nothing is read before the freeze");
     for i in 0..api::MAX_SETS {
-        assert_eq!(registry.add(options(2), true), Ok(i));
+        assert_eq!(registry.add(options(2), 0, true), Ok(i));
     }
-    assert_eq!(registry.add(options(2), true), Err(Refusal::Full));
-    assert_eq!(registry.add(options(0), false), Err(Refusal::Invalid));
+    assert_eq!(registry.add(options(2), 0, true), Err(Refusal::Full));
+    assert_eq!(registry.add(options(0), 0, false), Err(Refusal::Invalid));
     registry.freeze();
-    assert_eq!(registry.add(options(2), true), Err(Refusal::Closed));
+    assert_eq!(registry.add(options(2), 0, true), Err(Refusal::Closed));
     assert_eq!(registry.len(), api::MAX_SETS);
     assert_eq!(registry.get(api::MAX_SETS - 1).map(|o| o.row_count), Some(2));
 }
 
 #[test]
-fn the_export_names_are_the_ones_api_md_documents() {
-    let doc = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../API.md")).unwrap();
-    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP, api::EXPORT_HOLD_INPUT, api::EXPORT_OPTIONS_SHOWN, api::EXPORT_OPTIONS_ROW, api::EXPORT_ADD_SET_HELP] {
-        assert!(doc.contains(std::str::from_utf8(name).unwrap()));
+fn a_record_address_names_one_set_and_marks_survive_the_freeze() {
+    let registry: Registry<Options, 4> = Registry::new();
+    assert_eq!(registry.add(options(2), 0x1000, true), Ok(0));
+    assert_eq!(registry.add(options(3), 0x1000, true), Err(Refusal::Duplicate), "one record address, one set");
+    assert_eq!(registry.add(options(3), 0x2000, true), Ok(1));
+    assert_eq!(registry.add(options(4), 0, true), Ok(2), "key 0 is no key");
+    assert_eq!(registry.add(options(4), 0, true), Ok(3));
+    assert_eq!((registry.find(0x1000), registry.find(0x2000), registry.find(0x3000), registry.find(0)), (Some(0), Some(1), None, None));
+    assert_eq!((registry.key(1), registry.key(2), registry.key(9)), (0x2000, 0, 0));
+    registry.freeze();
+    assert!(!registry.passed(1));
+    registry.pass(1);
+    registry.pass(9);
+    assert_eq!((registry.passed(0), registry.passed(1), registry.passed(9)), (false, true, false));
+    assert_eq!(registry.find(0x2000), Some(1), "found after the freeze too");
+}
+
+/// A record is read by its own `size`: one built for a later header is accepted and read up to the
+/// fields this build knows, a shorter one than version 2 is refused, and a pointer that is null or
+/// unaligned is refused before anything is read.
+#[test]
+fn a_record_is_read_by_its_size() {
+    #[repr(C)]
+    struct Later {
+        record: Options,
+        added: [usize; 2],
     }
+    let size = core::mem::size_of::<Options>();
+    assert_eq!((api::OPTIONS_MIN_SIZE, api::HELP_MIN_SIZE), (size, core::mem::size_of::<Help>()));
+    let mut later = Later { record: options(5), added: [usize::MAX; 2] };
+    later.record.size = core::mem::size_of::<Later>() as u32;
+    let read = unsafe { api::read_record(&later.record, api::OPTIONS_MIN_SIZE) }.unwrap();
+    assert_eq!((read.row_count, read.size as usize), (5, core::mem::size_of::<Later>()));
+    assert!(api::options_acceptable(&read), "a later, longer record registers");
+    let mut short = options(5);
+    short.size = size as u32 - 4;
+    assert!(unsafe { api::read_record(&short, api::OPTIONS_MIN_SIZE) }.is_none());
+    assert!(unsafe { api::read_record(core::ptr::null::<Options>(), api::OPTIONS_MIN_SIZE) }.is_none());
+    let unaligned = (&later.record as *const Options as usize + 1) as *const Options;
+    assert!(unsafe { api::read_record(unaligned, api::OPTIONS_MIN_SIZE) }.is_none());
+    // A build that knows more fields than the caller's record holds reads them as zero.
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct Wider {
+        size: u32,
+        known: u32,
+        newer: [usize; 3],
+    }
+    #[repr(C, align(8))]
+    struct Caller([u32; 2]);
+    let caller = Caller([8, 7]);
+    let read = unsafe { api::read_record(caller.0.as_ptr().cast::<Wider>(), 8) }.unwrap();
+    assert_eq!((read.size, read.known, read.newer), (8, 7, [0; 3]));
+}
+
+/// One list of exports in five places: `api::EXPORTS`, the linker's list, `API.md`'s header, the
+/// C++ header and both examples' lookups.
+#[test]
+fn every_copy_of_the_export_list_names_the_same_functions() {
+    let file = |path: &str| std::fs::read_to_string(format!("{}/../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let names = |text: &str| {
+        let mut found = std::collections::BTreeSet::new();
+        for (at, _) in text.match_indices("purplelib_") {
+            let name: String = text[at..].chars().take_while(|c| c.is_ascii_lowercase() || *c == '_').collect();
+            found.insert(name);
+        }
+        found
+    };
+    let exports: std::collections::BTreeSet<String> =
+        api::EXPORTS.iter().map(|name| String::from_utf8(name.to_vec()).unwrap()).collect();
+    assert_eq!(exports.len(), api::EXPORTS.len(), "no name twice");
+    assert_eq!(names(&file("link/exported.txt")), exports, "link/exported.txt");
+    let doc = file("API.md");
+    let header = &doc[doc.find("```c").unwrap()..];
+    assert_eq!(names(&header[..header.find("```\n").unwrap()]), exports, "API.md header");
     assert!(doc.contains(&format!("returns {}", api::API_VERSION)));
+    for path in ["examples/cpp/purplelib.h", "examples/cpp/example.cpp", "examples/rust/purple_lib_client.rs"] {
+        assert_eq!(names(&file(path)), exports, "{path}");
+    }
+    let header = file("examples/cpp/purplelib.h");
+    assert!(header.contains(&format!("#define PURPLELIB_API_VERSION {}u", api::API_VERSION)));
 }
 
 // ---- Text ----
@@ -638,7 +717,7 @@ fn the_rust_example_registers_through_the_real_checks() {
     let set_help = unsafe { *(&client::SET_HELP.0 as *const client::Help as *const Help) };
     assert!(api::set_help_acceptable(&set_help), "the page's own help topic");
     let registry: Registry<Options, 16> = Registry::new();
-    assert_eq!(registry.add(options, api::options_acceptable(&options)), Ok(0));
+    assert_eq!(registry.add(options, 0x1000, api::options_acceptable(&options)), Ok(0));
     registry.freeze();
     let set = registry.get(0).unwrap();
     for language in [0, 2] {

@@ -15,7 +15,7 @@ use core::sync::atomic::{AtomicU32, AtomicU8, Ordering};
 use purple_lib_core::api::{Help, MAX_TOPICS_A_SET};
 use purple_lib_core::events::Event;
 use purple_lib_core::help::{self, CATEGORIES, MAX_TOPICS};
-use purple_lib_core::*;
+use purple_lib_core::{guide::*, help::*, signatures::*};
 
 /// Per category: the record copy (3 words) and the topic array (16 bytes a topic).
 struct Storage {

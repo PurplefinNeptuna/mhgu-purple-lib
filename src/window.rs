@@ -17,7 +17,7 @@ use purple_lib_core::pages;
 use purple_lib_core::values::{self, Shape, Step, TEXT_BYTES};
 use core::ffi::CStr;
 use purple_lib_core::text::{self, GUIDE_HELP, GUIDE_NEXT, GUIDE_PREVIOUS};
-use purple_lib_core::*;
+use purple_lib_core::{guide::*, menu::*, pad::*, window::*};
 use core::ffi::c_char;
 
 const WORDS: usize = VTABLE_HEADER_WORDS + VTABLE_WORDS;
@@ -174,7 +174,7 @@ pub fn restore(menu: u32) -> bool {
 
 /// The registered set whose mod passed `options` is the one on screen.
 fn on_screen(options: *const Options) -> bool {
-    OPEN.load(Ordering::Acquire) && current().is_some_and(|(set, _)| registry::address(set) == options as u32)
+    OPEN.load(Ordering::Acquire) && current().is_some_and(|(set, _)| registry::OPTIONS.key(set) == options as u32)
 }
 
 /// True while the Options window is open on the set registered with `options` (the record the mod

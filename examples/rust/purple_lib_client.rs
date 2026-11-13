@@ -68,11 +68,14 @@
 //! - Register in `forge_onInit`. Forge runs every plugin's `forge_onInit` before any
 //!   `forge_onUpdate`, and Purple-lib closes registration at its first update. Load order does not
 //!   matter.
-//! - Register only when `purplelib_api_version` returns `API_VERSION` (2): the records of one
-//!   version do not fit another, and Purple-lib refuses a record of another size.
-//! - The add functions return false when they refuse a record: a wrong `size`, a missing required
-//!   callback, a value out of range, a full registry (128 option sets, 128 help topics) or a call
-//!   after registration closed.
+//! - Register when `purplelib_api_version` returns `API_VERSION` (2) or more. A later Purple-lib
+//!   only adds functions and fields at the end of a record, and reads your record by its `size`,
+//!   so this file keeps working with it.
+//! - The add functions return false when they refuse a record: a `size` below this version's, a
+//!   missing required callback, a value out of range, a full registry (128 option sets, 128 help
+//!   topics), a call after registration closed, or a second set from the same `Options`.
+//! - Give each Mod Options page its own `Options` static: its address is how
+//!   `purplelib_options_shown`, `purplelib_options_row` and `purplelib_add_set_help` know the page.
 //! - Every string a callback returns, except `value_text`'s, stays valid for as long as the game
 //!   runs: the game's interface keeps the pointers. `value_text`'s string is copied at once.
 //!   Strings are UTF-8 and NUL-terminated.
@@ -115,7 +118,7 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 // ---- The API, version 2 ----
 
-/// Register only when Purple-lib reports this version: another lays out the records differently.
+/// Register when Purple-lib reports this version or a later one, which still reads these records.
 pub const API_VERSION: u32 = 2;
 
 /// Row kinds (`OptionRow::kind`). In every kind a value is 0-based, below the row's value count.
@@ -521,8 +524,8 @@ pub fn nro_symbol(m: &mut impl Memory, base: u32, name: &[u8]) -> Option<u32> {
 pub enum Registered {
     /// Purple-lib is not loaded: normal when it is not installed.
     Missing,
-    /// Purple-lib has another API version; nothing was registered.
-    OtherVersion(u32),
+    /// Purple-lib is older than `API_VERSION`; nothing was registered.
+    OlderVersion(u32),
     /// Purple-lib refused a record (see the rules above).
     Refused { options: bool, help: bool },
     Done,
@@ -544,8 +547,8 @@ pub fn register_at(m: &mut impl Memory, base: u32) -> Registered {
     };
     // SAFETY: Purple-lib's exports of these C signatures, at their loaded addresses.
     let version = unsafe { core::mem::transmute::<usize, extern "C" fn() -> u32>(version as usize) }();
-    if version != API_VERSION {
-        return Registered::OtherVersion(version);
+    if version < API_VERSION {
+        return Registered::OlderVersion(version);
     }
     HOLD_INPUT.store(hold_input, Ordering::Release);
     OPTIONS_SHOWN.store(shown, Ordering::Release);

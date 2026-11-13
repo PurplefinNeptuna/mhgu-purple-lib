@@ -239,5 +239,13 @@
     "nro_sha256": "d2bc8e86c74de9eb... (installed matches on both)",
     "user": "ok, tested in both eden and mhgurecomp, both work well for help inside options",
     "log": "Both: \"r15 loaded: 11 hooks; API version 2\", \"Mod Options: 3 sets, 4 topics in their own help\", \"help category 18 \\\"Village/Hub\\\": 10 game topics + 2 added\"; no SetHelpRefused warning."
+  },
+  "static_r16": {
+    "date": "2026-11-14",
+    "nro_sha256": "48ad904a5a3f456dcd46a4f03b351dfb30f68022fc42e159491b7e9bd87d8507",
+    "host_tests": 41,
+    "verify": "34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, exports against link/exported.txt",
+    "change": "Records read by size (at least version 2's accepted), a second set from one record address refused; registry, core constants and hook indices reorganised.",
+    "runtime_test": "NOT RUN"
   }
 }

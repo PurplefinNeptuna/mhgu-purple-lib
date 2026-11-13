@@ -1,0 +1,96 @@
+//! The start menu (`uUIStartMenu`): its vtables, fields and the Options submenu Purple-lib adds,
+//! and the session's language byte. Offsets are main-relative; field offsets are from the menu.
+/// Size the submenu (menu, rows, 1) and write the help bar's line; both are checked by signature
+/// window before any hook.
+pub const SUBMENU_ROWS: u32 = 0x670098;
+pub const HELP_BAR: u32 = 0x65e5bc;
+/// Start menu (`uUIStartMenu`): instance vtables of the village/hub and in-quest classes.
+pub const LOBBY_MENU_VTABLE: u32 = 0x177e424;
+pub const QUEST_MENU_VTABLE: u32 = 0x177aeb8;
+/// Top index of Options: lobby row 14, quest row 10 (both menus run `0x674da0` for it).
+pub const LOBBY_OPTIONS: u32 = 14;
+pub const QUEST_OPTIONS: u32 = 10;
+pub const MENU_OBJECTS: u32 = 0x34; // UI object pointer array
+pub const MENU_LEVEL: u32 = 0x48; // 0 top, 1 submenu, 3 page open
+pub const MENU_TOP: u32 = 0x4c; // top index
+pub const MENU_ROW: u32 = 0x50; // submenu row chosen on A
+pub const MENU_STEP: u32 = 0x58; // page step: 0 open, 1 running
+pub const TOP_ROWS: u32 = 0xa8; // {u8 enabled, 3 pad, char*} x count +0xac
+pub const TOP_COUNT: u32 = 0xac;
+pub const TOP_HELP: u32 = 0xc0; // 12-byte help entries, count +0xc4
+pub const TOP_HELP_COUNT: u32 = 0xc4;
+pub const SUB_ROWS: u32 = 0xb0; // 7 rows from the base constructor
+pub const SUB_COUNT: u32 = 0xb4;
+pub const SUB_HELP: u32 = 0xc8;
+pub const SUB_HELP_COUNT: u32 = 0xcc;
+pub const SUB_CURSOR_ROW: u32 = 0x109; // u8
+pub const SUB_CURSOR_PAGE: u32 = 0x10a; // u8
+pub const SUB_CURSOR_PER_PAGE: u32 = 0x10c; // u16
+/// Help entry bytes +4..+12: {u8 flag, u8, u16 table, u16 message, u16 0xffff}; flag 0xff makes
+/// the reader `0x66fd7c` skip the line.
+pub const HELP_NONE: u8 = 0xff;
+/// Start menu slots the hooks stand for, by vtable: checked by `scripts/verify.py` only, so the
+/// vtable constants above name the classes whose functions are hooked.
+pub const MENU_SLOTS: [(u32, u32, u32); 4] = [
+    (LOBBY_MENU_VTABLE, 0xb0, 0x792490),
+    (QUEST_MENU_VTABLE, 0xb0, 0x6786d0),
+    (LOBBY_MENU_VTABLE, 0x9c, 0x7918d8),
+    (QUEST_MENU_VTABLE, 0x9c, 0x6793d0),
+];
+/// Session pointer cell (+0x30 is the local hunter index); its byte +0xa5 is the game language: 2 French,
+/// 3 Spanish, 4 German, 5 Italian, 7 Traditional and 8 Simplified Chinese, anything else English.
+pub const SESSION_CELL: u32 = 0x188ca48;
+pub const SESSION_LANGUAGE: u32 = 0xa5;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Menu {
+    Lobby = 0,
+    Quest = 1,
+}
+
+impl Menu {
+    /// Which start menu a vtable (main-relative) belongs to.
+    pub const fn from_vtable(vtable: u32) -> Option<Menu> {
+        match vtable {
+            LOBBY_MENU_VTABLE => Some(Menu::Lobby),
+            QUEST_MENU_VTABLE => Some(Menu::Quest),
+            _ => None,
+        }
+    }
+    pub const fn options_index(self) -> u32 {
+        match self {
+            Menu::Lobby => LOBBY_OPTIONS,
+            Menu::Quest => QUEST_OPTIONS,
+        }
+    }
+    pub const fn name(self) -> &'static str {
+        match self {
+            Menu::Lobby => "village/hub",
+            Menu::Quest => "quest",
+        }
+    }
+}
+
+/// The Options submenu: row 0 is the game's Options, row 1 Mod Options.
+pub const SUBMENU_ROWS_SHOWN: u32 = 2;
+pub const ROW_GAME_OPTIONS: u32 = 0;
+pub const ROW_MOD_OPTIONS: u32 = 1;
+
+/// The submenu reader's row index: cursor row + page x rows per page (`0x66fd7c`).
+pub const fn submenu_index(row: u8, page: u8, per_page: u16) -> u32 {
+    (page as u32 * per_page as u32 + row as u32) & 0xffff
+}
+
+/// Both submenu arrays must hold the two rows before the fill writes them; the help reader indexes
+/// its array by cursor row with no bound.
+pub const fn submenu_has_room(rows: u32, help: u32) -> bool {
+    rows >= SUBMENU_ROWS_SHOWN && help >= SUBMENU_ROWS_SHOWN
+}
+
+/// Only the top row this menu shows Options on gets the submenu.
+pub const fn is_options(menu: Option<Menu>, top: u32) -> bool {
+    match menu {
+        Some(menu) => top == menu.options_index(),
+        None => false,
+    }
+}

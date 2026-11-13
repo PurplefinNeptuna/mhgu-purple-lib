@@ -1,7 +1,7 @@
 //! Calls into the game. Every target is a signature-checked window (`core::signatures`) and is
 //! called only after `install` succeeded, from the game's own thread (a hook or a virtual call).
 use core::sync::atomic::{AtomicU32, Ordering};
-use purple_lib_core::*;
+use purple_lib_core::{guide::*, help::*, menu::*, pad::*, window::*};
 
 /// main's load address, set once in `forge_onInit` before any hook exists.
 pub static BASE: AtomicU32 = AtomicU32::new(0);
@@ -26,10 +26,11 @@ pub fn base_redraw(window: u32) {
 pub fn cursor_length(cursor: u32, count: u32) {
     unsafe { native!(CURSOR_LENGTH, fn(u32, u32, u32))(cursor, count, 3) }
 }
-/// Size the start menu's submenu cursor, as the game's own sizers do.
+/// The window cursor's mode: 1 while a row is edited, 0 otherwise.
 pub fn cursor_mode(cursor: u32, mode: u32) {
     unsafe { native!(CURSOR_MODE, fn(u32, u32))(cursor, mode) }
 }
+/// Size the start menu's submenu cursor, as the game's own sizers do.
 pub fn submenu_rows(menu: u32, rows: u32) {
     unsafe { native!(SUBMENU_ROWS, fn(u32, u32, u32))(menu, rows, 1) }
 }
@@ -88,11 +89,11 @@ pub fn guide_add(icon: u32, label: *const core::ffi::c_char) {
 pub fn guide_layout(guide: u32, preset: u32, flags: u32) {
     unsafe { native!(GUIDE_LAYOUT, fn(u32, u32, u32, u32))(guide, preset, flags, 1) }
 }
-/// The guide's L and R glyphs: ZL and ZR when the game's L/R setting swaps them.
 /// The help button's guide icon: (−) or, when the game's setting swaps it, (+).
 pub fn help_icon() -> u32 {
     if help_button() == HELP_BUTTON_START { ICON_PLUS } else { ICON_MINUS }
 }
+/// The guide's L and R glyphs: ZL and ZR when the game's L/R setting swaps them.
 pub fn shoulder_icons() -> (u32, u32) {
     if unsafe { native!(SHOULDER_SWAP, fn() -> u32)() } & 1 != 0 { (ICON_ZL, ICON_ZR) } else { (ICON_L, ICON_R) }
 }
