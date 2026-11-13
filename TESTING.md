@@ -4,7 +4,7 @@ r11 is API version 2: up to 255 rows a set, rows with up to 65535 values, action
 mod's own window
 with the game's input held, rows that stop at
 their ends, and holding Left or Right to keep stepping. Version 1 mods no longer register, so
-install Please do Better r33 and Purple-lib Tester r6 beside it.
+install Please do Better r33 and Purple-lib Tester r7 beside it.
 
 ## Steps
 
