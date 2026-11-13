@@ -1,0 +1,10 @@
+{
+  "static_r1": {
+    "date": "2026-11-13",
+    "nro_sha256": "50a4766de5650b2dbb051a92e725fead9668a2413d7018e16ff92a30511e5071",
+    "core_host_tests": 20,
+    "verify": "17 game windows against the pinned main, imports, exports, GE audit, payload inventory",
+    "runtime_test": "NOT RUN"
+  },
+  "tester_requirement_2026_11_13": "\"optional library mod to expand ingame help and options, and publish function to make other mod attach their help/options. first recipient of this optional library, is please do better mod.\" Full quote in work/mod-menus/PLAN.md."
+}

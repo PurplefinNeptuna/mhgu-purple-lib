@@ -1,0 +1,164 @@
+//! Native layout and portable decisions for Purple-lib. Native calls and memory access stay in the
+//! plugin. Offsets are main-relative, MHGU 1.4.0 (build FB08F1D20FD1204F); field offsets are from
+//! the object named beside them.
+#![no_std]
+pub mod events;
+pub mod install;
+pub mod pages;
+pub mod signatures;
+
+/// Hooks, in the order of the first entries of `signatures::SIGNATURES`.
+pub const HOOK_COUNT: usize = 8;
+pub const LOBBY_SIZER: usize = 0;
+pub const QUEST_SIZER: usize = 1;
+pub const LOBBY_FILL: usize = 2;
+pub const QUEST_FILL: usize = 3;
+pub const SUBMENU_HELP: usize = 4;
+pub const OPTIONS_RUNNER: usize = 5;
+pub const OPTIONS_CLOSE: usize = 6;
+pub const HELP_OPEN: usize = 7;
+/// Every hook runs the original once with its own arguments and only reads or writes around it,
+/// so each may stack on another plugin's Forge hook (WishFinder hooks the sizers, fills and help
+/// line too).
+pub const CHAINS: [bool; HOOK_COUNT] = [true; HOOK_COUNT];
+
+/// Native functions the plugin calls, checked by signature window before any hook.
+pub const BASE_REDRAW: u32 = 0x5e635c;
+pub const BASE_UPDATE: u32 = 0x5e5840;
+pub const CURSOR_LENGTH: u32 = 0x54ee34;
+pub const SUBMENU_ROWS: u32 = 0x670098;
+pub const MENU_SOUND: u32 = 0x54f260;
+pub const HELP_BAR: u32 = 0x65e5bc;
+pub const L_MASK: u32 = 0x65f8c4;
+pub const R_MASK: u32 = 0x65f914;
+
+/// Start menu (`uUIStartMenu`): instance vtables of the village/hub and in-quest classes.
+pub const LOBBY_MENU_VTABLE: u32 = 0x177e424;
+pub const QUEST_MENU_VTABLE: u32 = 0x177aeb8;
+/// Top index of Options: lobby row 14, quest row 10 (both menus run `0x674da0` for it).
+pub const LOBBY_OPTIONS: u32 = 14;
+pub const QUEST_OPTIONS: u32 = 10;
+pub const MENU_OBJECTS: u32 = 0x34; // UI object pointer array
+pub const MENU_LEVEL: u32 = 0x48; // 0 top, 1 submenu, 3 page open
+pub const MENU_TOP: u32 = 0x4c; // top index
+pub const MENU_ROW: u32 = 0x50; // submenu row chosen on A
+pub const MENU_STEP: u32 = 0x58; // page step: 0 open, 1 running
+pub const TOP_ROWS: u32 = 0xa8; // {u8 enabled, 3 pad, char*} x count +0xac
+pub const TOP_COUNT: u32 = 0xac;
+pub const TOP_HELP: u32 = 0xc0; // 12-byte help entries, count +0xc4
+pub const TOP_HELP_COUNT: u32 = 0xc4;
+pub const SUB_ROWS: u32 = 0xb0; // 7 rows from the base constructor
+pub const SUB_COUNT: u32 = 0xb4;
+pub const SUB_HELP: u32 = 0xc8;
+pub const SUB_HELP_COUNT: u32 = 0xcc;
+pub const SUB_CURSOR_ROW: u32 = 0x109; // u8
+pub const SUB_CURSOR_PAGE: u32 = 0x10a; // u8
+pub const SUB_CURSOR_PER_PAGE: u32 = 0x10c; // u16
+/// Help entry bytes +4..+12: {u8 flag, u8, u16 table, u16 message, u16 0xffff}; flag 0xff makes
+/// the reader `0x66fd7c` skip the line.
+pub const HELP_NONE: u8 = 0xff;
+/// The Options window, start menu object 31, `cUIOOptionWindowForGame`.
+pub const OPTION_WINDOW: u32 = 31;
+pub const FORGAME_VTABLE: u32 = 0x1772c88;
+/// Vtable words the copy holds, from two words before the table (its header) to slot 0xa0.
+pub const VTABLE_HEADER_WORDS: usize = 2;
+pub const VTABLE_WORDS: usize = 0xa4 / 4;
+/// ForGame slots whose values identify the class before the copy is made: slot, main offset.
+pub const FORGAME_SLOTS: [(u32, u32); 5] =
+    [(0x14, 0x5e9098), (0x18, 0x5e6f98), (0x4c, BASE_UPDATE), (0x60, 0x5e7534), (0x90, 0x5e87d0)];
+/// Slots the copy replaces: count, title, describe, get, set, redraw, per-frame.
+pub const SLOT_COUNT: u32 = 0x60;
+pub const SLOT_TITLE: u32 = 0x64;
+pub const SLOT_DESCRIBE: u32 = 0x68;
+pub const SLOT_GET: u32 = 0x6c;
+pub const SLOT_SET: u32 = 0x74;
+pub const SLOT_REDRAW: u32 = 0x90;
+pub const SLOT_FRAME: u32 = 0x94;
+/// Window fields.
+pub const WINDOW_CURSOR: u32 = 0x4c;
+pub const WINDOW_ROW: u32 = 0x59; // u8, row on the page
+pub const WINDOW_PAGE: u32 = 0x5c; // u16, page from 0
+pub const WINDOW_STATE: u32 = 0x74; // 1 browsing, 2 editing
+pub const WINDOW_DIRTY: u32 = 0x78; // bit 0: redraw at the end of this update
+pub const WINDOW_RUNNING: u32 = 0x80; // 1 open; the runner closes the window otherwise
+pub const STATE_BROWSING: u32 = 1;
+/// Row record built by the window's caller, 0x50 bytes.
+pub const RECORD_NAME: u32 = 0x0; // char*
+pub const RECORD_KIND: u32 = 0x4; // 8: value shown as label[value]
+pub const RECORD_WRAP: u32 = 0x8; // u8
+pub const RECORD_MIN: u32 = 0xa; // u16
+pub const RECORD_MAX: u32 = 0xc; // u16
+pub const RECORD_LABEL_COUNT: u32 = 0xe; // u8
+pub const RECORD_LABELS: u32 = 0x10; // 16 char*
+pub const KIND_LABELS: u32 = 8;
+/// Menu pad (`sFestaPad`): pointer cell and the pressed-this-frame word of its menu view.
+pub const PAD_CELL: u32 = 0x188c670;
+pub const PAD_PRESSED: u32 = 0x6bfc;
+/// Menu tone for a cursor step, as the window plays for a value change.
+pub const TONE_MOVE: u32 = 4;
+/// Help: the category table (19 pointers to 12-byte records {u16, u16 name, u8 count, u8, u16, topic*}).
+pub const HELP_TABLE: u32 = 0x176fd0c;
+pub const HELP_CATEGORIES: u32 = 19;
+pub const HELP_RECORD_COUNT: u32 = 4;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Menu {
+    Lobby = 0,
+    Quest = 1,
+}
+
+impl Menu {
+    /// Which start menu a vtable (main-relative) belongs to.
+    pub const fn from_vtable(vtable: u32) -> Option<Menu> {
+        match vtable {
+            LOBBY_MENU_VTABLE => Some(Menu::Lobby),
+            QUEST_MENU_VTABLE => Some(Menu::Quest),
+            _ => None,
+        }
+    }
+    pub const fn options_index(self) -> u32 {
+        match self {
+            Menu::Lobby => LOBBY_OPTIONS,
+            Menu::Quest => QUEST_OPTIONS,
+        }
+    }
+    pub const fn name(self) -> &'static str {
+        match self {
+            Menu::Lobby => "village/hub",
+            Menu::Quest => "quest",
+        }
+    }
+}
+
+/// The Options submenu: row 0 is the game's Options, row 1 Mod Options.
+pub const SUBMENU_ROWS_SHOWN: u32 = 2;
+pub const ROW_GAME_OPTIONS: u32 = 0;
+pub const ROW_MOD_OPTIONS: u32 = 1;
+
+/// The submenu reader's row index: cursor row + page x rows per page (`0x66fd7c`).
+pub const fn submenu_index(row: u8, page: u8, per_page: u16) -> u32 {
+    (page as u32 * per_page as u32 + row as u32) & 0xffff
+}
+
+/// Both submenu arrays must hold the two rows before the fill writes them; the help reader indexes
+/// its array by cursor row with no bound.
+pub const fn submenu_has_room(rows: u32, help: u32) -> bool {
+    rows >= SUBMENU_ROWS_SHOWN && help >= SUBMENU_ROWS_SHOWN
+}
+
+/// Only the top row this menu shows Options on gets the submenu.
+pub const fn is_options(menu: Option<Menu>, top: u32) -> bool {
+    match menu {
+        Some(menu) => top == menu.options_index(),
+        None => false,
+    }
+}
+
+/// Help category names for the log, from each record's name id in LbHelp (2..18). Categories 0
+/// and 1 read CommonHelpMsg and are the touch-panel screens' help (their names are inference).
+pub const HELP_NAMES: [&str; HELP_CATEGORIES as usize] = [
+    "Touch panels", "Panel schemes", "Hunter Search", "Item Box", "Soaratorium Lab", "Smithy",
+    "Palico Armory", "Palico Board", "Felyne Bistro", "Melding Pot", "Trader", "Palico Scout",
+    "Palico Dojo", "Meownster Hunters", "Meownster Hunters (2)", "Hunters for Hire", "Courier",
+    "World Map", "Village/Hub",
+];

@@ -1,0 +1,3 @@
+mod_name="Purple-lib"
+version="r1"
+author(s)="PurplefinNeptuna"

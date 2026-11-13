@@ -1,0 +1,309 @@
+use std::collections::BTreeMap;
+use purple_lib_core::events::*;
+use purple_lib_core::install::*;
+use purple_lib_core::pages::*;
+use purple_lib_core::signatures::SIGNATURES;
+use purple_lib_core::*;
+
+fn word(window: &[u8; 64], index: usize) -> u32 {
+    u32::from_le_bytes(window[index * 4..index * 4 + 4].try_into().unwrap())
+}
+
+#[test]
+fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
+    let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab188];
+    assert_eq!(SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(), targets);
+    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK] {
+        assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
+    }
+    assert_eq!(SIGNATURES.last().unwrap().0, 0x172e52c, "build note last");
+}
+
+#[test]
+fn every_hook_target_displaces_only_relocatable_words() {
+    for (offset, bytes) in &SIGNATURES[..HOOK_COUNT] {
+        for op in [word(bytes, 0), word(bytes, 1)] {
+            assert!(relocatable(op), "{offset:#x}: {op:#010x}");
+        }
+    }
+}
+
+#[test]
+fn the_windows_hold_the_instructions_the_contracts_rest_on() {
+    let at = |offset: u32| &SIGNATURES.iter().find(|w| w.0 == offset).unwrap().1;
+    // Lobby sizer: push {r4, lr}; sub r1, r1, #4; mov r4, #0; cmp r1, #7 (indices 4..11 only).
+    assert_eq!(word(at(0x792490), 1), 0xe241_1004);
+    assert_eq!(word(at(0x792490), 3), 0xe351_0007);
+    // Submenu help reader: mov r1, #268; ldrb r2, [r0, #0x109] (row), the page and rows-per-page reads follow.
+    assert_eq!([word(at(0x66fd7c), 0), word(at(0x66fd7c), 1)], [0xe3a0_1f43, 0xe5d0_2109]);
+    // Options runner: push {r4, r5, r6, lr}; mov r4, r0; ldr r0, [r4, #0x58] (the page step).
+    assert_eq!([word(at(0x674da0), 0), word(at(0x674da0), 1), word(at(0x674da0), 2)], [0xe92d_4070, 0xe1a0_4000, 0xe594_0058]);
+    // Close helper: push {r4, lr}; mov r1, #31 (object 31, the Options window).
+    assert_eq!([word(at(0x674e7c), 0), word(at(0x674e7c), 1)], [0xe92d_4010, 0xe3a0_101f]);
+    // L and R masks: mov r0, #0x400 / #0x800 (swapped), movweq r0, #0x100 / #0x200 when the
+    // swap byte +0x446e is 0.
+    assert_eq!([word(at(L_MASK), 5), word(at(L_MASK), 7)], [0xe3a0_0b01, 0x0300_0100]);
+    assert_eq!([word(at(R_MASK), 5), word(at(R_MASK), 7)], [0xe3a0_0b02, 0x0300_0200]);
+}
+
+#[test]
+fn the_whitelist_takes_the_new_entry_forms_and_still_refuses_pc() {
+    assert!(relocatable(0xe5d02109), "ldrb r2, [r0, #0x109]");
+    assert!(relocatable(0xe2411004), "sub r1, r1, #4");
+    assert!(relocatable(0xe3a01f43), "mov r1, #268");
+    assert!(!relocatable(0xe5df2109), "ldrb r2, [pc, #0x109]");
+    assert!(!relocatable(0xe28f1004), "add r1, pc, #4");
+    assert!(!relocatable(0xe241f004), "sub pc, r1, #4");
+    assert!(!relocatable(0xe5b02109), "ldr r2, [r0, #0x109]! writes back");
+    assert!(!relocatable(0xe4d02109), "post-indexed ldrb writes back");
+    assert!(!relocatable(0xe7d02001), "register offset is not whitelisted");
+}
+
+#[test]
+fn only_the_options_row_of_a_known_menu_gets_the_submenu() {
+    assert_eq!(Menu::from_vtable(LOBBY_MENU_VTABLE), Some(Menu::Lobby));
+    assert_eq!(Menu::from_vtable(QUEST_MENU_VTABLE), Some(Menu::Quest));
+    assert_eq!(Menu::from_vtable(0x177adac), None, "the base start menu class has no Options row of its own");
+    assert!(is_options(Some(Menu::Lobby), 14) && is_options(Some(Menu::Quest), 10));
+    assert!(!is_options(Some(Menu::Lobby), 10) && !is_options(Some(Menu::Quest), 14));
+    assert!(!is_options(Some(Menu::Lobby), 5), "Hunter's Notes stays WishFinder's");
+    assert!(!is_options(None, 14));
+}
+
+#[test]
+fn the_submenu_needs_room_for_both_rows_in_both_arrays() {
+    assert!(submenu_has_room(7, 7) && submenu_has_room(2, 2));
+    assert!(!submenu_has_room(1, 7) && !submenu_has_room(7, 1) && !submenu_has_room(0, 0));
+    assert_eq!(submenu_index(1, 0, 7), 1);
+    assert_eq!(submenu_index(0, 1, 7), 7);
+}
+
+#[test]
+fn window_positions_map_to_set_rows_in_pages_of_eight() {
+    assert_eq!(row_index(0, 0), 0);
+    assert_eq!(row_index(0, 7), 7);
+    assert_eq!(row_index(1, 0), 8);
+    assert_eq!(row_index(1, 1), 9);
+    assert_eq!(row_index(0x1_0001, 0x102), 10, "the window passes a halfword page and a byte row");
+}
+
+#[test]
+fn no_set_reaches_the_positions_the_base_update_reserves() {
+    // page 2 rows 6, 7 and page 3 row 0
+    for reserved in [row_index(2, 6), row_index(2, 7), row_index(3, 0)] {
+        assert!(reserved >= MAX_ROWS, "{reserved}");
+    }
+    for set in &TEST_SETS {
+        assert!(set.valid(), "{:?}", set.title);
+    }
+    let long = Set { title: c"x", rows: &[] };
+    assert!(!long.valid(), "an empty set");
+}
+
+#[test]
+fn the_test_sets_cover_two_pages_sixteen_labels_and_a_short_set() {
+    assert_eq!(TEST_SETS[0].rows.len(), 10);
+    assert!(TEST_SETS[0].rows.iter().any(|r| r.labels.len() == MAX_LABELS));
+    assert!(TEST_SETS[0].rows.iter().any(|r| r.labels.len() == 3));
+    assert_eq!(TEST_SETS[1].rows.len(), 3);
+}
+
+#[test]
+fn l_and_r_wrap_between_sets() {
+    assert_eq!(next_set(0, 2, true), 1);
+    assert_eq!(next_set(1, 2, true), 0);
+    assert_eq!(next_set(0, 2, false), 1);
+    assert_eq!(next_set(0, 1, true), 0);
+    assert_eq!(next_set(0, 0, false), 0);
+    assert_eq!(shown_value(3, 4), 3);
+    assert_eq!(shown_value(4, 4), 0);
+}
+
+#[test]
+fn events_survive_packing() {
+    let all = [
+        Event::Submenu { menu: 1 },
+        Event::NoRoom { menu: 0, rows: 1, help: 7 },
+        Event::Opened { menu: 1, row: 1 },
+        Event::Set { set: 1, row: 21, value: 15 },
+        Event::Switched { set: 0, forward: false },
+        Event::Closed { set: 1, forced: true },
+        Event::Foreign { menu: 0 },
+        Event::Help { category: 18, topic: 0xffff, topics: 10 },
+        Event::Help { category: 5, topic: 3, topics: 12 },
+    ];
+    for event in all {
+        assert_eq!(Event::unpack(event.pack()), Some(event));
+    }
+    assert_eq!(Event::unpack(0), None);
+}
+
+#[test]
+fn a_full_ring_drops_the_newest_and_counts_it() {
+    let ring = Ring::new();
+    for i in 0..RING + 3 {
+        ring.push(Event::Submenu { menu: (i % 2) as u8 });
+    }
+    assert_eq!(ring.take_dropped(), 3);
+    assert_eq!(ring.take_dropped(), 0);
+    let mut n = 0;
+    while let Some(event) = ring.pop() {
+        assert_eq!(event, Event::Submenu { menu: (n % 2) as u8 });
+        n += 1;
+    }
+    assert_eq!(n, RING);
+    ring.push(Event::Foreign { menu: 1 });
+    assert_eq!(ring.pop(), Some(Event::Foreign { menu: 1 }));
+}
+
+#[test]
+fn the_whitelist_refuses_writes_to_pc_and_pc_relative_loads() {
+    assert!(relocatable(0xe3a00000), "mov r0, #0");
+    assert!(!relocatable(0xe3a0f000), "mov pc, #0");
+    assert!(!relocatable(0xe59f0034), "ldr r0, [pc, #0x34]");
+    assert!(!relocatable(0x03a00000), "conditional");
+}
+
+#[test]
+fn the_trampoline_must_hold_the_displaced_words_and_jump_to_target_plus_8() {
+    let original = [0xe92d48f0, 0xe1a04001];
+    assert!(trampoline_ok(&[original[0], original[1], LDR_PC, 0x1008], &original, 0x1000));
+    assert!(!trampoline_ok(&[original[0], original[1], LDR_PC, 0x1004], &original, 0x1000));
+    assert!(!trampoline_ok(&[original[1], original[0], LDR_PC, 0x1008], &original, 0x1000));
+}
+
+#[test]
+fn only_our_branch_or_the_original_may_be_restored() {
+    let original = [0xe92d48f0, 0xe1a04001];
+    assert!(may_restore(&original, &original, 0x3000));
+    assert!(may_restore(&[LDR_PC, 0x3000], &original, 0x3000));
+    assert!(!may_restore(&[LDR_PC, 0x4000], &original, 0x3000));
+    assert!(!may_restore(&[0xe3a00000, original[1]], &original, 0x3000));
+}
+
+// ---- install ----
+const RECIPES: [HookSpec; 3] = [
+    HookSpec { target: 0x1000, detour: 0x3000, expected: [0xe92d48f0, 0xe1a04001], chains: false },
+    HookSpec { target: 0x1100, detour: 0x3100, expected: [0xe1a02000, 0xe3a00000], chains: false },
+    HookSpec { target: 0x1200, detour: 0x3200, expected: [0xe92d4010, 0xe1a04000], chains: false },
+];
+#[derive(Default)]
+struct Fake {
+    memory: BTreeMap<u32, u32>,
+    plants: u32,
+    fail_plant: Option<usize>,
+    restore_failure: bool,
+    order: Vec<usize>,
+}
+impl Fake {
+    fn new() -> Self {
+        let mut f = Self::default();
+        for h in RECIPES {
+            f.memory.insert(h.target, h.expected[0]);
+            f.memory.insert(h.target + 4, h.expected[1]);
+        }
+        f
+    }
+    fn baseline(&self) -> bool {
+        RECIPES.iter().all(|h| self.memory[&h.target] == h.expected[0] && self.memory[&(h.target + 4)] == h.expected[1])
+    }
+}
+impl Platform for Fake {
+    fn read(&self, a: u32) -> u32 {
+        self.memory[&a]
+    }
+    fn plant(&mut self, i: usize, h: &HookSpec) -> bool {
+        self.plants += 1;
+        self.memory.insert(h.target + 4, h.detour); // A failure can follow a partial write.
+        if self.fail_plant == Some(i) {
+            return false;
+        }
+        self.memory.insert(h.target, LDR_PC);
+        true
+    }
+    fn restore(&mut self, i: usize, h: &HookSpec) -> bool {
+        self.order.push(i);
+        if self.restore_failure {
+            return false;
+        }
+        self.memory.insert(h.target, h.expected[0]);
+        self.memory.insert(h.target + 4, h.expected[1]);
+        true
+    }
+}
+
+#[test]
+fn every_publication_failure_restores_the_baseline_in_reverse() {
+    let mut f = Fake::new();
+    assert_eq!(install(&mut f, &RECIPES), Ok(()));
+    assert_eq!(f.plants, 3);
+    for fail in 0..3 {
+        let mut x = Fake::new();
+        x.fail_plant = Some(fail);
+        assert_eq!(install(&mut x, &RECIPES), Err(InstallError::PublicationFailure));
+        assert!(x.baseline());
+        assert_eq!(x.order, (0..=fail).rev().collect::<Vec<_>>());
+    }
+}
+
+#[test]
+fn rejection_happens_before_any_write() {
+    for scenario in 0..5 {
+        let mut x = Fake::new();
+        let mut hs = RECIPES;
+        match scenario {
+            0 => hs[0].target |= 1,
+            1 => hs[1].target = hs[0].target + 4,
+            2 => hs[0].detour |= 1,
+            3 => hs[0].expected[0] ^= 1,
+            4 => {
+                hs[0].expected[1] = 0xe59f0034;
+                x.memory.insert(0x1004, hs[0].expected[1]);
+            }
+            _ => {}
+        }
+        assert!(install(&mut x, &hs).is_err(), "scenario {scenario}");
+        assert_eq!(x.plants, 0);
+    }
+}
+
+#[test]
+fn a_failed_rollback_is_never_reported_as_vanilla() {
+    let mut x = Fake::new();
+    x.fail_plant = Some(2);
+    x.restore_failure = true;
+    assert_eq!(install(&mut x, &RECIPES), Err(InstallError::RestoreFailure));
+    assert_eq!(x.order, [2, 1, 0]);
+}
+
+#[test]
+fn a_chaining_hook_accepts_only_a_foreign_forge_entry_hook() {
+    let mut expected = [0u8; 64];
+    expected.iter_mut().enumerate().for_each(|(i, b)| *b = i as u8);
+    let mut hooked = expected;
+    hooked[..4].copy_from_slice(&LDR_PC.to_le_bytes());
+    hooked[4..8].copy_from_slice(&0x0320_1000u32.to_le_bytes());
+    let check = |w: [u8; 64], chains| window_matches(|i| w[i as usize], &expected, chains);
+    assert!(check(expected, true) && check(expected, false));
+    assert!(check(hooked, true));
+    assert!(!check(hooked, false), "a hook that replaces behaviour stays exact");
+    let mut stray = expected;
+    stray[0] ^= 1;
+    assert!(!check(stray, true));
+    let mut later = hooked;
+    later[8] ^= 1;
+    assert!(!check(later, true), "past the entry hook the bytes stay exact");
+}
+
+#[test]
+fn a_foreign_entry_hook_passes_the_relocation_check_only_when_chaining() {
+    let mut x = Fake::new();
+    let mut hs = RECIPES;
+    hs[0].expected = [LDR_PC, 0x0320_1000];
+    x.memory.insert(hs[0].target, LDR_PC);
+    x.memory.insert(hs[0].target + 4, 0x0320_1000);
+    assert_eq!(install(&mut x, &hs), Err(InstallError::UnsafeInstruction));
+    assert_eq!(x.plants, 0);
+    hs[0].chains = true;
+    assert_eq!(install(&mut x, &hs), Ok(()));
+}

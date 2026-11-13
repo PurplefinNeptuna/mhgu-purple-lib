@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "mod": "purple-lib",
+  "kind": "plugin",
+  "version": "r1",
+  "package_name": "Purple-lib"
+}

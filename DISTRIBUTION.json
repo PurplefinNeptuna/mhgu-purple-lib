@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "mod": "purple-lib",
+  "status": "DEVELOPMENT",
+  "reason": "r1: phase 1 of work/mod-menus/PLAN.md. Options becomes a two-row submenu {Options, Mod Options}; Mod Options opens the game's Options window with two built-in test sets switched with L/R, and a read-only probe logs help opens and the help table's permission.",
+  "publication": {
+    "published": false,
+    "url": null,
+    "date": null
+  },
+  "runtime_platform": "switch",
+  "version": "r1",
+  "package_name": "Purple-lib",
+  "archive": "purple-lib-r1-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r1/delivery",
+  "runtime_test": "NOT RUN",
+  "runtime_active": true,
+  "notices": [
+    "mods/purple-lib/DISTRIBUTION_NOTICES.md",
+    "mods/purple-lib/LICENSE",
+    "mods/purple-lib/licenses/FORGE-RS-MIT.txt",
+    "mods/purple-lib/vendor/libnx/LICENSE-MIT",
+    "mods/purple-lib/licenses/FORGE-MIT.txt",
+    "mods/purple-lib/licenses/LOG-MIT.txt",
+    "mods/purple-lib/licenses/RUST-MIT.txt",
+    "mods/purple-lib/licenses/UNICODE-3.0.txt",
+    "mods/purple-lib/licenses/COMPILER_BUILTINS.txt"
+  ],
+  "gamebanana": {
+    "ai_code": {
+      "used": true,
+      "software": [
+        {
+          "name": "Claude Code",
+          "url": "https://claude.com/claude-code"
+        }
+      ],
+      "scope": "Researching the game code, and writing and testing this mod's code and documentation."
+    },
+    "ai_assets": [],
+    "credits": [
+      {
+        "name": "MHGU Forge",
+        "author": "Fexty",
+        "url": "https://github.com/Fexty12573/forge",
+        "scope": "Fexty's MHGU fork of Jeffi's original Forge. Loader API and native hooks."
+      },
+      {
+        "name": "Original Forge",
+        "author": "Jeffi and the Skyline Project",
+        "url": "https://github.com/jeffi6375/forge",
+        "scope": "Original Forge code and API ancestry."
+      },
+      {
+        "name": "forge-rs",
+        "author": "Fexty",
+        "url": "https://github.com/Fexty12573/forge-rs",
+        "scope": "Rust runtime, callbacks, patch and hook bindings."
+      },
+      {
+        "name": "libnx",
+        "author": "Hydrosphere Developers",
+        "url": "https://github.com/switchbrew/libnx",
+        "scope": "MIT-licensed ARM32 syscall wrappers."
+      },
+      {
+        "name": "Monster Hunter Generations Ultimate",
+        "author": "Capcom",
+        "url": "https://www.monsterhunter.com/",
+        "scope": "Native start menu, Options window and help code in the user supplied game; no game files are shipped."
+      }
+    ]
+  },
+  "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
+  "limitations": [
+    "r1 has not run in game",
+    "Built-in test settings only; no API for other mods yet",
+    "Text is English only"
+  ],
+  "readme": "mods/purple-lib/README.md",
+  "support": {
+    "DEVELOPMENT.md": "mods/purple-lib/DEVELOPMENT.md",
+    "EVIDENCE.json": "mods/purple-lib/EVIDENCE.json",
+    "TESTING.md": "mods/purple-lib/TESTING.md"
+  },
+  "evidence": {
+    "static": [
+      "mods/purple-lib/EVIDENCE.json"
+    ],
+    "manual": [
+      "mods/purple-lib/EVIDENCE.json"
+    ],
+    "static_summary": "r1: pinned toolchain build, 20 core host tests, verify (17 game windows, imports, exports, GE audit, payload inventory).",
+    "manual_summary": "Not run in game."
+  },
+  "dependencies": [
+    {
+      "name": "Forge",
+      "version": "1.5.1",
+      "scope": "External unmodified upstream Switch loader; not bundled."
+    }
+  ],
+  "payloads": {
+    "romfs/nativeNX/plugins/purple_lib.nro": {
+      "source": "build/purple-lib/candidates/r1/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "50a4766de5650b2dbb051a92e725fead9668a2413d7018e16ff92a30511e5071"
+    },
+    "manifest.txt": {
+      "source": "build/purple-lib/candidates/r1/package/manifest.txt",
+      "sha256": "95197144cfebdbcb26225ea55c2f769f2872bbda02f8ceb7659f77a67b3c0364"
+    }
+  },
+  "candidate_builder": "scripts/build.py"
+}

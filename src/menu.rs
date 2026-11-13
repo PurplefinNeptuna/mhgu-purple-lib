@@ -1,0 +1,154 @@
+//! Hook detours: Options becomes a two-row submenu {Options, Mod Options} in the village/hub and
+//! quest start menus, the Options runner opens the window with the vtable its row needs, and a
+//! read-only probe reports every help open. Each detour runs the original once with its own
+//! arguments and only reads or writes around it.
+use crate::hooks::original;
+use crate::native::{self, base};
+use crate::platform::{byte, half, word, write_byte, write_word};
+use crate::{window, ACTIVE, EVENTS};
+use core::sync::atomic::Ordering;
+use purple_lib_core::events::Event;
+use purple_lib_core::*;
+
+/// Submenu row 1's text and help line (the game shows them as plain strings).
+pub static MOD_OPTIONS: &core::ffi::CStr = c"Mod Options";
+pub static MOD_OPTIONS_HELP: &core::ffi::CStr = c"Change the settings of your installed mods.";
+
+fn active() -> bool {
+    ACTIVE.load(Ordering::Acquire)
+}
+fn menu_of(menu: u32) -> Option<Menu> {
+    Menu::from_vtable(word(menu).wrapping_sub(base()))
+}
+fn menu_code(menu: Option<Menu>) -> u8 {
+    menu.map_or(0xff, |m| m as u8)
+}
+fn options_menu(menu: u32) -> Option<Menu> {
+    let kind = menu_of(menu);
+    is_options(kind, word(menu + MENU_TOP)).then_some(kind).flatten()
+}
+
+macro_rules! call_original {
+    ($hook:expr, fn($($arg:ty),*) $(-> $ret:ty)?, $($value:expr),*) => {{
+        let original = original($hook);
+        // SAFETY: a published Forge trampoline of the signature-checked function of this signature.
+        unsafe { core::mem::transmute::<u32, unsafe extern "C" fn($($arg),*) $(-> $ret)?>(original)($($value),*) }
+    }};
+}
+
+/// Slot 0xb0, "has a submenu" for a top index: Options gets two rows, sized through the game's
+/// own `0x670098` as the native sizers size theirs.
+fn sizer(hook: usize, menu: u32, index: u32) -> u32 {
+    let has = call_original!(hook, fn(u32, u32) -> u32, menu, index);
+    if !active() || has != 0 {
+        return has;
+    }
+    let kind = menu_of(menu);
+    if !is_options(kind, index) {
+        return has;
+    }
+    let (rows, help) = (word(menu + SUB_COUNT), word(menu + SUB_HELP_COUNT));
+    if !submenu_has_room(rows, help) {
+        EVENTS.push(Event::NoRoom { menu: menu_code(kind), rows: rows.min(255) as u8, help: help.min(255) as u8 });
+        return has;
+    }
+    native::submenu_rows(menu, SUBMENU_ROWS_SHOWN);
+    EVENTS.push(Event::Submenu { menu: menu_code(kind) });
+    1
+}
+pub extern "C" fn lobby_sizer(menu: u32, index: u32) -> u32 {
+    sizer(LOBBY_SIZER, menu, index)
+}
+pub extern "C" fn quest_sizer(menu: u32, index: u32) -> u32 {
+    sizer(QUEST_SIZER, menu, index)
+}
+
+/// Slot 0x9c after it copied its default entry over every row: row 0 is the game's Options row as
+/// the top list shows it (enabled byte, text, help entry), row 1 Mod Options with help flag 0xff,
+/// whose line `submenu_help` writes. The top list's help array is written for every top row by the
+/// game's fill, so the top count bounds both.
+fn fill(hook: usize, menu: u32) {
+    call_original!(hook, fn(u32), menu);
+    if !active() || options_menu(menu).is_none() {
+        return;
+    }
+    let (rows, help, top) = (word(menu + SUB_ROWS), word(menu + SUB_HELP), word(menu + MENU_TOP));
+    let (top_rows, top_help) = (word(menu + TOP_ROWS), word(menu + TOP_HELP));
+    if rows == 0 || help == 0 || top_rows == 0 || top_help == 0 || top >= word(menu + TOP_COUNT)
+        || !submenu_has_room(word(menu + SUB_COUNT), word(menu + SUB_HELP_COUNT))
+    {
+        return;
+    }
+    write_byte(rows, byte(top_rows + top * 8));
+    write_word(rows + 4, word(top_rows + top * 8 + 4));
+    for offset in (4..12).step_by(4) {
+        write_word(help + offset, word(top_help + top * 12 + offset));
+    }
+    write_byte(rows + 8, 1);
+    write_word(rows + 12, MOD_OPTIONS.as_ptr() as u32);
+    write_byte(help + 12 + 4, HELP_NONE);
+}
+pub extern "C" fn lobby_fill(menu: u32) {
+    fill(LOBBY_FILL, menu)
+}
+pub extern "C" fn quest_fill(menu: u32) {
+    fill(QUEST_FILL, menu)
+}
+
+/// Slot 0x8c at submenu level: the reader skips row 1's entry (flag 0xff), so write its line.
+pub extern "C" fn submenu_help(menu: u32) {
+    call_original!(SUBMENU_HELP, fn(u32), menu);
+    if !active() || options_menu(menu).is_none() || word(menu + MENU_LEVEL) != 1 {
+        return;
+    }
+    let index = submenu_index(byte(menu + SUB_CURSOR_ROW), byte(menu + SUB_CURSOR_PAGE), half(menu + SUB_CURSOR_PER_PAGE));
+    if index == ROW_MOD_OPTIONS {
+        native::help_line(MOD_OPTIONS_HELP);
+    }
+}
+
+/// The Options runner, both menus. Before its open step the window gets the vtable its submenu
+/// row needs; when the runner hands back (window closed) ForGame's is put back.
+pub extern "C" fn options_runner(menu: u32) -> u32 {
+    if active() && word(menu + MENU_STEP) == 0 {
+        let kind = options_menu(menu);
+        let mods = kind.is_some() && word(menu + MENU_ROW) == ROW_MOD_OPTIONS;
+        let event = if window::prepare(menu, mods) {
+            Event::Opened { menu: menu_code(kind.or(menu_of(menu))), row: mods as u8 }
+        } else {
+            Event::Foreign { menu: menu_code(menu_of(menu)) }
+        };
+        EVENTS.push(event);
+    }
+    let result = call_original!(OPTIONS_RUNNER, fn(u32) -> u32, menu);
+    if result != 0 && active() {
+        if let Some(set) = window::restore(menu) {
+            EVENTS.push(Event::Closed { set, forced: false });
+        }
+    }
+    result
+}
+
+/// The start menu's forced close of the Options page.
+pub extern "C" fn options_close(menu: u32) {
+    call_original!(OPTIONS_CLOSE, fn(u32), menu);
+    if active() {
+        if let Some(set) = window::restore(menu) {
+            EVENTS.push(Event::Closed { set, forced: true });
+        }
+    }
+}
+
+/// Probe: every request to open the help, with the category's topic count from the game's table.
+pub extern "C" fn help_open(help: u32, category: u32, topic: u32, flag: u32) {
+    if active() {
+        let topics = if category < HELP_CATEGORIES {
+            let record = word(base() + HELP_TABLE + category * 4);
+            if record == 0 { 0 } else { byte(record + HELP_RECORD_COUNT) }
+        } else {
+            0
+        };
+        EVENTS.push(Event::Help { category: category.min(255) as u8, topic: topic as u16, topics });
+    }
+    call_original!(HELP_OPEN, fn(u32, u32, u32, u32), help, category, topic, flag)
+}
