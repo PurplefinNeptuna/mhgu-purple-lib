@@ -1,25 +1,48 @@
-// A C++ Forge plugin (the workspace's C++ plugin template: g++ -std=c++17, no exceptions, no RTTI,
-// no standard library) that adds one Mod Options page and one help topic through Purple-lib, and
-// still loads when Purple-lib is missing. The Forge callbacks at the bottom show where to call it.
-// Purple-lib's API.md explains every rule used below.
+// Purple-lib example for a C++ Forge plugin.
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
+//
+// This file adds one Mod Options page (two rows) and one help topic (two pages) through
+// Purple-lib, and the plugin still loads when Purple-lib is not installed. It is written as the
+// workspace's C++ plugin template is: g++ -std=c++17, no exceptions, no RTTI, no standard
+// library. Copy the `purple` namespace into your plugin.cpp and call it from your Forge callbacks,
+// as the two at the bottom of this file do.
+//
+// What happens, in order:
+//
+// 1. forge_onInit calls register_with_purple_lib().
+// 2. That finds Purple-lib's NRO in memory and looks up its three exported functions by name
+//    (find_purple_lib, nro_symbol).
+// 3. It checks the API version, then passes OPTIONS and HELP, which Purple-lib copies.
+// 4. Purple-lib's first update checks the rows once, then shows them. From then on it calls the
+//    callbacks below: `title` and `row` to draw, `get` and `set` as the player changes values,
+//    `closed` when the window closes after a change.
+// 5. Your forge_onUpdate saves when `closed` flagged it.
+//
+// purplelib.h documents each record field; Purple-lib's API.md has the full rules.
 #include <stddef.h>
 #include <stdint.h>
 #include "purplelib.h"
 
 namespace purple {
 
-// ---- Finding Purple-lib -------------------------------------------------------------------------
+// ---- Finding Purple-lib ------------------------------------------------------------------------
+//
+// nn::ro::LookupSymbol finds only the game's own modules, and Forge has no lookup for another
+// plugin's symbols. So the plugin walks the process's memory map with svcQueryMemory, looking for
+// a readable and executable mapping that starts with an NRO header and defines
+// purplelib_api_version, then reads the other two functions from the same symbol table.
 
-// svcQueryMemory (svc 0x6) as the kernel fills it, 40 bytes. Forge exports no mapping query, and a
-// plugin built from the template links no libnx code, so it carries this small wrapper (the same
-// register use as libnx's ARM32 svcQueryMemory).
+// svcQueryMemory's output, 40 bytes, as the kernel fills it.
 struct MemoryInfo {
     uint64_t address, size;
     uint32_t type, attributes, permissions, ipc_refcount, device_refcount, padding;
 };
 static_assert(sizeof(MemoryInfo) == 40, "kernel MemoryInfo");
 
+// svcQueryMemory (svc 0x6). Forge exports no memory query, and a plugin built from the template
+// compiles against libnx's headers but links none of its code, so the plugin carries this small
+// wrapper. It uses the registers as libnx's ARM32 svcQueryMemory does: r0 the output, r2:r3 the
+// address in; r0 the result, r1 the page info out.
 uint32_t query_memory(MemoryInfo *info, uint64_t address) {
     register uint32_t r0 __asm__("r0") = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(info));
     register uint32_t r2 __asm__("r2") = static_cast<uint32_t>(address);
@@ -29,7 +52,8 @@ uint32_t query_memory(MemoryInfo *info, uint64_t address) {
     return r0;
 }
 
-// `bytes` readable at `address`, by the kernel's mapping: never touch unmapped memory.
+// Whether `bytes` at `address` are mapped readable. Every read below checks first, so a mapping
+// that is not Purple-lib, or not an NRO at all, can never fault the game.
 bool readable(uint32_t address, uint32_t bytes) {
     uint64_t at = address;
     const uint64_t end = static_cast<uint64_t>(address) + bytes;
@@ -43,7 +67,7 @@ bool readable(uint32_t address, uint32_t bytes) {
 
 uint32_t word(uint32_t address) { return *reinterpret_cast<volatile const uint32_t *>(address); }
 
-// No standard library: the two string helpers the lookup needs.
+// The plugin links no standard library, so the two string helpers the lookup needs are here.
 size_t length_of(const char *s) {
     size_t n = 0;
     while (s[n]) n++;
@@ -56,14 +80,20 @@ bool same(uint32_t address, const char *s, size_t n) {
     return true;
 }
 
-// A defined symbol of the NRO mapped at `base`. Forge maps an NRO's segments at their file offsets,
-// so the dynamic table (through the header's MOD0 offset) and symbol values are offsets from
-// `base`. Imports have value 0 and are skipped.
+// The address of a defined symbol of the NRO mapped at `base`, or 0.
+//
+// Forge maps an NRO's segments at their file offsets, so every offset in its dynamic table is an
+// offset from `base`: the header's word +4 locates MOD0, MOD0's word +4 locates the dynamic table,
+// and its tags give the hash table (4), the string table (5), the symbol table (6) and the string
+// table's size (10). Each 16-byte symbol holds its name's offset and its value; imports have
+// value 0 and are skipped.
 uint32_t nro_symbol(uint32_t base, const char *name) {
     const size_t length = length_of(name);
-    if (!readable(base, 0x20) || word(base + 0x10) != 0x304f524eu /* "NRO0" */) return 0;
+    // "NRO0" at +0x10.
+    if (!readable(base, 0x20) || word(base + 0x10) != 0x304f524eu) return 0;
     const uint32_t mod0 = word(base + 4);
-    if (!readable(base + mod0, 8) || word(base + mod0) != 0x30444f4du /* "MOD0" */) return 0;
+    // "MOD0", then the offset of the dynamic table from MOD0.
+    if (!readable(base + mod0, 8) || word(base + mod0) != 0x30444f4du) return 0;
     const uint32_t dynamic = mod0 + word(base + mod0 + 4);
     uint32_t hash = 0, strtab = 0, symtab = 0, strsz = 0;
     for (uint32_t i = 0; i < 32; i++) {
@@ -75,9 +105,11 @@ uint32_t nro_symbol(uint32_t base, const char *name) {
         if (tag == 5) strtab = value;
         if (tag == 6) symtab = value;
         if (tag == 10) strsz = value;
+        // Only 16-byte ELF32 symbols.
         if (tag == 11 && value != 16) return 0;
     }
     if (!hash || !strtab || !symtab || !strsz || !readable(base + hash, 8)) return 0;
+    // The hash table's second word is the symbol count.
     const uint32_t count = word(base + hash + 4);
     if (count < 2 || count > 4096) return 0;
     for (uint32_t i = 1; i < count; i++) {
@@ -90,27 +122,34 @@ uint32_t nro_symbol(uint32_t base, const char *name) {
     return 0;
 }
 
-// Purple-lib's mapping: readable and executable, starting with an NRO header, defining
-// purplelib_api_version.
+// Purple-lib's mapping, or 0 when it is not loaded. The kernel reports each mapping, and each free
+// range, as one block, so the walk visits each once.
 uint32_t find_purple_lib() {
     uint64_t address = 0;
     for (int i = 0; i < 65536; i++) {
         MemoryInfo info;
         if (query_memory(&info, address) != 0 || info.size == 0 || info.address + info.size >= (1ull << 32)) return 0;
         const auto base = static_cast<uint32_t>(info.address);
+        // Read (1) and execute (4): code, where an NRO's header sits.
         if ((info.permissions & 5) == 5 && nro_symbol(base, "purplelib_api_version")) return base;
         address = info.address + info.size;
     }
     return 0;
 }
 
-// ---- The mod's settings -------------------------------------------------------------------------
+// ---- The mod's settings ------------------------------------------------------------------------
+//
+// This example keeps two settings: Enabled (Off/On) and Strength (Low/Medium/High). A value is
+// the index of its label. Purple-lib never stores them: it asks `get` when it draws and calls
+// `set` when the player changes one.
 
-// Your mod's own state. `set` runs inside the game's update: store the value, nothing more.
+// Your mod's own state. `set` and `get` run inside the game's update, so they only store and read
+// these values: no file access, no locks, no logging there.
 volatile uint32_t g_enabled = 1, g_strength = 2;
 volatile bool g_save_pending = false;
 
-// Every string stays valid for the whole run: the game keeps the pointers.
+// Every string handed to Purple-lib stays valid for the whole run, because the game's interface
+// keeps the pointers: string literals and static arrays are.
 const char *const OFF_ON[] = {"Off", "On"};
 const char *const OFF_ON_FR[] = {"Désactivé", "Activé"};
 const char *const STRENGTH[] = {"Low", "Medium", "High"};
@@ -119,10 +158,13 @@ const char *const PAGES[] = {
     "Its settings apply as soon as you\r\nchange them.",
 };
 
+// The window title, and here also the help topic's title.
 const char *title(void *, uint32_t) { return "Example Mod"; }
 
+// Describe one row in the game's language. This example translates only the first row into
+// French; everything else returns English, which Purple-lib shows in every language.
 bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
-    const bool french = language == PURPLELIB_FRENCH;  // untranslated text falls back to English
+    const bool french = language == PURPLELIB_FRENCH;
     switch (index) {
     case 0:
         out->name = french ? "Activer" : "Enabled";
@@ -132,6 +174,7 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         return true;
     case 1:
         out->name = "Strength";
+        // No help-bar line for this row.
         out->help = nullptr;
         out->labels = STRENGTH;
         out->label_count = 3;
@@ -141,25 +184,34 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
     }
 }
 
+// The current value of a row, below its label count.
 uint32_t get(void *, uint32_t index) { return index == 0 ? g_enabled : g_strength; }
 
+// Apply a value at once. Purple-lib calls this for every Left or Right, and with the old value
+// when the player cancels with B, so the mod is always in the state the window shows.
 void set(void *, uint32_t index, uint32_t value) {
     if (index == 0) g_enabled = value;
     else g_strength = value;
 }
 
-// From Purple-lib's forge_onUpdate after the window closed: flag a save for your own update.
+// The window closed after a change. This runs from Purple-lib's forge_onUpdate, so it could save
+// here; this example flags its own forge_onUpdate instead, to keep file access in one place.
 void closed(void *) { g_save_pending = true; }
 
+// One help page, or nullptr past the end.
 const char *help_page(void *, uint32_t, uint32_t index) { return index < 2 ? PAGES[index] : nullptr; }
 
+// The records Purple-lib copies. Fields in order: size, context, title, row count, row, get, set,
+// closed; then size, context, category (18 is the village and hub Help), page count, title, page,
+// open (nullptr: show the pages).
 const PurpleLibOptions OPTIONS = {sizeof(PurpleLibOptions), nullptr, title, 2, row, get, set, closed};
-const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18 /* Village/Hub */, 2, title, help_page, nullptr};
+const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18, 2, title, help_page, nullptr};
 
-// ---- Registration, from forge_onInit ------------------------------------------------------------
+// ---- Registration, from forge_onInit -----------------------------------------------------------
 
 enum class Registered { Done, Missing, OtherVersion, Refused };
 
+// Find Purple-lib and register both records. Missing is normal when Purple-lib is not installed.
 Registered register_with_purple_lib() {
     const uint32_t base = find_purple_lib();
     if (!base) return Registered::Missing;
@@ -167,25 +219,30 @@ Registered register_with_purple_lib() {
     auto add_options = reinterpret_cast<PurpleLibAddOptionsFn>(nro_symbol(base, "purplelib_add_options"));
     auto add_help = reinterpret_cast<PurpleLibAddHelpFn>(nro_symbol(base, "purplelib_add_help"));
     if (!version || !add_options || !add_help) return Registered::Missing;
+    // A different version may lay out the records differently: do not register.
     if (version() != PURPLELIB_API_VERSION) return Registered::OtherVersion;
     const bool options = add_options(&OPTIONS);
     const bool help = add_help(&HELP);
     return options && help ? Registered::Done : Registered::Refused;
 }
 
-}  // namespace purple
-
-// ---- The plugin's Forge callbacks (the template's plugin.cpp has the rest) ----------------------
-
-extern "C" void forge_onInit() {
-    // Missing: Purple-lib is not installed; the mod keeps working without it.
-    const purple::Registered result = purple::register_with_purple_lib();
-    (void)result;  // log it with Forge's forge_log_info / forge_log_warn (forge/log.h)
+// End of namespace purple.
 }
 
+// ---- The plugin's Forge callbacks (the template's plugin.cpp has the rest) ---------------------
+
+// Register while Purple-lib still accepts it: in forge_onInit, before any forge_onUpdate.
+extern "C" void forge_onInit() {
+    const purple::Registered result = purple::register_with_purple_lib();
+    // Log the result with Forge's forge_log_info / forge_log_warn (forge/log.h). Missing means
+    // Purple-lib is not installed; the mod keeps working without it.
+    (void)result;
+}
+
+// Save after Mod Options closed with changes.
 extern "C" void forge_onUpdate(float) {
     if (purple::g_save_pending) {
         purple::g_save_pending = false;
-        // write your settings file here
+        // Write your settings file here.
     }
 }

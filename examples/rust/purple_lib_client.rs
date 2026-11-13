@@ -1,5 +1,13 @@
-//! A forge-rs plugin module that adds one Mod Options page and one help topic through Purple-lib,
-//! and still loads when Purple-lib is missing. Copy this file into your plugin's `src/`, then:
+//! Purple-lib example for a Rust Forge plugin (forge-rs).
+//! Copyright (c) 2026 PurplefinNeptuna, MIT license.
+//!
+//! This module adds one Mod Options page (two rows) and one help topic (two pages) through
+//! Purple-lib, and the plugin still loads when Purple-lib is not installed. Purple-lib puts other
+//! mods' settings in the game's own Options window, under Options > Mod Options, and their topics
+//! in the game's help screens. Your plugin does not link against it: it finds three exported
+//! functions at run time.
+//!
+//! Copy this file into your plugin's `src/` and call it from your Forge callbacks:
 //!
 //! ```ignore
 //! mod purple_lib_client;
@@ -7,73 +15,138 @@
 //! #[unsafe(no_mangle)]
 //! pub extern "C" fn forge_onInit() {
 //!     forge::log::init().expect("Failed to initialize the Forge logger");
+//!     // Register while Purple-lib still accepts it: before any forge_onUpdate.
 //!     match purple_lib_client::register() {
 //!         purple_lib_client::Registered::Done => log::info!("[example] added to Purple-lib"),
-//!         purple_lib_client::Registered::Missing => {} // Purple-lib not installed: nothing to do
+//!         // Purple-lib is not installed: the mod keeps working without it.
+//!         purple_lib_client::Registered::Missing => {}
 //!         other => log::warn!("[example] Purple-lib: {other:?}"),
 //!     }
 //! }
 //!
 //! #[unsafe(no_mangle)]
 //! pub extern "C" fn forge_onUpdate(_delta: f32) {
+//!     // Save after Mod Options closed with changes.
 //!     if purple_lib_client::take_save() {
-//!         // write your settings file here
+//!         // Write your settings file here.
 //!     }
 //! }
 //! ```
 //!
-//! Needs only `core`; on the Switch it carries its own `svcQueryMemory` wrapper, because Forge
-//! exports no mapping query. Purple-lib's `API.md` explains every rule used below.
-//! Copyright (c) 2026 PurplefinNeptuna, MIT license.
+//! What happens, in order:
+//!
+//! 1. `forge_onInit` calls `register`.
+//! 2. That finds Purple-lib's NRO in memory and looks up its three exported functions by name.
+//! 3. It checks the API version, then passes `OPTIONS` and `HELP`, which Purple-lib copies.
+//! 4. Purple-lib's first update checks the rows once, then shows them. From then on it calls the
+//!    callbacks below: `title` and `row` to draw, `get` and `set` as the player changes values,
+//!    `closed` when the window closes after a change.
+//! 5. Your `forge_onUpdate` saves when `closed` flagged it.
+//!
+//! The rules, in short (Purple-lib's API.md has them in full):
+//!
+//! - Register in `forge_onInit`. Forge runs every plugin's `forge_onInit` before any
+//!   `forge_onUpdate`, and Purple-lib closes registration at its first update. Load order does not
+//!   matter.
+//! - Register only when `purplelib_api_version` returns `API_VERSION`.
+//! - The add functions return false when they refuse a record: a wrong `size`, a missing required
+//!   callback, a value out of range, a full registry (16 option sets, 32 help topics) or a call
+//!   after registration closed.
+//! - Every string a callback returns stays valid for as long as the game runs: the game's interface
+//!   keeps the pointers. Strings are UTF-8 and NUL-terminated.
+//! - `get` and `set` run inside the game's update: keep them short, with no file access, no locks
+//!   and no logging. `closed` and `open` run from Purple-lib's `forge_onUpdate`.
+//!
+//! The module needs only `core`. On the Switch it carries its own `svcQueryMemory` wrapper,
+//! because Forge exports no memory query.
 use core::ffi::{CStr, c_char, c_void};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 // ---- The API, version 1 ----
 
+/// Register only when Purple-lib reports this version: another may lay out the records differently.
 pub const API_VERSION: u32 = 1;
 
+/// One row of your Mod Options page, filled by your `row` callback. The row's value is an index
+/// into `labels`: the window shows `labels[value]`, and Left and Right step through them, wrapping
+/// at both ends.
 #[repr(C)]
 pub struct OptionRow {
+    /// The row's name, on the left.
     pub name: *const c_char,
+    /// The help-bar line while the cursor is on the row, or null for none.
     pub help: *const c_char,
+    /// `label_count` strings, one per value.
     pub labels: *const *const c_char,
+    /// 2..=16, the same at every call for a given row.
     pub label_count: u32,
 }
 
+/// Your Mod Options page set. The window shows eight rows a page; L and R switch between the mods
+/// that registered one.
 #[repr(C)]
 pub struct Options {
+    /// `size_of::<Options>()`: 32 on the Switch.
     pub size: u32,
+    /// Passed back unchanged to every callback.
     pub context: *mut c_void,
+    /// The window title, usually your mod's name.
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
+    /// 1..=22 rows, fixed at registration.
     pub row_count: u32,
+    /// Describe a row; return false only for an index you do not have.
     pub row: Option<extern "C" fn(*mut c_void, u32, u32, *mut OptionRow) -> bool>,
+    /// A row's current value, below its label count. Runs inside the game's update.
     pub get: Option<extern "C" fn(*mut c_void, u32) -> u32>,
+    /// Apply a value at once: called for every Left or Right while the player changes the row, and
+    /// with the old value when they cancel with B. Runs inside the game's update.
     pub set: Option<extern "C" fn(*mut c_void, u32, u32)>,
+    /// Optional: after the window closes, only when `set` ran while it was open. Runs from
+    /// Purple-lib's `forge_onUpdate`.
     pub closed: Option<extern "C" fn(*mut c_void)>,
 }
 
+/// A help topic, added after the game's own topics in one help screen.
 #[repr(C)]
 pub struct Help {
+    /// `size_of::<Help>()`: 28 on the Switch.
     pub size: u32,
+    /// Passed back unchanged to every callback.
     pub context: *mut c_void,
+    /// The help screen, 1..=18: 18 is the Help in the village and the hub, 5 the Smithy's, 16 the
+    /// Courier's (API.md lists all). 0, the touch panels' own help, is refused.
     pub category: u32,
+    /// 1..=16 pages.
     pub page_count: u32,
+    /// The topic's name in the topic list and the page title.
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
+    /// One page: up to five lines joined with "\r\n", about 40 characters a line (a Chinese
+    /// character takes two).
     pub page: Option<extern "C" fn(*mut c_void, u32, u32) -> *const c_char>,
+    /// Optional: when set, choosing the topic closes the help and calls this instead of showing
+    /// pages, for a mod with its own window. Runs from Purple-lib's `forge_onUpdate`.
     pub open: Option<extern "C" fn(*mut c_void)>,
 }
 
-/// The game's language byte for French; untranslated text falls back to English.
+/// The game's language byte, as the callbacks receive it: 2 French, 3 Spanish, 4 German,
+/// 5 Italian, 7 Traditional and 8 Simplified Chinese, anything else English. Return your English
+/// text for any language you do not translate: Purple-lib shows whatever you return.
 const FRENCH: u32 = 2;
 
 // ---- The mod's settings ----
+//
+// This example keeps two settings: Enabled (Off/On) and Strength (Low/Medium/High). A value is the
+// index of its label. Purple-lib never stores them: it asks `get` when it draws and calls `set`
+// when the player changes one.
 
-/// Your mod's own state. `set` runs inside the game's update: store the value, nothing more.
+/// Your mod's own state. `get` and `set` run inside the game's update, so they only read and
+/// store these values.
 static ENABLED: AtomicU32 = AtomicU32::new(1);
 static STRENGTH: AtomicU32 = AtomicU32::new(2);
 static SAVE: AtomicBool = AtomicBool::new(false);
 
-/// Every string stays valid for the whole run: the game keeps the pointers.
+/// Label pointer arrays. Every string handed to Purple-lib stays valid for the whole run, because
+/// the game's interface keeps the pointers: `c"..."` literals in statics are.
 struct Labels([*const c_char; 3]);
 // SAFETY: pointers to static strings, never written.
 unsafe impl Sync for Labels {}
@@ -81,15 +154,19 @@ static OFF_ON: Labels = Labels([c"Off".as_ptr(), c"On".as_ptr(), core::ptr::null
 static OFF_ON_FR: Labels = Labels([c"Désactivé".as_ptr(), c"Activé".as_ptr(), core::ptr::null()]);
 static LEVELS: Labels = Labels([c"Low".as_ptr(), c"Medium".as_ptr(), c"High".as_ptr()]);
 
+/// The window title, and here also the help topic's title.
 extern "C" fn title(_: *mut c_void, _: u32) -> *const c_char {
     c"Example Mod".as_ptr()
 }
 
+/// Describe one row in the game's language. This example translates only the first row into
+/// French; everything else returns English, which Purple-lib shows in every language.
 extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -> bool {
     let french = language == FRENCH;
     let (name, help, labels, count): (&CStr, Option<&CStr>, &Labels, u32) = match index {
         0 if french => (c"Activer", Some(c"Active ou désactive l'exemple."), &OFF_ON_FR, 2),
         0 => (c"Enabled", Some(c"Turn the example on or off."), &OFF_ON, 2),
+        // No help-bar line for this row.
         1 => (c"Strength", None, &LEVELS, 3),
         _ => return false,
     };
@@ -106,20 +183,24 @@ extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut OptionRow
     true
 }
 
+/// The current value of a row, below its label count.
 extern "C" fn get(_: *mut c_void, index: u32) -> u32 {
     if index == 0 { ENABLED.load(Ordering::Relaxed) } else { STRENGTH.load(Ordering::Relaxed) }
 }
 
+/// Apply a value at once. Purple-lib calls this for every Left or Right, and with the old value
+/// when the player cancels with B, so the mod is always in the state the window shows.
 extern "C" fn set(_: *mut c_void, index: u32, value: u32) {
     if index == 0 { ENABLED.store(value, Ordering::Relaxed) } else { STRENGTH.store(value, Ordering::Relaxed) }
 }
 
-/// From Purple-lib's `forge_onUpdate` after the window closed: flag a save for your own code.
+/// The window closed after a change. This runs from Purple-lib's `forge_onUpdate`, so it could
+/// save here; this example flags its own `forge_onUpdate` instead, to keep file access in one place.
 extern "C" fn closed(_: *mut c_void) {
     SAVE.store(true, Ordering::Release);
 }
 
-/// True once after Mod Options closed with changes.
+/// True once after Mod Options closed with changes; call it from your `forge_onUpdate`.
 pub fn take_save() -> bool {
     SAVE.swap(false, Ordering::AcqRel)
 }
@@ -128,6 +209,7 @@ static PAGES: [&CStr; 2] = [
     c"Example Mod adds a page under\r\nOptions > Mod Options.",
     c"Its settings apply as soon as you\r\nchange them.",
 ];
+/// One help page, or null past the end.
 extern "C" fn help_page(_: *mut c_void, _: u32, index: u32) -> *const c_char {
     PAGES.get(index as usize).map_or(core::ptr::null(), |p| p.as_ptr())
 }
@@ -136,6 +218,8 @@ extern "C" fn help_page(_: *mut c_void, _: u32, index: u32) -> *const c_char {
 pub struct Record<T>(pub T);
 // SAFETY: see above.
 unsafe impl<T> Sync for Record<T> {}
+
+/// The page set Purple-lib copies.
 pub static OPTIONS: Record<Options> = Record(Options {
     size: core::mem::size_of::<Options>() as u32,
     context: core::ptr::null_mut(),
@@ -146,10 +230,11 @@ pub static OPTIONS: Record<Options> = Record(Options {
     set: Some(set),
     closed: Some(closed),
 });
+/// The help topic Purple-lib copies: in the village and hub Help, showing its pages.
 pub static HELP: Record<Help> = Record(Help {
     size: core::mem::size_of::<Help>() as u32,
     context: core::ptr::null_mut(),
-    category: 18, // Village/Hub
+    category: 18,
     page_count: 2,
     title: Some(title),
     page: Some(help_page),
@@ -157,8 +242,15 @@ pub static HELP: Record<Help> = Record(Help {
 });
 
 // ---- Finding Purple-lib ----
+//
+// `nn::ro::LookupSymbol` finds only the game's own modules, and Forge has no lookup for another
+// plugin's symbols. So the plugin walks the process's memory map with svcQueryMemory, looking for
+// a readable and executable mapping that starts with an NRO header and defines
+// `purplelib_api_version`, then reads the other two functions from the same symbol table.
 
-/// Reads `out.len()` bytes at `address`, or returns false without touching unmapped memory.
+/// Reads `out.len()` bytes at `address`, or returns false without touching unmapped memory. On the
+/// Switch it checks every range with svcQueryMemory first (`switch::Process`), so a mapping that is
+/// not Purple-lib, or not an NRO at all, can never fault the game.
 pub trait Memory {
     fn read(&mut self, address: u32, out: &mut [u8]) -> bool;
     fn word(&mut self, address: u32) -> Option<u32> {
@@ -167,10 +259,15 @@ pub trait Memory {
     }
 }
 
-/// A defined symbol of the NRO mapped at `base`. Forge maps an NRO's segments at their file
-/// offsets, so the dynamic table (through the header's MOD0 offset) and symbol values are offsets
-/// from `base`. Imports have value 0 and are skipped.
+/// The address of a defined symbol of the NRO mapped at `base`.
+///
+/// Forge maps an NRO's segments at their file offsets, so every offset in its dynamic table is an
+/// offset from `base`: the header's word +4 locates MOD0, MOD0's word +4 locates the dynamic table,
+/// and its tags give the hash table (4), the string table (5), the symbol table (6) and the string
+/// table's size (10). Each 16-byte symbol holds its name's offset and its value; imports have
+/// value 0 and are skipped.
 pub fn nro_symbol(m: &mut impl Memory, base: u32, name: &[u8]) -> Option<u32> {
+    // "NRO0" at +0x10.
     if name.is_empty() || name.len() > 64 || m.word(base + 0x10)? != u32::from_le_bytes(*b"NRO0") {
         return None;
     }
@@ -188,11 +285,13 @@ pub fn nro_symbol(m: &mut impl Memory, base: u32, name: &[u8]) -> Option<u32> {
             5 => strtab = Some(value),
             6 => symtab = Some(value),
             10 => strsz = Some(value),
+            // Only 16-byte ELF32 symbols.
             11 if value != 16 => return None,
             _ => {}
         }
     }
     let (hash, strtab, symtab, strsz) = (hash?, strtab?, symtab?, strsz?);
+    // The hash table's second word is the symbol count.
     let count = m.word(base + hash + 4)?;
     if !(2..=4096).contains(&count) {
         return None;
@@ -212,8 +311,11 @@ pub fn nro_symbol(m: &mut impl Memory, base: u32, name: &[u8]) -> Option<u32> {
 
 #[derive(Debug)]
 pub enum Registered {
+    /// Purple-lib is not loaded: normal when it is not installed.
     Missing,
+    /// Purple-lib has another API version; nothing was registered.
     OtherVersion(u32),
+    /// Purple-lib refused a record (see the rules above).
     Refused { options: bool, help: bool },
     Done,
 }
@@ -241,7 +343,11 @@ pub fn register_at(m: &mut impl Memory, base: u32) -> Registered {
 
 #[cfg(target_arch = "arm")]
 mod switch {
-    //! The process's own memory, through svcQueryMemory (svc 0x6), as libnx's ARM32 wrapper does.
+    //! The process's own memory, through svcQueryMemory (svc 0x6). Forge exports no memory query,
+    //! so the module carries the call, with the registers libnx's ARM32 wrapper uses: r0 the
+    //! output, r2:r3 the address in; r0 the result, r1 the page info out.
+
+    /// svcQueryMemory's output, 40 bytes, as the kernel fills it.
     #[repr(C)]
     #[derive(Default)]
     pub struct MemoryInfo {
@@ -283,8 +389,8 @@ mod switch {
     }
 }
 
-/// Find Purple-lib (a readable and executable mapping that starts with an NRO header and defines
-/// `purplelib_api_version`) and register. Call from `forge_onInit`.
+/// Find Purple-lib and register. Call from `forge_onInit`. The kernel reports each mapping, and
+/// each free range, as one block, so the walk visits each once.
 #[cfg(target_arch = "arm")]
 pub fn register() -> Registered {
     let mut address = 0u64;
@@ -293,6 +399,7 @@ pub fn register() -> Registered {
         if info.size == 0 || info.address + info.size >= 1 << 32 {
             return Registered::Missing;
         }
+        // Read (1) and execute (4): code, where an NRO's header sits.
         if info.permissions & 5 == 5 && nro_symbol(&mut switch::Process, info.address as u32, b"purplelib_api_version").is_some() {
             return register_at(&mut switch::Process, info.address as u32);
         }

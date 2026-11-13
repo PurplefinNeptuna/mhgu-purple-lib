@@ -1,5 +1,24 @@
-/* Purple-lib API version 1, for C++ (and C) Forge plugins (see ../../API.md).
+/* Purple-lib API version 1, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
+ *
+ * Purple-lib puts other mods' settings in the game's own Options window, under
+ * Options > Mod Options, and adds their topics to the game's help screens. Your plugin does not
+ * link against it: it finds three exported functions at run time (example.cpp shows how), so it
+ * still loads and works when Purple-lib is not installed.
+ *
+ * The rules, in short (Purple-lib's API.md has them in full):
+ *
+ * - Register in your forge_onInit. Forge runs every plugin's forge_onInit before any
+ *   forge_onUpdate, and Purple-lib closes registration at its first update. The plugins' load
+ *   order does not matter.
+ * - Call purplelib_api_version first and register only when it returns PURPLELIB_API_VERSION.
+ * - The add functions copy your record. They return false when they refuse it: a wrong `size`,
+ *   a missing required callback, a value out of range, a full registry (16 option sets, 32 help
+ *   topics) or a call after registration closed.
+ * - Every string a callback returns must stay valid for as long as the game runs: the game's
+ *   interface keeps the pointers. Use string literals or strings you never free. Strings are UTF-8.
+ * - `get` and `set` run inside the game's update: keep them short, with no file access, no locks
+ *   and no logging. `closed` and `open` run from Purple-lib's forge_onUpdate.
  */
 #ifndef PURPLELIB_H
 #define PURPLELIB_H
@@ -13,7 +32,8 @@ extern "C" {
 
 #define PURPLELIB_API_VERSION 1u
 
-/* The game's language byte, as the callbacks receive it; anything else is English. */
+/* The game's language byte, as the callbacks receive it. Any other value is English. Return your
+ * English text for any language you do not translate: Purple-lib shows whatever you return. */
 enum {
     PURPLELIB_FRENCH = 2,
     PURPLELIB_SPANISH = 3,
@@ -23,34 +43,67 @@ enum {
     PURPLELIB_CHINESE_SIMPLIFIED = 8,
 };
 
+/* One row of your Mod Options page, filled by your `row` callback. The row's value is an index
+ * into `labels`: the window shows labels[value], and Left and Right step through them, wrapping
+ * at both ends. */
 typedef struct {
+    /* The row's name, on the left. */
     const char *name;
-    const char *help;          /* or NULL */
+    /* The help-bar line while the cursor is on the row, or NULL for none. */
+    const char *help;
+    /* label_count strings, one per value. */
     const char *const *labels;
-    uint32_t label_count;      /* 2..16 */
+    /* 2..16, the same at every call for a given row. */
+    uint32_t label_count;
 } PurpleLibOptionRow;
 
+/* Your Mod Options page set. The window shows eight rows a page; L and R switch between the mods
+ * that registered one. */
 typedef struct {
-    uint32_t size;             /* sizeof(PurpleLibOptions) */
+    /* sizeof(PurpleLibOptions): 32 on the Switch. */
+    uint32_t size;
+    /* Passed back unchanged to every callback. */
     void *context;
+    /* The window title, usually your mod's name. */
     const char *(*title)(void *context, uint32_t language);
-    uint32_t row_count;        /* 1..22 */
+    /* 1..22 rows, fixed at registration. */
+    uint32_t row_count;
+    /* Describe row `index`; return false only for an index you do not have. */
     bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibOptionRow *out);
+    /* The row's current value, below its label_count. Runs inside the game's update. */
     uint32_t (*get)(void *context, uint32_t index);
+    /* Apply a value at once. Called for every Left or Right while the player changes the row,
+     * and with the old value when they cancel with B; there is no confirm step. Runs inside the
+     * game's update. */
     void (*set)(void *context, uint32_t index, uint32_t value);
-    void (*closed)(void *context);   /* optional */
+    /* Optional: called after the window closes, only when `set` ran while it was open. Runs from
+     * Purple-lib's forge_onUpdate: save your settings here, or flag your own update to. */
+    void (*closed)(void *context);
 } PurpleLibOptions;
 
+/* A help topic, added after the game's own topics in one help screen. Its pages turn with Left
+ * and Right like the game's. */
 typedef struct {
-    uint32_t size;             /* sizeof(PurpleLibHelp) */
+    /* sizeof(PurpleLibHelp): 28 on the Switch. */
+    uint32_t size;
+    /* Passed back unchanged to every callback. */
     void *context;
-    uint32_t category;         /* 1..18 */
-    uint32_t page_count;       /* 1..16 */
+    /* The help screen, 1..18: 18 is the Help in the village and the hub, 5 the Smithy's, 16 the
+     * Courier's (API.md lists all). 0, the touch panels' own help, is refused. */
+    uint32_t category;
+    /* 1..16 pages. */
+    uint32_t page_count;
+    /* The topic's name in the topic list and the page title. */
     const char *(*title)(void *context, uint32_t language);
+    /* One page: up to five lines joined with "\r\n", about 40 characters a line (a Chinese
+     * character takes two). */
     const char *(*page)(void *context, uint32_t language, uint32_t index);
-    void (*open)(void *context);     /* optional */
+    /* Optional: when set, choosing the topic closes the help and calls this instead of showing
+     * pages, for a mod with its own window. Runs from Purple-lib's forge_onUpdate. */
+    void (*open)(void *context);
 } PurpleLibHelp;
 
+/* The records' sizes on the Switch, where pointers are 4 bytes. */
 #if defined(__arm__) && defined(__cplusplus)
 static_assert(sizeof(PurpleLibOptions) == 32, "Purple-lib API 1 record size");
 static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 1 record size");
@@ -59,6 +112,8 @@ _Static_assert(sizeof(PurpleLibOptions) == 32, "Purple-lib API 1 record size");
 _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 1 record size");
 #endif
 
+/* The three exports, looked up by these names in Purple-lib's NRO:
+ * purplelib_api_version, purplelib_add_options and purplelib_add_help. */
 typedef uint32_t (*PurpleLibVersionFn)(void);
 typedef bool (*PurpleLibAddOptionsFn)(const PurpleLibOptions *options);
 typedef bool (*PurpleLibAddHelpFn)(const PurpleLibHelp *help);
