@@ -1,9 +1,9 @@
 # Purple-lib: development
 
-**Current state.** r16 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r16/`, built and
-host-tested, not run in a game. It is API version 2 with records read by their `size` and one set
+**Current state.** r16 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r16/`, which
+works on MHGURecomp. It is API version 2 with records read by their `size` and one set
 per record address; the rest is source reorganisation with no other change in behaviour. r15 is the
-last accepted build (Eden and MHGURecomp, `build/purple-lib/candidates/r15/`). Please do Better r32+
+release (Eden and MHGURecomp, `build/purple-lib/releases/r15/`). Please do Better r32+
 and Purple-lib Tester (`mods/purple-lib-tester`) use the API; Please do Better r31 (API version 1)
 does not register. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
 [results](EVIDENCE.json).

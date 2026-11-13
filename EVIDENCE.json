@@ -247,5 +247,11 @@
     "verify": "34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, exports against link/exported.txt",
     "change": "Records read by size (at least version 2's accepted), a second set from one record address refused; registry, core constants and hook indices reorganised.",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r16_2026_11_14": {
+    "emulator": "MHGURecomp 0.16.1 (recomplog.txt 2026-11-14 06:45; the newest Eden log, 06:03, is the earlier r15/r33 run)",
+    "user": "newer purple-lib, the tester, and please do better works wonderfully, please save the log",
+    "installed": "purple_lib.nro 48ad904a5a3f456d (Purple-lib r16), please_do_better.nro 2f1664d17c1bc402 (Please do Better r35), purple_lib_tester.nro 43036a1a754daffd (Tester r9); each matches its candidate",
+    "log": "\"[purple-lib] r16 loaded: 11 hooks; API version 2\", \"Mod Options: 3 sets, 5 topics in their own help\", \"help category 18 \\\"Village/Hub\\\": 10 game topics + 1 added\" (Please do Better's topic no longer there), \"help category 5 \\\"Smithy\\\": 12 game topics + 1 added\"."
   }
 }

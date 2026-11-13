@@ -14,7 +14,7 @@
   "archive": "purple-lib-r16-candidate.zip",
   "candidate": "build/purple-lib/candidates/r16/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r16 NOT RUN. r15 is the last accepted build (Eden and MHGURecomp); see EVIDENCE.json.",
+  "runtime_test": "r16 works on MHGURecomp with Please do Better r35 and Purple-lib Tester r9 (user report and log); not run on Eden or Ryubing. r15, the release, works on Eden and MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -74,7 +74,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r16 has not run in a game",
+    "r16 ran on MHGURecomp only",
     "A longer record and a repeated record address are covered by host tests only: no released mod sends either",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -94,7 +94,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r16: pinned toolchain build, 41 core host tests (API version 2 records read by size, one set per record address, the export list against the linker list, API.md, the C++ header and both examples, page help topics, action rows, the input hold, the long-row window, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
-    "manual_summary": "r16 not run. r15 works on Eden and MHGURecomp (page help inside Mod Options)."
+    "manual_summary": "r16 works on MHGURecomp with Please do Better r35. r15 works on Eden and MHGURecomp (page help inside Mod Options)."
   },
   "dependencies": [
     {
