@@ -12,7 +12,7 @@
   "version": "r15",
   "package_name": "Purple-lib",
   "archive": "purple-lib-r15-candidate.zip",
-  "runtime_test": "r15 NOT RUN. r14 (the diagnostic) opened the help over Mod Options on Eden and MHGURecomp; r12 ran on MHGURecomp, r11 on Eden too. See EVIDENCE.json.",
+  "runtime_test": "r15 works on Eden and MHGURecomp: page help screens opened from Mod Options (user report and logs). See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +72,6 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r15 has not run in game",
     "Version 1 mods (Please do Better r31 and older) no longer register",
     "The forced close path (0x674e7c) has no logged save in a test",
     "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen"
@@ -91,7 +90,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r15: pinned toolchain build, 39 core host tests (API version 2 records and checks, page help topics, action rows, the input hold, the long-row window, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 34 game windows, 10 vtable slots, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r15 not run; r14 diagnostic ran on Eden and MHGURecomp; r12 ran on MHGURecomp."
+    "manual_summary": "r15 works on Eden and MHGURecomp (page help inside Mod Options)."
   },
   "dependencies": [
     {

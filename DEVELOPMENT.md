@@ -1,10 +1,9 @@
 # Purple-lib: development
 
-**Current state.** r15 DEVELOPMENT candidate at `build/purple-lib/candidates/r15/`, not run: API
+**Current state.** r15 DEVELOPMENT candidate at `build/purple-lib/candidates/r15/`, works on Eden and MHGURecomp: API
 version 2 only (rows up to 65535 values, up to 255 rows a set, a no-wrap flag, `value_text`, action
 rows, the input hold, `purplelib_options_shown`/`_row`, and r15's page help screens opened with the
-game's help button, `work/purple-lib-mod-help/PLAN.md` phase 2). r12 ran on MHGURecomp and r11 on
-Eden too. Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. The last
+game's help button, `work/purple-lib-mod-help/PLAN.md` phase 2). Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. The last
 released build is r6; its ZIP is in `build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
 [tester steps](TESTING.md); [results](EVIDENCE.json).
 

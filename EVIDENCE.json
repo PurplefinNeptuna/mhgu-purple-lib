@@ -233,5 +233,11 @@
     "nro_sha256": "d2bc8e86c74de9ebb17d7325ad0ed15f2c03eb29e696f10b6f929ba776a45431",
     "host_tests": 39,
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r15_2026_11_14": {
+    "emulators": "Eden and MHGURecomp 0.16.1",
+    "nro_sha256": "d2bc8e86c74de9eb... (installed matches on both)",
+    "user": "ok, tested in both eden and mhgurecomp, both work well for help inside options",
+    "log": "Both: \"r15 loaded: 11 hooks; API version 2\", \"Mod Options: 3 sets, 4 topics in their own help\", \"help category 18 \\\"Village/Hub\\\": 10 game topics + 2 added\"; no SetHelpRefused warning."
   }
 }
