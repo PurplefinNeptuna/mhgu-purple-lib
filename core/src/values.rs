@@ -1,0 +1,143 @@
+//! Rows with more than 16 values. The Options window draws `labels[value]` only for values 0..15
+//! (`0x5e673c`), so Purple-lib shows such a row as three labels, {previous, current, next}, with
+//! the window's own value always 1, and keeps the real value (0-based, below the row's value
+//! count) in the mod through `get` and `set`.
+//!
+//! The window steps its value between the record's min (+0xa) and max (+0xc) and passes the new
+//! one to slot 0x74 at once; on cancel it passes the value from when A was pressed, which is
+//! always 1 here. So slot 0x74 receives 0 for a step back, 2 for a step forward and 1 only for a
+//! cancel.
+
+/// Values a row may have: the window's min and max are 16-bit.
+pub const MAX_VALUES: u32 = 65535;
+/// The window's value for a long row, and the label slot that shows the current value.
+pub const CURRENT: u32 = 1;
+/// Bytes of one value text in Purple-lib's buffers, the terminating NUL included.
+pub const TEXT_BYTES: usize = 64;
+/// Menu-view pad bits (`sFestaPad` +0x6bfc pressed, +0x6c34 repeat): D-pad Left and Right, the
+/// bits the window's update steps on (`0x5e5a24`, `0x5e5a2c`).
+pub const PAD_LEFT: u32 = 0x80;
+pub const PAD_RIGHT: u32 = 0x20;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Range {
+    /// 2..=MAX_VALUES.
+    pub count: u32,
+    pub wraps: bool,
+}
+
+/// What the window is shown for one value: the values its three labels name, and its min and max.
+/// The record's wrap byte stays 0: Purple-lib does the wrapping, so at a real end of a row that
+/// does not wrap, min or max is 1 and the window hides that arrow and refuses the step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Window {
+    pub labels: [u32; 3],
+    pub min: u16,
+    pub max: u16,
+}
+
+/// What a value from the window's slot 0x74 means.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// The player stepped to this value.
+    To(u32),
+    /// The player cancelled: restore the value from when A was pressed.
+    Cancel,
+    /// Nothing to do (a step past a real end, or a value the window never sends).
+    Ignore,
+}
+
+impl Range {
+    pub fn previous(self, value: u32) -> Option<u32> {
+        if value > 0 {
+            Some(value - 1)
+        } else if self.wraps {
+            Some(self.count - 1)
+        } else {
+            None
+        }
+    }
+
+    pub fn next(self, value: u32) -> Option<u32> {
+        if value + 1 < self.count {
+            Some(value + 1)
+        } else if self.wraps {
+            Some(0)
+        } else {
+            None
+        }
+    }
+
+    pub fn window(self, value: u32) -> Window {
+        let (previous, next) = (self.previous(value), self.next(value));
+        Window {
+            labels: [previous.unwrap_or(value), value, next.unwrap_or(value)],
+            min: if previous.is_some() { 0 } else { 1 },
+            max: if next.is_some() { 2 } else { 1 },
+        }
+    }
+
+    /// The window's value at slot 0x74, for a row whose real value is `value`.
+    pub fn step(self, value: u32, window: u32) -> Step {
+        let to = match window {
+            0 => self.previous(value),
+            2 => self.next(value),
+            CURRENT => return Step::Cancel,
+            _ => None,
+        };
+        to.map_or(Step::Ignore, Step::To)
+    }
+
+    /// A held Left or Right: the game's repeat bits that are not this frame's press (the window
+    /// steps on the press itself).
+    pub fn repeat(self, value: u32, pressed: u32, repeat: u32) -> Step {
+        let held = repeat & !pressed;
+        let to = if held & PAD_LEFT != 0 {
+            self.previous(value)
+        } else if held & PAD_RIGHT != 0 {
+            self.next(value)
+        } else {
+            None
+        };
+        to.map_or(Step::Ignore, Step::To)
+    }
+}
+
+/// Copy `text` into `out` with a terminating NUL, cut at a UTF-8 character boundary when it does
+/// not fit. Returns the bytes written before the NUL.
+pub fn copy_text(text: &[u8], out: &mut [u8; TEXT_BYTES]) -> usize {
+    let mut length = text.len().min(TEXT_BYTES - 1);
+    // A continuation byte (10xxxxxx) at the cut means a character would be split.
+    while length > 0 && length < text.len() && text[length] & 0xc0 == 0x80 {
+        length -= 1;
+    }
+    out[..length].copy_from_slice(&text[..length]);
+    out[length] = 0;
+    length
+}
+
+/// The text of a number row's value: `first + value * step` in decimal, then `suffix`.
+pub fn number_text(first: i32, step: i32, value: u32, suffix: &[u8], out: &mut [u8; TEXT_BYTES]) -> usize {
+    let number = first as i64 + value as i64 * step as i64;
+    let mut digits = [0u8; 24];
+    let mut at = digits.len();
+    let mut rest = number.unsigned_abs();
+    loop {
+        at -= 1;
+        digits[at] = b'0' + (rest % 10) as u8;
+        rest /= 10;
+        if rest == 0 {
+            break;
+        }
+    }
+    if number < 0 {
+        at -= 1;
+        digits[at] = b'-';
+    }
+    let mut text = [0u8; TEXT_BYTES * 2];
+    let digits = &digits[at..];
+    let suffix = &suffix[..suffix.len().min(TEXT_BYTES)];
+    text[..digits.len()].copy_from_slice(digits);
+    text[digits.len()..digits.len() + suffix.len()].copy_from_slice(suffix);
+    copy_text(&text[..digits.len() + suffix.len()], out)
+}

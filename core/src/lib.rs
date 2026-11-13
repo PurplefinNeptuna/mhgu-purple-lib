@@ -9,6 +9,7 @@ pub mod install;
 pub mod pages;
 pub mod signatures;
 pub mod text;
+pub mod values;
 
 /// Hooks, in the order of the first entries of `signatures::SIGNATURES`.
 pub const HOOK_COUNT: usize = 10;

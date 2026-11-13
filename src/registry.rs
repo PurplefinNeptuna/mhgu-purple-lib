@@ -26,7 +26,7 @@ pub extern "C" fn purplelib_api_version() -> u32 {
 }
 
 /// Copies the record. False when registration has closed (after Purple-lib's first update), the
-/// registry is full (16 sets) or the record is malformed.
+/// registry is full (128 sets) or the record is malformed.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {
     if options.is_null() || options as usize % 4 != 0 {
@@ -34,13 +34,27 @@ pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {
     }
     // SAFETY: the caller passes a readable, aligned record; the size field is checked first.
     let size = unsafe { (*options).size };
-    if size as usize != core::mem::size_of::<Options>() {
+    // This build draws label rows only, so it takes revision 1 records (no `value_text`).
+    if size != api::OPTIONS_V1_SIZE {
         return counted(false);
     }
-    // SAFETY: as above, with the size this build reads.
-    let options = unsafe { *options };
-    counted(OPTIONS.add(options, api::options_acceptable(&options)).is_ok())
+    // Copy only the caller's `size` bytes: a revision 1 record ends before `value_text`.
+    let mut copy = EMPTY_OPTIONS;
+    // SAFETY: `size` readable bytes at `options`, no more than `Options` holds.
+    unsafe { core::ptr::copy_nonoverlapping(options.cast::<u8>(), (&mut copy as *mut Options).cast::<u8>(), size as usize) };
+    counted(OPTIONS.add(copy, api::options_acceptable(&copy)).is_ok())
 }
+const EMPTY_OPTIONS: Options = Options {
+    size: 0,
+    context: core::ptr::null_mut(),
+    title: None,
+    row_count: 0,
+    row: None,
+    get: None,
+    set: None,
+    closed: None,
+    value_text: None,
+};
 fn counted(added: bool) -> bool {
     if !added {
         REFUSED_AT_ADD.fetch_add(1, Ordering::Relaxed);
@@ -48,7 +62,7 @@ fn counted(added: bool) -> bool {
     added
 }
 
-/// Copies the record. False when registration has closed, the registry is full (32 topics) or the
+/// Copies the record. False when registration has closed, the registry is full (128 topics) or the
 /// record is malformed.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_add_help(help: *const Help) -> bool {
@@ -71,11 +85,12 @@ pub fn language() -> u32 {
     if session == 0 { 0 } else { byte(session + SESSION_LANGUAGE) as u32 }
 }
 
-/// One row as the set's mod describes it now, checked.
+/// One row as the set's mod describes it now, checked. The record starts zeroed, so a revision 1
+/// mod's row is a label row; this build draws label rows only.
 pub fn row(set: &Options, index: u32) -> Option<OptionRow> {
-    let mut out = OptionRow { name: core::ptr::null(), help: core::ptr::null(), labels: core::ptr::null(), label_count: 0 };
+    let mut out = OptionRow::EMPTY;
     let described = (set.row?)(set.context, language(), index, &mut out);
-    (described && api::row_acceptable(&out)).then_some(out)
+    (described && out.kind == api::ROW_LABELS && api::row_acceptable(&out, set.value_text.is_some())).then_some(out)
 }
 
 pub struct Summary {

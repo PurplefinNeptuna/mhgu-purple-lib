@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "READY_TO_DISTRIBUTE",
-  "reason": "r6: r4's API, window and help code, plus an L/R hint in the button guide while two or more mods have pages, Purple-lib's own text in the game's seven languages, tested C++ and Rust client examples, and room for 128 option sets and 128 help topics.",
+  "status": "DEVELOPMENT",
+  "reason": "r7: phase 1 of rows with more than 16 values: API revision 2's records and checks, and records copied by their own size; it still takes only revision 1 records, so it works as r6 in game.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r6",
+  "version": "r7",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r6.zip",
-  "runtime_test": "r6 accepted on Eden with Please do Better r31: \"they work perfectly, tested twice in eden, i tested chinese too\". The Eden log shows \"[purple-lib] r6 loaded: 10 hooks; API version 1\", \"Mod Options: 1 sets\" and \"help category 18 \\\"Village/Hub\\\": 10 game topics + 1 added\"; installed NRO matches. r4 accepted on Ryubing 1.3.3 and MHGURecomp.",
+  "archive": "purple-lib-r7-candidate.zip",
+  "runtime_test": "r7 NOT RUN. r6 accepted on Eden with Please do Better r31 (English and Chinese); r4 accepted on Ryubing 1.3.3 and MHGURecomp; see EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +72,8 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r6 ran on Eden only; Ryubing 1.3.3 and MHGURecomp ran r4",
+    "r7 has not run in game",
+    "Number and text rows (revision 2) are not drawn yet: this build takes revision 1 records only",
     "The L/R guide hint needs two registered mods; only one client exists",
     "The forced close path (0x674e7c) has no logged save in a test",
     "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen"
@@ -90,8 +91,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r6: pinned toolchain build, 30 core host tests (including the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 27 game windows, 9 vtable slots, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r6 accepted on Eden with Please do Better r31 (English and Chinese); r4 accepted on Eden, Ryubing and MHGURecomp with Please do Better r30."
+    "static_summary": "r7: pinned toolchain build, 34 core host tests (revision 2 row checks, the long-row window and repeat logic, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 27 game windows, 9 vtable slots, imports, exports, GE audit, payload inventory).",
+    "manual_summary": "r7 not run; r6 accepted on Eden with Please do Better r31 (English and Chinese); r4 accepted on Eden, Ryubing and MHGURecomp."
   },
   "dependencies": [
     {
@@ -102,16 +103,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r6/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "03de0bf270fdecae829733521c97e957e06134aa5189177eb4554aa52017f2fc"
+      "source": "build/purple-lib/candidates/r7/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "91aa0ec966f76c1489fd20bb660db82f440a7bd72611a1b14fde565315309434"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r6/package/manifest.txt",
-      "sha256": "6fcc860cf962c158ca8f9ab18d8efac25ded705f0f504bd64f4344b75900efec"
+      "source": "build/purple-lib/candidates/r7/package/manifest.txt",
+      "sha256": "6bac12a268a1f7a9293da7bc7544f10f9579f448992e0da2372d26452cd89ffe"
     }
   },
-  "approval": {
-    "date": "2026-11-13",
-    "basis": "The user approved Purple-lib r6 and Please do Better r31 on 2026-11-13: \"promote them, they work perfectly, tested twice in eden, i tested chinese too, so it works\". The promoted bytes are the r6 candidate the user ran on Eden (purple_lib.nro 03de0bf270fdecae829733521c97e957e06134aa5189177eb4554aa52017f2fc, installed hash matches). Not shown by that run: Ryubing and MHGURecomp (r4 accepted there), the forced close's save (no Please do Better Saved: line in the remaining Eden logs), the L/R guide hint (needs two registered mods) and help grids longer than 13 topics."
-  }
+  "candidate": "build/purple-lib/candidates/r7/delivery",
+  "candidate_builder": "scripts/build.py"
 }

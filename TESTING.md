@@ -1,10 +1,9 @@
-# Testing Purple-lib r6
+# Testing Purple-lib r7
 
-r6 adds the L/R hint to the button guide, translates Purple-lib's own text into the game's seven
-languages and makes room for 128 mods' pages and 128 help topics. The Mod Options window, the
-help topics and the API otherwise work as in r4,
-which was accepted with Please do Better r30 on Eden, Ryubing and MHGURecomp. Install Please do
-Better r31 beside it.
+r7 is the first step towards rows with more than 16 values: the API records and their checks.
+In game it should work exactly as r6, which was accepted with Please do Better r31 on Eden; it
+still takes only revision 1 records, so nothing new is visible yet. The steps below are r6's
+open checks. Install Please do Better r31 beside it.
 
 The L/R hint shows only while two or more mods have pages, because L and R do nothing with one.
 Please do Better is the only client so far, so the hint itself cannot be seen yet; step 1 checks
@@ -33,7 +32,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r6 loaded: 10 hooks; API version 1` | Every hook installed and the window copy built |
+| `r7 loaded: 10 hooks; API version 1` | Every hook installed and the window copy built |
 | `Mod Options: 1 sets` | Mods registered pages that passed the check |
 | `no Mod Options registered; Options opens the game's Options` | Nothing registered (step 2) |
 | `help category 18 "Village/Hub": 10 game topics + 1 added` | Registered help topics went in |

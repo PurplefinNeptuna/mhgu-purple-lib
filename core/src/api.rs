@@ -6,20 +6,72 @@ use core::cell::UnsafeCell;
 use core::ffi::{c_char, c_void};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
+/// The compatibility gate: a mod registers only when `purplelib_api_version` returns this. It
+/// changes only if a record changes incompatibly.
 pub const API_VERSION: u32 = 1;
+/// Additions within version 1, from `purplelib_api_revision` (an export a Purple-lib without it
+/// lacks, which means revision 1). Revision 2: rows with more than 16 values and the 36-byte
+/// options record.
+pub const API_REVISION: u32 = 2;
 pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
+pub const EXPORT_REVISION: &[u8] = b"purplelib_api_revision";
 pub const EXPORT_ADD_OPTIONS: &[u8] = b"purplelib_add_options";
 pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
 
-/// One Mod Options row, filled by the mod's `row` callback.
+/// Row kinds (`OptionRow::kind`). A value is 0-based in every kind.
+pub const ROW_LABELS: u32 = 0;
+pub const ROW_NUMBERS: u32 = 1;
+pub const ROW_TEXT: u32 = 2;
+/// `OptionRow::flags`: the row stops at its ends instead of wrapping.
+pub const ROW_NO_WRAP: u32 = 1;
+
+/// One Mod Options row, filled by the mod's `row` callback. Purple-lib zeroes it first, so a
+/// revision 1 mod, which writes only the first four fields, describes a wrapping label row.
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct OptionRow {
     pub name: *const c_char,
     /// Help-bar line while the cursor is on the row, or null.
     pub help: *const c_char,
+    /// Labels rows: `label_count` labels; the row's value is an index into them.
     pub labels: *const *const c_char,
-    /// 2..=16 labels; the row's value is an index into them.
+    /// Labels rows: 2..=16.
     pub label_count: u32,
+    /// Revision 2 from here. `ROW_LABELS`, `ROW_NUMBERS` or `ROW_TEXT`.
+    pub kind: u32,
+    /// Numbers and text rows: 2..=65535 values.
+    pub value_count: u32,
+    /// Numbers rows: value v shows `first + v * step`, then `suffix`.
+    pub first: i32,
+    /// Numbers rows: not 0.
+    pub step: i32,
+    /// Numbers rows: text after the number, or null.
+    pub suffix: *const c_char,
+    /// `ROW_NO_WRAP` or 0.
+    pub flags: u32,
+}
+
+impl OptionRow {
+    pub const EMPTY: OptionRow = OptionRow {
+        name: core::ptr::null(),
+        help: core::ptr::null(),
+        labels: core::ptr::null(),
+        label_count: 0,
+        kind: ROW_LABELS,
+        value_count: 0,
+        first: 0,
+        step: 0,
+        suffix: core::ptr::null(),
+        flags: 0,
+    };
+
+    /// How many values the row has.
+    pub fn values(&self) -> u32 {
+        if self.kind == ROW_LABELS { self.label_count } else { self.value_count }
+    }
+    pub fn wraps(&self) -> bool {
+        self.flags & ROW_NO_WRAP == 0
+    }
 }
 
 /// A mod's Mod Options page set. Every string a callback returns must stay valid for the whole
@@ -43,7 +95,14 @@ pub struct Options {
     /// Optional: after the window closed, when `set` was called while it was open. Called from
     /// Purple-lib's `forge_onUpdate`; save settings here.
     pub closed: Option<extern "C" fn(context: *mut c_void)>,
+    /// Revision 2; required when a row is `ROW_TEXT`. A text row's value text, copied at once,
+    /// so the string need only last until the next call. A revision 1 record (32 bytes) ends
+    /// before this field.
+    pub value_text: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, value: u32) -> *const c_char>,
 }
+
+/// `Options::size` of a revision 1 record, which has no `value_text`.
+pub const OPTIONS_V1_SIZE: u32 = 32;
 
 /// A help topic added after the game's topics in one help category.
 #[repr(C)]
@@ -65,14 +124,17 @@ pub struct Help {
 }
 
 #[cfg(target_pointer_width = "32")]
-const _: () = assert!(core::mem::size_of::<Options>() == 32 && core::mem::size_of::<Help>() == 28);
+const _: () = assert!(
+    core::mem::size_of::<Options>() == 36 && core::mem::size_of::<Help>() == 28 && core::mem::size_of::<OptionRow>() == 40
+);
 
 /// Option sets and help topics in all, from every mod: the registry's fixed size.
 pub const MAX_SETS: usize = 128;
 pub const MAX_TOPICS: usize = 128;
 
+/// A record as copied (a revision 1 record has `value_text` None): its fields, not its rows.
 pub fn options_acceptable(o: &Options) -> bool {
-    o.size as usize == core::mem::size_of::<Options>()
+    (o.size == OPTIONS_V1_SIZE || o.size as usize == core::mem::size_of::<Options>())
         && o.title.is_some()
         && o.row.is_some()
         && o.get.is_some()
@@ -88,13 +150,26 @@ pub fn help_acceptable(h: &Help) -> bool {
         && (1..=crate::help::MAX_PAGES as u32).contains(&h.page_count)
 }
 
-/// A row as the mod described it, checked: a name, 2..=16 non-null labels.
-pub fn row_acceptable(row: &OptionRow) -> bool {
-    if row.name.is_null() || row.labels.is_null() || !(2..=crate::pages::MAX_LABELS as u32).contains(&row.label_count) {
+/// A row as the mod described it, checked: a name and known flags, then by kind. Labels: 2..=16
+/// non-null labels. Numbers: 2..=65535 values and a step. Text: 2..=65535 values, and the set has
+/// `value_text`.
+pub fn row_acceptable(row: &OptionRow, has_value_text: bool) -> bool {
+    if row.name.is_null() || row.flags & !ROW_NO_WRAP != 0 {
         return false;
     }
-    // SAFETY: the mod promises `label_count` readable pointers at `labels`.
-    (0..row.label_count as usize).all(|i| !unsafe { *row.labels.add(i) }.is_null())
+    let long = (2..=crate::values::MAX_VALUES).contains(&row.value_count);
+    match row.kind {
+        ROW_LABELS => {
+            if row.labels.is_null() || !(2..=crate::pages::MAX_LABELS as u32).contains(&row.label_count) {
+                return false;
+            }
+            // SAFETY: the mod promises `label_count` readable pointers at `labels`.
+            (0..row.label_count as usize).all(|i| !unsafe { *row.labels.add(i) }.is_null())
+        }
+        ROW_NUMBERS => long && row.step != 0,
+        ROW_TEXT => long && has_value_text,
+        _ => false,
+    }
 }
 
 /// Fixed slots filled during registration and read-only after `freeze`. Registration and the

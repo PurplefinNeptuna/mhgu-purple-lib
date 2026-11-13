@@ -356,6 +356,7 @@ fn options(rows: u32) -> Options {
         get: Some(get),
         set: Some(set),
         closed: None,
+        value_text: None,
     }
 }
 fn help(category: u32, pages: u32) -> Help {
@@ -366,6 +367,9 @@ fn help(category: u32, pages: u32) -> Help {
 fn a_record_must_carry_its_size_callbacks_and_limits() {
     assert!(api::options_acceptable(&options(1)) && api::options_acceptable(&options(22)));
     assert!(!api::options_acceptable(&options(0)) && !api::options_acceptable(&options(23)), "1..=22 rows");
+    let mut v1 = options(2);
+    v1.size = api::OPTIONS_V1_SIZE;
+    assert!(api::options_acceptable(&v1), "a revision 1 record");
     let mut bad = options(2);
     bad.size += 4;
     assert!(!api::options_acceptable(&bad), "a record of another API size");
@@ -379,14 +383,84 @@ fn a_record_must_carry_its_size_callbacks_and_limits() {
 
 #[test]
 fn a_row_needs_a_name_and_two_to_sixteen_non_null_labels() {
-    let mut out = OptionRow { name: std::ptr::null(), help: std::ptr::null(), labels: std::ptr::null(), label_count: 0 };
+    let mut out = OptionRow::EMPTY;
     row(std::ptr::null_mut(), 0, 0, &mut out);
-    assert!(api::row_acceptable(&out));
+    assert!(api::row_acceptable(&out, false));
     row(std::ptr::null_mut(), 0, 9, &mut out);
-    assert!(!api::row_acceptable(&out), "one label");
+    assert!(!api::row_acceptable(&out, false), "one label");
     let nulls = [std::ptr::null::<c_char>(); 2];
-    let with_null = OptionRow { name: c"Row".as_ptr(), help: std::ptr::null(), labels: nulls.as_ptr(), label_count: 2 };
-    assert!(!api::row_acceptable(&with_null), "a null label");
+    let with_null = OptionRow { name: c"Row".as_ptr(), labels: nulls.as_ptr(), label_count: 2, ..OptionRow::EMPTY };
+    assert!(!api::row_acceptable(&with_null, false), "a null label");
+}
+
+#[test]
+fn long_rows_need_a_value_count_and_their_kind_s_fields() {
+    let numbers = OptionRow { name: c"Volume".as_ptr(), kind: api::ROW_NUMBERS, value_count: 21, step: 5, ..OptionRow::EMPTY };
+    assert!(api::row_acceptable(&numbers, false));
+    assert_eq!((numbers.values(), numbers.wraps()), (21, true));
+    assert!(!api::row_acceptable(&OptionRow { step: 0, ..numbers }, false), "a step of 0");
+    assert!(!api::row_acceptable(&OptionRow { value_count: 1, ..numbers }, false), "one value");
+    assert!(api::row_acceptable(&OptionRow { value_count: 65535, ..numbers }, false));
+    assert!(!api::row_acceptable(&OptionRow { value_count: 65536, ..numbers }, false), "past the window's 16-bit max");
+    let text = OptionRow { kind: api::ROW_TEXT, flags: api::ROW_NO_WRAP, ..numbers };
+    assert!(api::row_acceptable(&text, true) && !text.wraps());
+    assert!(!api::row_acceptable(&text, false), "a text row needs value_text");
+    assert!(!api::row_acceptable(&OptionRow { flags: 2, ..text }, true), "an unknown flag");
+    assert!(!api::row_acceptable(&OptionRow { kind: 3, ..text }, true), "an unknown kind");
+}
+
+#[test]
+fn a_long_row_shows_three_labels_and_steps_through_the_real_value() {
+    use purple_lib_core::values::*;
+    let stops = Range { count: 21, wraps: false };
+    assert_eq!(stops.window(10), Window { labels: [9, 10, 11], min: 0, max: 2 });
+    // At a real end the window's min or max is the current slot, so it hides that arrow.
+    assert_eq!(stops.window(0), Window { labels: [0, 0, 1], min: 1, max: 2 });
+    assert_eq!(stops.window(20), Window { labels: [19, 20, 20], min: 0, max: 1 });
+    assert_eq!((stops.step(10, 0), stops.step(10, 2)), (Step::To(9), Step::To(11)));
+    assert_eq!((stops.step(0, 0), stops.step(20, 2)), (Step::Ignore, Step::Ignore));
+    // The window's cancel passes the value from when A was pressed, always the current slot.
+    assert_eq!(stops.step(13, CURRENT), Step::Cancel);
+    assert_eq!(stops.step(13, 7), Step::Ignore);
+    let wraps = Range { count: 24, wraps: true };
+    assert_eq!(wraps.window(0), Window { labels: [23, 0, 1], min: 0, max: 2 });
+    assert_eq!((wraps.step(0, 0), wraps.step(23, 2)), (Step::To(23), Step::To(0)));
+    let two = Range { count: 2, wraps: true };
+    assert_eq!(two.window(0).labels, [1, 0, 1]);
+}
+
+#[test]
+fn holding_left_or_right_steps_on_the_game_s_repeat_bits_but_not_on_the_press() {
+    use purple_lib_core::values::*;
+    let range = Range { count: 100, wraps: false };
+    assert_eq!(range.repeat(50, 0, PAD_LEFT), Step::To(49));
+    assert_eq!(range.repeat(50, 0, PAD_RIGHT), Step::To(51));
+    assert_eq!(range.repeat(50, PAD_RIGHT, PAD_RIGHT), Step::Ignore, "the window steps on the press");
+    assert_eq!(range.repeat(0, 0, PAD_LEFT), Step::Ignore, "a real end");
+    assert_eq!(range.repeat(50, 0, 0x10 | 0x40), Step::Ignore, "Up and Down");
+}
+
+#[test]
+fn value_texts_fit_the_buffer_without_splitting_a_character() {
+    use purple_lib_core::values::*;
+    let mut out = [0xffu8; TEXT_BYTES];
+    let n = number_text(0, 5, 20, b"%", &mut out);
+    assert_eq!(&out[..=n], b"100%\0");
+    let n = number_text(-10, 1, 3, b"", &mut out);
+    assert_eq!(&out[..=n], b"-7\0");
+    let n = number_text(i32::MIN, -1, 0, b" pts", &mut out);
+    assert_eq!(&out[..n], b"-2147483648 pts");
+    let n = number_text(i32::MAX, i32::MAX, 65534, b"", &mut out);
+    assert_eq!(std::str::from_utf8(&out[..n]).unwrap(), (i32::MAX as i64 + 65534 * i32::MAX as i64).to_string());
+    // 31 two-byte characters fill 62 bytes; the 32nd would straddle the 63-byte cut.
+    let long = "é".repeat(40);
+    let n = copy_text(long.as_bytes(), &mut out);
+    assert_eq!((n, out[n]), (62, 0));
+    assert!(std::str::from_utf8(&out[..n]).is_ok());
+    let chinese = "縱".repeat(30);
+    let n = copy_text(chinese.as_bytes(), &mut out);
+    assert_eq!(n, 63);
+    assert!(std::str::from_utf8(&out[..n]).is_ok());
 }
 
 #[test]
@@ -408,7 +482,7 @@ fn registration_closes_at_the_freeze_and_holds_every_set() {
 #[test]
 fn the_export_names_are_the_ones_api_md_documents() {
     let doc = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../API.md")).unwrap();
-    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP] {
+    for name in [api::EXPORT_VERSION, api::EXPORT_REVISION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP] {
         assert!(doc.contains(std::str::from_utf8(name).unwrap()));
     }
     assert!(doc.contains(&format!("returns {}", api::API_VERSION)));
@@ -462,11 +536,16 @@ fn the_rust_example_registers_through_the_real_checks() {
     let set = registry.get(0).unwrap();
     for language in [0, 2] {
         for index in 0..set.row_count {
-            let mut out = OptionRow { name: std::ptr::null(), help: std::ptr::null(), labels: std::ptr::null(), label_count: 0 };
+            let mut out = OptionRow::EMPTY;
             assert!((set.row.unwrap())(set.context, language, index, &mut out));
-            assert!(api::row_acceptable(&out), "row {index}, language {language}");
+            assert!(api::row_acceptable(&out, set.value_text.is_some()), "row {index}, language {language}");
             let value = (set.get.unwrap())(set.context, index);
-            assert!(value < out.label_count, "get stays below the label count");
+            assert!(value < out.values(), "get stays below the row's value count");
+            if out.kind == api::ROW_TEXT {
+                for v in 0..out.values() {
+                    assert!(!(set.value_text.unwrap())(set.context, language, index, v).is_null(), "text for value {v}");
+                }
+            }
         }
     }
     for page in 0..help.page_count {

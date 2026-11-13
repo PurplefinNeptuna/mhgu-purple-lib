@@ -1,10 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r6 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r6/` and
-accepted on Eden with Please do Better r31, in English and Chinese; r4 is accepted on Ryubing and
-MHGURecomp too. Since r4: the L/R hint in the button guide while two or more mods have pages,
-Purple-lib's own text in the game's seven languages, C++ and Rust examples (`examples/`, tested),
-and room for 128 option sets and 128 help topics. API version 1 is unchanged. [Install](README.md); [status](DISTRIBUTION.json);
+**Current state.** r7 DEVELOPMENT, not run: phase 1 of rows with more than 16 values
+(`work/purple-lib-values/PLAN.md`). It adds API revision 2's records and checks
+(`core/src/api.rs`, `core/src/values.rs`, API.md, both examples) and copies a record by its own
+`size`, but still takes only revision 1 records and draws label rows only. r6 is the last accepted
+build (Eden with Please do Better r31, English and Chinese; r4 on Ryubing and MHGURecomp too); its
+ZIP is in `build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
 [tester steps](TESTING.md); [results](EVIDENCE.json).
 
 ## Developing purple-lib

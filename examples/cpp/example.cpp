@@ -1,7 +1,7 @@
 // Purple-lib example for a C++ Forge plugin.
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //
-// This file adds one Mod Options page (two rows) and one help topic (two pages) through
+// This file adds one Mod Options page (four rows) and one help topic (two pages) through
 // Purple-lib, and the plugin still loads when Purple-lib is not installed. It is written as the
 // workspace's C++ plugin template is: g++ -std=c++17, no exceptions, no RTTI, no standard
 // library. Copy the `purple` namespace into your plugin.cpp and call it from your Forge callbacks,
@@ -10,9 +10,10 @@
 // What happens, in order:
 //
 // 1. forge_onInit calls register_with_purple_lib().
-// 2. That finds Purple-lib's NRO in memory and looks up its three exported functions by name
+// 2. That finds Purple-lib's NRO in memory and looks up its exported functions by name
 //    (find_purple_lib, nro_symbol).
-// 3. It checks the API version, then passes OPTIONS and HELP, which Purple-lib copies.
+// 3. It checks the API version and revision, then passes OPTIONS and HELP, which Purple-lib
+//    copies.
 // 4. Purple-lib's first update checks the rows once, then shows them. From then on it calls the
 //    callbacks below: `title` and `row` to draw, `get` and `set` as the player changes values,
 //    `closed` when the window closes after a change.
@@ -30,7 +31,7 @@ namespace purple {
 // nn::ro::LookupSymbol finds only the game's own modules, and Forge has no lookup for another
 // plugin's symbols. So the plugin walks the process's memory map with svcQueryMemory, looking for
 // a readable and executable mapping that starts with an NRO header and defines
-// purplelib_api_version, then reads the other two functions from the same symbol table.
+// purplelib_api_version, then reads the other functions from the same symbol table.
 
 // svcQueryMemory's output, 40 bytes, as the kernel fills it.
 struct MemoryInfo {
@@ -139,13 +140,15 @@ uint32_t find_purple_lib() {
 
 // ---- The mod's settings ------------------------------------------------------------------------
 //
-// This example keeps two settings: Enabled (Off/On) and Strength (Low/Medium/High). A value is
-// the index of its label. Purple-lib never stores them: it asks `get` when it draws and calls
-// `set` when the player changes one.
+// This example keeps four settings: Enabled (Off/On) and Strength (Low/Medium/High), two labels
+// rows; Volume (0% to 100% in steps of 5), a numbers row that stops at both ends; and Letter (the
+// 24 Greek letters), a text row that wraps. A value is 0-based in every row. Purple-lib never
+// stores them: it asks `get` when it draws and calls `set` when the player changes one.
 
 // Your mod's own state. `set` and `get` run inside the game's update, so they only store and read
 // these values: no file access, no locks, no logging there.
-volatile uint32_t g_enabled = 1, g_strength = 2;
+// Volume is 0..20 (0% to 100%); Letter is an index into LETTERS.
+volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile bool g_save_pending = false;
 
 // Every string handed to Purple-lib stays valid for the whole run, because the game's interface
@@ -153,6 +156,10 @@ volatile bool g_save_pending = false;
 const char *const OFF_ON[] = {"Off", "On"};
 const char *const OFF_ON_FR[] = {"Désactivé", "Activé"};
 const char *const STRENGTH[] = {"Low", "Medium", "High"};
+const char *const LETTERS[24] = {
+    "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda", "Mu",
+    "Nu", "Xi", "Omicron", "Pi", "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega",
+};
 const char *const PAGES[] = {
     "Example Mod adds a page under\r\nOptions > Mod Options.",
     "Its settings apply as soon as you\r\nchange them.",
@@ -161,8 +168,9 @@ const char *const PAGES[] = {
 // The window title, and here also the help topic's title.
 const char *title(void *, uint32_t) { return "Example Mod"; }
 
-// Describe one row in the game's language. This example translates only the first row into
-// French; everything else returns English, which Purple-lib shows in every language.
+// Describe one row in the game's language. Purple-lib zeroes `out` first, so a labels row sets
+// only the first four fields. This example translates only the first row into French; everything
+// else returns English, which Purple-lib shows in every language.
 bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
     const bool french = language == PURPLELIB_FRENCH;
     switch (index) {
@@ -179,19 +187,39 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out->labels = STRENGTH;
         out->label_count = 3;
         return true;
+    case 2:
+        // 21 values, shown as 0 + value * 5 and "%": 0% to 100%, stopping at both ends.
+        out->name = "Volume";
+        out->kind = PURPLELIB_ROW_NUMBERS;
+        out->value_count = 21;
+        out->first = 0;
+        out->step = 5;
+        out->suffix = "%";
+        out->flags = PURPLELIB_ROW_NO_WRAP;
+        return true;
+    case 3:
+        // 24 values, named by value_text; Left on Alpha wraps to Omega.
+        out->name = "Letter";
+        out->kind = PURPLELIB_ROW_TEXT;
+        out->value_count = 24;
+        return true;
     default:
         return false;
     }
 }
 
-// The current value of a row, below its label count.
-uint32_t get(void *, uint32_t index) { return index == 0 ? g_enabled : g_strength; }
+// A text row's value: here, the Greek letter at that index.
+const char *value_text(void *, uint32_t, uint32_t index, uint32_t value) {
+    return index == 3 && value < 24 ? LETTERS[value] : nullptr;
+}
 
-// Apply a value at once. Purple-lib calls this for every Left or Right, and with the old value
-// when the player cancels with B, so the mod is always in the state the window shows.
+// The current value of a row, below its value count.
+uint32_t get(void *, uint32_t index) { return index < 4 ? g_settings[index] : 0; }
+
+// Apply a value at once. Purple-lib calls this for every step, held steps included, and with the
+// old value when the player cancels with B, so the mod is always in the state the window shows.
 void set(void *, uint32_t index, uint32_t value) {
-    if (index == 0) g_enabled = value;
-    else g_strength = value;
+    if (index < 4) g_settings[index] = value;
 }
 
 // The window closed after a change. This runs from Purple-lib's forge_onUpdate, so it could save
@@ -202,14 +230,15 @@ void closed(void *) { g_save_pending = true; }
 const char *help_page(void *, uint32_t, uint32_t index) { return index < 2 ? PAGES[index] : nullptr; }
 
 // The records Purple-lib copies. Fields in order: size, context, title, row count, row, get, set,
-// closed; then size, context, category (18 is the village and hub Help), page count, title, page,
-// open (nullptr: show the pages).
-const PurpleLibOptions OPTIONS = {sizeof(PurpleLibOptions), nullptr, title, 2, row, get, set, closed};
+// closed, value_text; then size, context, category (18 is the village and hub Help), page count,
+// title, page, open (nullptr: show the pages).
+const PurpleLibOptions OPTIONS = {sizeof(PurpleLibOptions), nullptr, title, 4, row, get, set, closed, value_text};
 const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18, 2, title, help_page, nullptr};
 
 // ---- Registration, from forge_onInit -----------------------------------------------------------
 
-enum class Registered { Done, Missing, OtherVersion, Refused };
+// OldRevision: Purple-lib is older than revision 2, so it has no number or text rows.
+enum class Registered { Done, Missing, OtherVersion, OldRevision, Refused };
 
 // Find Purple-lib and register both records. Missing is normal when Purple-lib is not installed.
 Registered register_with_purple_lib() {
@@ -221,6 +250,9 @@ Registered register_with_purple_lib() {
     if (!version || !add_options || !add_help) return Registered::Missing;
     // A different version may lay out the records differently: do not register.
     if (version() != PURPLELIB_API_VERSION) return Registered::OtherVersion;
+    // A Purple-lib without this export is revision 1.
+    auto revision = reinterpret_cast<PurpleLibRevisionFn>(nro_symbol(base, "purplelib_api_revision"));
+    if (!revision || revision() < PURPLELIB_API_REVISION) return Registered::OldRevision;
     const bool options = add_options(&OPTIONS);
     const bool help = add_help(&HELP);
     return options && help ? Registered::Done : Registered::Refused;

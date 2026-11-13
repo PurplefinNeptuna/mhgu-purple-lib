@@ -140,5 +140,12 @@
     "user": "promote them, they work perfectly, tested twice in eden, i tested chinese too, so it works",
     "log": "[purple-lib] r6 loaded: 10 hooks; API version 1; [purple-lib] Mod Options: 1 sets; [purple-lib] help category 18 \"Village/Hub\": 10 game topics + 1 added; [please-do-better] settings and help added to Purple-lib. No Saved: line. The log ends with Eden's ForceStop and a host SIGSEGV on shutdown, which the user reports as Eden's usual crash on a forced stop.",
     "previous_log": "eden_log.txt.old.txt is an r5 run (382 s), with the same registration lines."
+  },
+  "static_r7": {
+    "date": "2026-11-13",
+    "nro_sha256": "91aa0ec966f76c1489fd20bb660db82f440a7bd72611a1b14fde565315309434",
+    "core_host_tests": 34,
+    "verify": "C++ example (revision 2 records) built with -Werror and no undefined symbols, 27 game windows and 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory",
+    "runtime_test": "NOT RUN"
   }
 }
