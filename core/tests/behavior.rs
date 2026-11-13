@@ -382,7 +382,7 @@ fn a_record_must_carry_its_size_callbacks_and_limits() {
 }
 
 #[test]
-fn a_row_needs_a_name_and_two_to_sixteen_non_null_labels() {
+fn a_labels_row_needs_a_name_and_2_to_65535_non_null_labels() {
     let mut out = OptionRow::EMPTY;
     row(std::ptr::null_mut(), 0, 0, &mut out);
     assert!(api::row_acceptable(&out, false));
@@ -391,6 +391,17 @@ fn a_row_needs_a_name_and_two_to_sixteen_non_null_labels() {
     let nulls = [std::ptr::null::<c_char>(); 2];
     let with_null = OptionRow { name: c"Row".as_ptr(), labels: nulls.as_ptr(), label_count: 2, ..OptionRow::EMPTY };
     assert!(!api::row_acceptable(&with_null, false), "a null label");
+    // Past 16 labels only the first 16 are checked on every call; the first update checks all.
+    let mut many = vec![c"L".as_ptr(); 30];
+    let long = OptionRow { name: c"Row".as_ptr(), labels: many.as_ptr(), label_count: 30, ..OptionRow::EMPTY };
+    assert!(api::row_acceptable(&long, false) && api::labels_present(&long));
+    assert!(purple_lib_core::values::Shape::of(&long).long(), "more than 16 labels use the three-label window");
+    many[29] = std::ptr::null();
+    let late_null = OptionRow { labels: many.as_ptr(), ..long };
+    assert!(api::row_acceptable(&late_null, false) && !api::labels_present(&late_null));
+    assert!(!api::row_acceptable(&OptionRow { label_count: 65536, ..long }, false), "past the window's 16-bit max");
+    let sixteen = OptionRow { label_count: 16, ..long };
+    assert!(!purple_lib_core::values::Shape::of(&sixteen).long(), "16 labels stay in the window's own record");
 }
 
 #[test]

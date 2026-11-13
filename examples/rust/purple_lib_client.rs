@@ -63,7 +63,7 @@
 //!
 //! - 22 rows a set, 8 to a page. The Options window opens the game's own confirm popups at rows 22,
 //!   23 and 24 (counted from 0), so a set stops before them.
-//! - A labels row has 2 to 16 labels. A numbers or text row has 2 to 65535 values.
+//! - A row has 2 to 65535 values, in every kind.
 //! - About 11 columns a value, a Chinese character counting two: the game's own values are at most
 //!   that wide. A value's text is cut at 63 bytes.
 //! - Help topics go in help screens 1 to 18 (API.md lists them), up to 16 pages each, five lines a
@@ -100,7 +100,7 @@ pub struct OptionRow {
     pub help: *const c_char,
     /// Labels rows: `label_count` strings, one per value.
     pub labels: *const *const c_char,
-    /// Labels rows: 2..=16, the same at every call. For more values, use a numbers or text row.
+    /// Labels rows: 2..=65535, the same at every call.
     pub label_count: u32,
     /// `ROW_LABELS` (0), `ROW_NUMBERS` or `ROW_TEXT`.
     pub kind: u32,

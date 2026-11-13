@@ -3,8 +3,8 @@
 //! copy of ForGame's whose count, title, describe, get, set, redraw and per-frame slots are ours;
 //! those call the registered mods (`registry`). The shared base update keeps input, paging,
 //! editing and B: every Left or Right in editing calls the set slot at once, and B restores the
-//! value the row had when A was pressed. Numbers and text rows, which may have more values than
-//! the window's 16 labels, are shown as three labels around the mod's value (`values`).
+//! value the row had when A was pressed. Numbers and text rows, and labels rows of more than 16
+//! labels, are shown as three labels around the mod's value (`values`).
 use crate::native::{self, base};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
 use crate::registry;
@@ -69,7 +69,13 @@ static TEXTS: Texts = Texts(UnsafeCell::new([[[0; TEXT_BYTES]; 3]; pages::ROWS_P
 fn value_text(options: &Options, row: &OptionRow, index: u32, value: u32, page_row: u32, slot: usize) -> u32 {
     // SAFETY: game thread only, as `Texts` says; nothing holds a reference across calls.
     let out = unsafe { &mut (*TEXTS.0.get())[page_row as usize % pages::ROWS_PER_PAGE as usize][slot] };
-    if row.kind == api::ROW_NUMBERS {
+    if row.kind == api::ROW_LABELS {
+        // SAFETY: `labels_present` checked every label at the first update, and `value` is below
+        // the row's label count.
+        let label = unsafe { *row.labels.add(value as usize) };
+        let bytes = if label.is_null() { &[][..] } else { unsafe { CStr::from_ptr(label) }.to_bytes() };
+        values::copy_text(bytes, out);
+    } else if row.kind == api::ROW_NUMBERS {
         let suffix = if row.suffix.is_null() { &[][..] } else { unsafe { CStr::from_ptr(row.suffix) }.to_bytes() };
         values::number_text(row.first, row.step, value, suffix, out);
     } else {
@@ -179,9 +185,9 @@ extern "C" fn v_title(_this: u32) -> *const u8 {
     if title.is_null() { c"".as_ptr().cast() } else { title.cast() }
 }
 
-/// Fill the caller's row record, kind 8 (`label[value]`). A labels row gives the window its
-/// labels and lets it step 0..count-1, wrapping unless the row stops. A numbers or text row shows
-/// three labels around the mod's value (`values::Range::window`). A row the mod now describes with
+/// Fill the caller's row record, kind 8 (`label[value]`). A labels row of up to 16 labels gives the
+/// window its labels and lets it step 0..count-1, wrapping unless the row stops. Any other row
+/// shows three labels around the mod's value (`values::Range::window`). A row the mod now describes with
 /// another shape than at the check is left blank.
 extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
     let Some((_, options, index, shape)) = row_at(page, row) else { return };

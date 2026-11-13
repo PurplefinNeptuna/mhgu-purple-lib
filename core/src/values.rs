@@ -156,9 +156,10 @@ impl Shape {
     pub fn of(row: &crate::api::OptionRow) -> Shape {
         Shape { kind: row.kind, count: row.values(), wraps: row.wraps() }
     }
-    /// Labels rows keep the window's own value; the others use the three-label window.
+    /// Labels rows of up to 16 labels keep the window's own value; the others use the three-label
+    /// window.
     pub fn long(self) -> bool {
-        self.kind != crate::api::ROW_LABELS
+        self.kind != crate::api::ROW_LABELS || self.count > crate::pages::MAX_LABELS as u32
     }
     pub fn range(self) -> Range {
         Range { count: self.count, wraps: self.wraps }

@@ -21,7 +21,7 @@ typedef struct {
     const char *name;            // row name
     const char *help;            // help-bar line while the cursor is on the row, or NULL
     const char *const *labels;   // labels rows: label_count strings
-    uint32_t label_count;        // labels rows: 2..16
+    uint32_t label_count;        // labels rows: 2..65535
     // labels rows use the four fields above; numbers and text rows the ones below
     uint32_t kind;               // PURPLELIB_ROW_LABELS (0), _NUMBERS or _TEXT
     uint32_t value_count;        // numbers and text rows: 2..65535
@@ -116,7 +116,7 @@ only the first four fields is a labels row that wraps.
 
 | Kind | Fields | Value v shows |
 | --- | --- | --- |
-| `PURPLELIB_ROW_LABELS` | `labels`, `label_count` 2..16 | `labels[v]` |
+| `PURPLELIB_ROW_LABELS` | `labels`, `label_count` 2..65535 | `labels[v]` |
 | `PURPLELIB_ROW_NUMBERS` | `value_count` 2..65535, `first`, `step` (not 0), `suffix` | `first + v * step`, then `suffix` |
 | `PURPLELIB_ROW_TEXT` | `value_count` 2..65535, the set's `value_text` | `value_text(context, language, index, v)` |
 

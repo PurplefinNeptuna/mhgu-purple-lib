@@ -30,7 +30,7 @@ pub struct OptionRow {
     pub help: *const c_char,
     /// Labels rows: `label_count` labels; the row's value is an index into them.
     pub labels: *const *const c_char,
-    /// Labels rows: 2..=16.
+    /// Labels rows: 2..=65535.
     pub label_count: u32,
     /// `ROW_LABELS`, `ROW_NUMBERS` or `ROW_TEXT`.
     pub kind: u32,
@@ -142,26 +142,35 @@ pub fn help_acceptable(h: &Help) -> bool {
         && (1..=crate::help::MAX_PAGES as u32).contains(&h.page_count)
 }
 
-/// A row as the mod described it, checked: a name and known flags, then by kind. Labels: 2..=16
-/// non-null labels. Numbers: 2..=65535 values and a step. Text: 2..=65535 values, and the set has
+/// A row as the mod described it, checked: a name and known flags, then by kind. Labels: 2..=65535
+/// labels, the first 16 non-null (all of them are checked once, by `labels_present`, at the first
+/// update). Numbers: 2..=65535 values and a step. Text: 2..=65535 values, and the set has
 /// `value_text`.
 pub fn row_acceptable(row: &OptionRow, has_value_text: bool) -> bool {
     if row.name.is_null() || row.flags & !ROW_NO_WRAP != 0 {
         return false;
     }
-    let long = (2..=crate::values::MAX_VALUES).contains(&row.value_count);
+    let values = 2..=crate::values::MAX_VALUES;
     match row.kind {
         ROW_LABELS => {
-            if row.labels.is_null() || !(2..=crate::pages::MAX_LABELS as u32).contains(&row.label_count) {
+            if row.labels.is_null() || !values.contains(&row.label_count) {
                 return false;
             }
+            let checked = row.label_count.min(crate::pages::MAX_LABELS as u32);
             // SAFETY: the mod promises `label_count` readable pointers at `labels`.
-            (0..row.label_count as usize).all(|i| !unsafe { *row.labels.add(i) }.is_null())
+            (0..checked as usize).all(|i| !unsafe { *row.labels.add(i) }.is_null())
         }
-        ROW_NUMBERS => long && row.step != 0,
-        ROW_TEXT => long && has_value_text,
+        ROW_NUMBERS => values.contains(&row.value_count) && row.step != 0,
+        ROW_TEXT => values.contains(&row.value_count) && has_value_text,
         _ => false,
     }
+}
+
+/// Every label of a labels row is non-null. Run once per row at the first update: a long row's
+/// labels are too many to check on every draw.
+pub fn labels_present(row: &OptionRow) -> bool {
+    // SAFETY: the mod promises `label_count` readable pointers at `labels`.
+    row.kind != ROW_LABELS || (0..row.label_count as usize).all(|i| !unsafe { *row.labels.add(i) }.is_null())
 }
 
 /// Fixed slots filled during registration and read-only after `freeze`. Registration and the

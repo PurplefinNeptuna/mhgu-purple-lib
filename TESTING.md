@@ -1,8 +1,8 @@
-# Testing Purple-lib r8
+# Testing Purple-lib r9
 
-r8 is API version 2: rows with up to 65535 values (numbers and text rows), rows that stop at
+r9 is API version 2: rows with up to 65535 values in every kind, rows that stop at
 their ends, and holding Left or Right to keep stepping. Version 1 mods no longer register, so
-install Please do Better r32 (not r31) and Purple-lib Tester r1 beside it.
+install Please do Better r32 (not r31) and Purple-lib Tester r2 beside it.
 
 ## Steps
 
@@ -24,7 +24,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r8 loaded: 10 hooks; API version 2` | Every hook installed and the window copy built |
+| `r9 loaded: 10 hooks; API version 2` | Every hook installed and the window copy built |
 | `Mod Options: 3 sets` | Mods registered pages that passed the check (Please do Better 1, the tester 2) |
 | `no Mod Options registered; Options opens the game's Options` | Nothing registered |
 | `help category 18 "Village/Hub": 10 game topics + 2 added` | Registered help topics went in (also category 5, Smithy) |

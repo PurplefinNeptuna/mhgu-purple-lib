@@ -107,6 +107,9 @@ pub fn freeze() -> Summary {
             match row(&set, r) {
                 Some(row) => {
                     let shape = Shape::of(&row);
+                    if !api::labels_present(&row) {
+                        ok = false;
+                    }
                     if shape.kind == api::ROW_TEXT
                         && [0, shape.count - 1].iter().any(|&v| value_text(&set, r, v).is_null())
                     {

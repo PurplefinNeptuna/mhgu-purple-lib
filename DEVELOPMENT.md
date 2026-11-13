@@ -1,7 +1,7 @@
 # Purple-lib: development
 
-**Current state.** r8 DEVELOPMENT candidate at `build/purple-lib/candidates/r8/`, not run: API
-version 2 only (numbers and text rows up to 65535 values, a no-wrap flag, `value_text`), hold to
+**Current state.** r9 DEVELOPMENT candidate at `build/purple-lib/candidates/r9/`, not run: API
+version 2 only (rows of every kind up to 65535 values, a no-wrap flag, `value_text`), hold to
 repeat in every row, and a cancel that restores long rows. Please do Better and Purple-lib
 Tester (`mods/purple-lib-tester`) use it. r6 is the last accepted build (Eden with Please do
 Better r31, English and Chinese; r4 on Ryubing and MHGURecomp too); its ZIP is in
@@ -59,9 +59,9 @@ row's `help`. When the window closes, `forge_onUpdate` calls `closed` for every 
 it was open.
 
 Every row is record kind 8: the value shows as `label[value]` from the record (+0xe count, +0x10
-sixteen `char*`); the redraw draws it only for value <= 15 (`0x5e673c`). A labels row gives the
-window its labels, min 0, max count - 1 and the wrap byte from its flag. A numbers or text row
-(`core/src/values.rs`) is shown as three labels {previous, current, next} written into
+sixteen `char*`); the redraw draws it only for value <= 15 (`0x5e673c`). A labels row of up to 16
+labels gives the window its labels, min 0, max count - 1 and the wrap byte from its flag. A
+numbers or text row, or a labels row of more than 16 labels (`core/src/values.rs`), is shown as three labels {previous, current, next} written into
 `window::TEXTS` (8 page rows x 3 x 64 bytes), get is always 1, and slot 0x74's 0 and 2 step the
 mod's value back and forward; Purple-lib wraps it, and at a real end of a row that stops min or
 max is 1, so the window hides that arrow and refuses the step (`0x5e5e04`..`0x5e6140`). The
@@ -104,7 +104,8 @@ own `forge_onInit`. Forge runs every plugin's `forge_onLoad` and `forge_onInit` 
 (`tools/forge-local/source/forge/plugin.cpp` `forge_plugin_loadPlugins`), and `forge_onUpdate` starts
 afterwards from the game's update hook. So registration closes at Purple-lib's first update
 (`registry::freeze`), which calls every `title` and `row` once with the language then, records each
-row's shape (`values::Shape`), asks each text row's `value_text` for its first and last value,
+row's shape (`values::Shape`), checks every label of each labels row (`api::labels_present`; later
+calls check the first 16), asks each text row's `value_text` for its first and last value,
 drops a set or topic whose callback fails, and then installs the help topics.
 The language passed to callbacks is session (`0x188ca48`) +0xa5, 0 before the session exists.
 
