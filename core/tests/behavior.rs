@@ -368,8 +368,8 @@ fn a_record_must_carry_its_size_callbacks_and_limits() {
     assert!(api::options_acceptable(&options(1)) && api::options_acceptable(&options(22)));
     assert!(!api::options_acceptable(&options(0)) && !api::options_acceptable(&options(23)), "1..=22 rows");
     let mut v1 = options(2);
-    v1.size = api::OPTIONS_V1_SIZE;
-    assert!(api::options_acceptable(&v1), "a revision 1 record");
+    v1.size = 32;
+    assert!(!api::options_acceptable(&v1), "a version 1 record");
     let mut bad = options(2);
     bad.size += 4;
     assert!(!api::options_acceptable(&bad), "a record of another API size");
@@ -430,6 +430,26 @@ fn a_long_row_shows_three_labels_and_steps_through_the_real_value() {
 }
 
 #[test]
+fn a_row_s_shape_survives_packing_and_marks_long_rows() {
+    use purple_lib_core::values::*;
+    for shape in [
+        Shape { kind: api::ROW_LABELS, count: 16, wraps: true },
+        Shape { kind: api::ROW_NUMBERS, count: 65535, wraps: false },
+        Shape { kind: api::ROW_TEXT, count: 2, wraps: true },
+    ] {
+        assert_ne!(shape.pack(), 0);
+        assert_eq!(Shape::unpack(shape.pack()), Some(shape));
+    }
+    assert_eq!(Shape::unpack(0), None, "no row");
+    let numbers = OptionRow { name: c"Volume".as_ptr(), kind: api::ROW_NUMBERS, value_count: 21, step: 5, flags: api::ROW_NO_WRAP, ..OptionRow::EMPTY };
+    assert_eq!(Shape::of(&numbers), Shape { kind: api::ROW_NUMBERS, count: 21, wraps: false });
+    assert!(Shape::of(&numbers).long());
+    let mut labels = OptionRow::EMPTY;
+    row(std::ptr::null_mut(), 0, 0, &mut labels);
+    assert!(!Shape::of(&labels).long());
+}
+
+#[test]
 fn holding_left_or_right_steps_on_the_game_s_repeat_bits_but_not_on_the_press() {
     use purple_lib_core::values::*;
     let range = Range { count: 100, wraps: false };
@@ -482,7 +502,7 @@ fn registration_closes_at_the_freeze_and_holds_every_set() {
 #[test]
 fn the_export_names_are_the_ones_api_md_documents() {
     let doc = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../API.md")).unwrap();
-    for name in [api::EXPORT_VERSION, api::EXPORT_REVISION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP] {
+    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP] {
         assert!(doc.contains(std::str::from_utf8(name).unwrap()));
     }
     assert!(doc.contains(&format!("returns {}", api::API_VERSION)));

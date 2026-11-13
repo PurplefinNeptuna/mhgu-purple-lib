@@ -5,13 +5,14 @@ use crate::platform::{byte, word};
 use core::sync::atomic::{AtomicU8, AtomicU32, Ordering};
 use purple_lib_core::api::{self, Help, Options, Registry, OptionRow};
 use purple_lib_core::pages::MAX_ROWS;
+use purple_lib_core::values::Shape;
 use purple_lib_core::*;
 
 pub static OPTIONS: Registry<Options, { api::MAX_SETS }> = Registry::new();
 pub static HELP: Registry<Help, { api::MAX_TOPICS }> = Registry::new();
-/// Per registered set: 0 refused at the check, else each row's label count (rows past the set's
-/// count stay 0).
-static LABELS: [[AtomicU8; MAX_ROWS]; api::MAX_SETS] = [const { [const { AtomicU8::new(0) }; MAX_ROWS] }; api::MAX_SETS];
+/// Per registered set and row: the row's packed `Shape` from the check, 0 for none (rows past the
+/// set's count stay 0).
+static SHAPES: [[AtomicU32; MAX_ROWS]; api::MAX_SETS] = [const { [const { AtomicU32::new(0) }; MAX_ROWS] }; api::MAX_SETS];
 /// Registered sets that passed the check, in registration order: their registry indices.
 static SHOWN: [AtomicU8; api::MAX_SETS] = [const { AtomicU8::new(0xff) }; api::MAX_SETS];
 static SHOWN_COUNT: AtomicU8 = AtomicU8::new(0);
@@ -34,27 +35,13 @@ pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {
     }
     // SAFETY: the caller passes a readable, aligned record; the size field is checked first.
     let size = unsafe { (*options).size };
-    // This build draws label rows only, so it takes revision 1 records (no `value_text`).
-    if size != api::OPTIONS_V1_SIZE {
+    if size as usize != core::mem::size_of::<Options>() {
         return counted(false);
     }
-    // Copy only the caller's `size` bytes: a revision 1 record ends before `value_text`.
-    let mut copy = EMPTY_OPTIONS;
-    // SAFETY: `size` readable bytes at `options`, no more than `Options` holds.
-    unsafe { core::ptr::copy_nonoverlapping(options.cast::<u8>(), (&mut copy as *mut Options).cast::<u8>(), size as usize) };
-    counted(OPTIONS.add(copy, api::options_acceptable(&copy)).is_ok())
+    // SAFETY: as above, with the size this build reads.
+    let options = unsafe { *options };
+    counted(OPTIONS.add(options, api::options_acceptable(&options)).is_ok())
 }
-const EMPTY_OPTIONS: Options = Options {
-    size: 0,
-    context: core::ptr::null_mut(),
-    title: None,
-    row_count: 0,
-    row: None,
-    get: None,
-    set: None,
-    closed: None,
-    value_text: None,
-};
 fn counted(added: bool) -> bool {
     if !added {
         REFUSED_AT_ADD.fetch_add(1, Ordering::Relaxed);
@@ -85,12 +72,16 @@ pub fn language() -> u32 {
     if session == 0 { 0 } else { byte(session + SESSION_LANGUAGE) as u32 }
 }
 
-/// One row as the set's mod describes it now, checked. The record starts zeroed, so a revision 1
-/// mod's row is a label row; this build draws label rows only.
+/// One row as the set's mod describes it now, checked. The record starts zeroed.
 pub fn row(set: &Options, index: u32) -> Option<OptionRow> {
     let mut out = OptionRow::EMPTY;
     let described = (set.row?)(set.context, language(), index, &mut out);
-    (described && out.kind == api::ROW_LABELS && api::row_acceptable(&out, set.value_text.is_some())).then_some(out)
+    (described && api::row_acceptable(&out, set.value_text.is_some())).then_some(out)
+}
+
+/// A text row's text for `value`, or null.
+pub fn value_text(set: &Options, index: u32, value: u32) -> *const core::ffi::c_char {
+    set.value_text.map_or(core::ptr::null(), |text| text(set.context, language(), index, value))
 }
 
 pub struct Summary {
@@ -103,7 +94,8 @@ pub struct Summary {
 }
 
 /// Close registration and check every row and topic once, with the language at that moment. A row
-/// whose label count later differs from this check is not drawn.
+/// whose shape later differs from this check is drawn blank. A text row must name its first and
+/// last values.
 pub fn freeze() -> Summary {
     OPTIONS.freeze();
     HELP.freeze();
@@ -113,7 +105,15 @@ pub fn freeze() -> Summary {
         let mut ok = !(set.title.unwrap())(set.context, language()).is_null();
         for r in 0..set.row_count {
             match row(&set, r) {
-                Some(row) => LABELS[i][r as usize].store(row.label_count as u8, Ordering::Relaxed),
+                Some(row) => {
+                    let shape = Shape::of(&row);
+                    if shape.kind == api::ROW_TEXT
+                        && [0, shape.count - 1].iter().any(|&v| value_text(&set, r, v).is_null())
+                    {
+                        ok = false;
+                    }
+                    SHAPES[i][r as usize].store(shape.pack(), Ordering::Relaxed);
+                }
                 None => ok = false,
             }
         }
@@ -146,8 +146,9 @@ pub fn shown(n: usize) -> Option<(usize, Options)> {
     let index = SHOWN.get(n)?.load(Ordering::Relaxed) as usize;
     Some((index, OPTIONS.get(index)?))
 }
-pub fn label_count(set: usize, row: usize) -> usize {
-    LABELS[set][row].load(Ordering::Relaxed) as usize
+/// A row's shape from the check, for a registry index and row index.
+pub fn shape(set: usize, row: usize) -> Option<Shape> {
+    Shape::unpack(SHAPES.get(set)?.get(row)?.load(Ordering::Relaxed))
 }
 /// Help topics that passed the check, with their registry index.
 pub fn topics() -> impl Iterator<Item = (usize, Help)> {

@@ -129,6 +129,7 @@ pub const WINDOW_STATE: u32 = 0x74; // 1 browsing, 2 editing
 pub const WINDOW_DIRTY: u32 = 0x78; // bit 0: redraw at the end of this update
 pub const WINDOW_RUNNING: u32 = 0x80; // 1 open; the runner closes the window otherwise
 pub const STATE_BROWSING: u32 = 1;
+pub const STATE_EDITING: u32 = 2;
 /// Row record built by the window's caller, 0x50 bytes.
 pub const RECORD_NAME: u32 = 0x0; // char*
 pub const RECORD_KIND: u32 = 0x4; // 8: value shown as label[value]
@@ -138,9 +139,12 @@ pub const RECORD_MAX: u32 = 0xc; // u16
 pub const RECORD_LABEL_COUNT: u32 = 0xe; // u8
 pub const RECORD_LABELS: u32 = 0x10; // 16 char*
 pub const KIND_LABELS: u32 = 8;
-/// Menu pad (`sFestaPad`): pointer cell and the pressed-this-frame word of its menu view.
+/// Menu pad (`sFestaPad`): pointer cell, and its menu view's pressed-this-frame word (held &
+/// ~previous, `0x3de0d4`) and repeat word (menus repeat a held D-pad with `pressed | (repeat &
+/// 0xf0)`, `0x54c168`).
 pub const PAD_CELL: u32 = 0x188c670;
 pub const PAD_PRESSED: u32 = 0x6bfc;
+pub const PAD_REPEAT: u32 = 0x6c34;
 /// Session pointer cell (+0x30 is the local hunter index); its byte +0xa5 is the game language: 2 French,
 /// 3 Spanish, 4 German, 5 Italian, 7 Traditional and 8 Simplified Chinese, anything else English.
 pub const SESSION_CELL: u32 = 0x188ca48;

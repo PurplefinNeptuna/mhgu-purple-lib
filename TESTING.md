@@ -1,27 +1,19 @@
-# Testing Purple-lib r7
+# Testing Purple-lib r8
 
-r7 is the first step towards rows with more than 16 values: the API records and their checks.
-In game it should work exactly as r6, which was accepted with Please do Better r31 on Eden; it
-still takes only revision 1 records, so nothing new is visible yet. The steps below are r6's
-open checks. Install Please do Better r31 beside it.
-
-The L/R hint shows only while two or more mods have pages, because L and R do nothing with one.
-Please do Better is the only client so far, so the hint itself cannot be seen yet; step 1 checks
-that the guide stays as it was with one mod.
+r8 is API version 2: rows with up to 65535 values (numbers and text rows), rows that stop at
+their ends, and holding Left or Right to keep stepping. Version 1 mods no longer register, so
+install Please do Better r32 (not r31) and Purple-lib Tester r1 beside it.
 
 ## Steps
 
-1. Open Mod Options with only Please do Better registered: the guide should show no L/R entry,
-   and the game's own guide entries should be as before.
-2. Switch the game to French, German or Chinese (system language or the game's setting) and open
-   Options: the second row should read "Options de Mod", "Mod-Optionen" or "Mod選項"/"Mod选项",
-   with its help line in that language, and Please do Better's page, labels and help topic in
-   that language too.
-3. Back in English, check the texts read as before.
-4. Forced close: in a quest, open **Options > Mod Options**, change a Please do Better value and
+1. Run every step of Purple-lib Tester's TESTING.md (`mods/purple-lib-tester/TESTING.md`): it
+   covers the row kinds, the ends, holding, cancel, the L/R hint and both help topics.
+2. Please do Better's page works as with r6: both rows change, and closing logs its `Saved:` line.
+3. Forced close: in a quest, open **Options > Mod Options**, change a Please do Better value and
    leave the window open, then let a monster hit you so the menu closes by itself. The log should
-   show Please do Better's `Saved:` line (Purple-lib ran the mod's `closed` from the forced close).
-   Open Options again: both rows should work as before.
+   show Please do Better's `Saved:` line. Open Options again: both rows should work as before.
+4. With French or Chinese as the game's language, the submenu row, Please do Better's page and the
+   tester's translated rows follow it.
 
 Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing `portable/Logs/` (newest),
 MHGURecomp `recomplog.txt`.
@@ -32,10 +24,10 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r7 loaded: 10 hooks; API version 1` | Every hook installed and the window copy built |
-| `Mod Options: 1 sets` | Mods registered pages that passed the check |
-| `no Mod Options registered; Options opens the game's Options` | Nothing registered (step 2) |
-| `help category 18 "Village/Hub": 10 game topics + 1 added` | Registered help topics went in |
+| `r8 loaded: 10 hooks; API version 2` | Every hook installed and the window copy built |
+| `Mod Options: 3 sets` | Mods registered pages that passed the check (Please do Better 1, the tester 2) |
+| `no Mod Options registered; Options opens the game's Options` | Nothing registered |
+| `help category 18 "Village/Hub": 10 game topics + 2 added` | Registered help topics went in (also category 5, Smithy) |
 | `registration calls refused`, `refused at the check`, `help topics not added`, `topics left out` | A mod's registration was refused: send the log |
 | `Options submenu not added`, `unknown vtable`, `events dropped` | Problems: send the log |
 | `Inactive: ...` | Purple-lib refused to start; nothing was changed |

@@ -2,17 +2,17 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "r7: phase 1 of rows with more than 16 values: API revision 2's records and checks, and records copied by their own size; it still takes only revision 1 records, so it works as r6 in game.",
+  "reason": "r8: API version 2 only: numbers and text rows with up to 65535 values, rows that stop at their ends, value_text, holding Left or Right to keep stepping, and a cancel that restores long rows. Please do Better r32 and Purple-lib Tester r1 use it.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r7",
+  "version": "r8",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r7-candidate.zip",
-  "runtime_test": "r7 NOT RUN. r6 accepted on Eden with Please do Better r31 (English and Chinese); r4 accepted on Ryubing 1.3.3 and MHGURecomp; see EVIDENCE.json.",
+  "archive": "purple-lib-r8-candidate.zip",
+  "runtime_test": "r8 NOT RUN. r6 accepted on Eden with Please do Better r31 (English and Chinese); r4 accepted on Ryubing 1.3.3 and MHGURecomp; see EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,9 +72,8 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r7 has not run in game",
-    "Number and text rows (revision 2) are not drawn yet: this build takes revision 1 records only",
-    "The L/R guide hint needs two registered mods; only one client exists",
+    "r8 has not run in game",
+    "Version 1 mods (Please do Better r31 and older) no longer register",
     "The forced close path (0x674e7c) has no logged save in a test",
     "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen"
   ],
@@ -91,8 +90,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r7: pinned toolchain build, 34 core host tests (revision 2 row checks, the long-row window and repeat logic, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 27 game windows, 9 vtable slots, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r7 not run; r6 accepted on Eden with Please do Better r31 (English and Chinese); r4 accepted on Eden, Ryubing and MHGURecomp."
+    "static_summary": "r8: pinned toolchain build, 35 core host tests (version 2 row checks and shapes, the long-row window, stepping, cancel and hold logic, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 27 game windows, 9 vtable slots, imports, exports, GE audit, payload inventory).",
+    "manual_summary": "r8 not run; r6 accepted on Eden with Please do Better r31 (English and Chinese); r4 accepted on Eden, Ryubing and MHGURecomp."
   },
   "dependencies": [
     {
@@ -103,14 +102,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r7/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "91aa0ec966f76c1489fd20bb660db82f440a7bd72611a1b14fde565315309434"
+      "source": "build/purple-lib/candidates/r8/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "1b8e014321689fdc4aadadd30cc20329ebe88e4b292e260baa622582582ddd7e"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r7/package/manifest.txt",
-      "sha256": "6bac12a268a1f7a9293da7bc7544f10f9579f448992e0da2372d26452cd89ffe"
+      "source": "build/purple-lib/candidates/r8/package/manifest.txt",
+      "sha256": "301d6fb40a5e171745ffa95067974034ceeb93eb0802f7aeac185a2e498031e9"
     }
   },
-  "candidate": "build/purple-lib/candidates/r7/delivery",
+  "candidate": "build/purple-lib/candidates/r8/delivery",
   "candidate_builder": "scripts/build.py"
 }

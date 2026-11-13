@@ -6,15 +6,10 @@ use core::cell::UnsafeCell;
 use core::ffi::{c_char, c_void};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-/// The compatibility gate: a mod registers only when `purplelib_api_version` returns this. It
-/// changes only if a record changes incompatibly.
-pub const API_VERSION: u32 = 1;
-/// Additions within version 1, from `purplelib_api_revision` (an export a Purple-lib without it
-/// lacks, which means revision 1). Revision 2: rows with more than 16 values and the 36-byte
-/// options record.
-pub const API_REVISION: u32 = 2;
+/// A mod registers only when `purplelib_api_version` returns the version it was built for; the
+/// records of one version do not fit another. Version 2: rows with more than 16 values.
+pub const API_VERSION: u32 = 2;
 pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
-pub const EXPORT_REVISION: &[u8] = b"purplelib_api_revision";
 pub const EXPORT_ADD_OPTIONS: &[u8] = b"purplelib_add_options";
 pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
 
@@ -25,8 +20,8 @@ pub const ROW_TEXT: u32 = 2;
 /// `OptionRow::flags`: the row stops at its ends instead of wrapping.
 pub const ROW_NO_WRAP: u32 = 1;
 
-/// One Mod Options row, filled by the mod's `row` callback. Purple-lib zeroes it first, so a
-/// revision 1 mod, which writes only the first four fields, describes a wrapping label row.
+/// One Mod Options row, filled by the mod's `row` callback. Purple-lib zeroes it before each call,
+/// so a field the mod leaves alone is 0.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptionRow {
@@ -37,7 +32,7 @@ pub struct OptionRow {
     pub labels: *const *const c_char,
     /// Labels rows: 2..=16.
     pub label_count: u32,
-    /// Revision 2 from here. `ROW_LABELS`, `ROW_NUMBERS` or `ROW_TEXT`.
+    /// `ROW_LABELS`, `ROW_NUMBERS` or `ROW_TEXT`.
     pub kind: u32,
     /// Numbers and text rows: 2..=65535 values.
     pub value_count: u32,
@@ -74,12 +69,12 @@ impl OptionRow {
     }
 }
 
-/// A mod's Mod Options page set. Every string a callback returns must stay valid for the whole
-/// process: the game's UI keeps the pointers.
+/// A mod's Mod Options page set. Every string a callback returns, except `value_text`'s, must stay
+/// valid for the whole process: the game's UI keeps the pointers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Options {
-    /// `size_of::<Options>()`: 32 on the Switch.
+    /// `size_of::<Options>()`: 36 on the Switch.
     pub size: u32,
     pub context: *mut c_void,
     /// Window title, usually the mod's name.
@@ -87,22 +82,19 @@ pub struct Options {
     /// Rows, 1..=22, fixed at registration; the window pages them in eights.
     pub row_count: u32,
     pub row: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -> bool>,
-    /// The row's current value, below its label count. Called inside the game's update.
+    /// The row's current value, below its label or value count. Called inside the game's update.
     pub get: Option<extern "C" fn(context: *mut c_void, index: u32) -> u32>,
-    /// Apply a value at once: called for every Left/Right while the row is edited, and with the
-    /// old value when B cancels. Called inside the game's update: no file access, no locks.
+    /// Apply a value at once: called for every step while the row is edited, held steps included,
+    /// and with the old value when B cancels. Called inside the game's update: no file access, no
+    /// locks.
     pub set: Option<extern "C" fn(context: *mut c_void, index: u32, value: u32)>,
     /// Optional: after the window closed, when `set` was called while it was open. Called from
     /// Purple-lib's `forge_onUpdate`; save settings here.
     pub closed: Option<extern "C" fn(context: *mut c_void)>,
-    /// Revision 2; required when a row is `ROW_TEXT`. A text row's value text, copied at once,
-    /// so the string need only last until the next call. A revision 1 record (32 bytes) ends
-    /// before this field.
+    /// Required when a row is `ROW_TEXT`: that row's text for a value, copied at once, so the
+    /// string need only last until the next call.
     pub value_text: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, value: u32) -> *const c_char>,
 }
-
-/// `Options::size` of a revision 1 record, which has no `value_text`.
-pub const OPTIONS_V1_SIZE: u32 = 32;
 
 /// A help topic added after the game's topics in one help category.
 #[repr(C)]
@@ -132,9 +124,9 @@ const _: () = assert!(
 pub const MAX_SETS: usize = 128;
 pub const MAX_TOPICS: usize = 128;
 
-/// A record as copied (a revision 1 record has `value_text` None): its fields, not its rows.
+/// A record's own fields; its rows are checked at the first update.
 pub fn options_acceptable(o: &Options) -> bool {
-    (o.size == OPTIONS_V1_SIZE || o.size as usize == core::mem::size_of::<Options>())
+    o.size as usize == core::mem::size_of::<Options>()
         && o.title.is_some()
         && o.row.is_some()
         && o.get.is_some()

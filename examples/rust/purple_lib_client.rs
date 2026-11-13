@@ -37,11 +37,10 @@
 //!
 //! 1. `forge_onInit` calls `register`.
 //! 2. That finds Purple-lib's NRO in memory and looks up its exported functions by name.
-//! 3. It checks the API version and revision, then passes `OPTIONS` and `HELP`, which Purple-lib
-//!    copies.
+//! 3. It checks the API version, then passes `OPTIONS` and `HELP`, which Purple-lib copies.
 //! 4. Purple-lib's first update checks the rows once, then shows them. From then on it calls the
-//!    callbacks below: `title` and `row` to draw, `get` and `set` as the player changes values,
-//!    `closed` when the window closes after a change.
+//!    callbacks below: `title`, `row` and `value_text` to draw, `get` and `set` as the player
+//!    changes values, `closed` when the window closes after a change.
 //! 5. Your `forge_onUpdate` saves when `closed` flagged it.
 //!
 //! The rules, in short (Purple-lib's API.md has them in full):
@@ -49,56 +48,38 @@
 //! - Register in `forge_onInit`. Forge runs every plugin's `forge_onInit` before any
 //!   `forge_onUpdate`, and Purple-lib closes registration at its first update. Load order does not
 //!   matter.
-//! - Register only when `purplelib_api_version` returns `API_VERSION`. Rows with more than 16
-//!   values (number and text rows) need revision 2: `purplelib_api_revision` returns 2 or more. A
-//!   Purple-lib without that export is revision 1, and refuses this example's 36-byte record.
+//! - Register only when `purplelib_api_version` returns `API_VERSION` (2): the records of one
+//!   version do not fit another, and Purple-lib refuses a record of another size.
 //! - The add functions return false when they refuse a record: a wrong `size`, a missing required
 //!   callback, a value out of range, a full registry (128 option sets, 128 help topics) or a call
 //!   after registration closed.
-//! - Every string a callback returns stays valid for as long as the game runs: the game's interface
-//!   keeps the pointers. Strings are UTF-8 and NUL-terminated.
+//! - Every string a callback returns, except `value_text`'s, stays valid for as long as the game
+//!   runs: the game's interface keeps the pointers. `value_text`'s string is copied at once.
+//!   Strings are UTF-8 and NUL-terminated.
 //! - `get` and `set` run inside the game's update: keep them short, with no file access, no locks
 //!   and no logging. `closed` and `open` run from Purple-lib's `forge_onUpdate`.
 //!
-//! Limits, and where each comes from. "Game" limits come from the game's own code, which
-//! Purple-lib reuses; Purple-lib's own limits are its fixed storage and could grow in a later API
-//! version.
+//! Limits:
 //!
-//! - 8 rows a page (game): the Options window pages rows in eights itself.
-//! - 22 rows a set (game): the window's shared update opens the game's own confirm popups by row
-//!   position, for any options page: on screen, the 7th and 8th rows of the 3rd page and the 1st
-//!   row of the 4th. Counted from 0, as row indices are everywhere in this API, those are rows 22,
-//!   23 and 24. A set stops before them.
-//! - 16 labels a row (game): the window's row record holds sixteen label pointers. At least 2 is
-//!   Purple-lib's rule: a row with one value cannot change.
-//! - 65535 values a number or text row (game, revision 2): the window steps its value between a
-//!   16-bit min and max. Purple-lib shows such a row as three labels around the current value, so
-//!   the 16-label limit does not apply. Holding Left or Right repeats, at the game's menu speed.
-//! - About 11 columns a value (guide): the game's own values are at most that wide in every
-//!   language, a Chinese character counting two. Purple-lib copies each value text into 64 bytes,
-//!   cut at a character boundary.
-//! - Help categories 1..=18 (game): category 0, the touch panels' help, shows a picture per topic
-//!   from a table of 24, so an added topic there would show another topic's picture.
-//! - 5 lines a help page (game): the page view's layout. About 40 characters a line is a guide for
-//!   fitting the text, not a measured limit; a Chinese character takes two.
-//! - 16 pages a help topic (Purple-lib): each added page borrows a valid message id 0..15 from the
-//!   help screen's own text table, which holds more than 16 in every screen; Purple-lib then draws
-//!   your text over it.
-//! - 128 option sets and 128 help topics in all (Purple-lib): its registry's fixed size.
-//! - 64 help topics a help screen, the game's own included (Purple-lib): its storage per screen.
-//!   Topics past that are left out, the first registered kept, and Purple-lib logs a warning.
+//! - 22 rows a set, 8 to a page. The Options window opens the game's own confirm popups at rows 22,
+//!   23 and 24 (counted from 0), so a set stops before them.
+//! - A labels row has 2 to 16 labels. A numbers or text row has 2 to 65535 values.
+//! - About 11 columns a value, a Chinese character counting two: the game's own values are at most
+//!   that wide. A value's text is cut at 63 bytes.
+//! - Help topics go in help screens 1 to 18 (API.md lists them), up to 16 pages each, five lines a
+//!   page and about 40 columns a line.
+//! - 128 option sets and 128 help topics from all mods together, and 64 topics a help screen with
+//!   the game's own. Topics past that are left out, the first registered kept.
 //!
 //! The module needs only `core`. On the Switch it carries its own `svcQueryMemory` wrapper,
 //! because Forge exports no memory query.
 use core::ffi::{CStr, c_char, c_void};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-// ---- The API, version 1, revision 2 ----
+// ---- The API, version 2 ----
 
-/// Register only when Purple-lib reports this version: another may lay out the records differently.
-pub const API_VERSION: u32 = 1;
-/// The revision this example needs, for its number and text rows.
-pub const API_REVISION: u32 = 2;
+/// Register only when Purple-lib reports this version: another lays out the records differently.
+pub const API_VERSION: u32 = 2;
 
 /// Row kinds (`OptionRow::kind`). In every kind a value is 0-based, below the row's value count.
 /// A labels row shows `labels[value]`; a numbers row shows `first + value * step` and `suffix`; a
@@ -119,10 +100,9 @@ pub struct OptionRow {
     pub help: *const c_char,
     /// Labels rows: `label_count` strings, one per value.
     pub labels: *const *const c_char,
-    /// Labels rows: 2..=16, the same at every call for a given row. 16 is the game's limit (the
-    /// window's row record holds sixteen labels); 2 is Purple-lib's.
+    /// Labels rows: 2..=16, the same at every call. For more values, use a numbers or text row.
     pub label_count: u32,
-    /// Revision 2 from here. `ROW_LABELS` (0), `ROW_NUMBERS` or `ROW_TEXT`.
+    /// `ROW_LABELS` (0), `ROW_NUMBERS` or `ROW_TEXT`.
     pub kind: u32,
     /// Numbers and text rows: 2..=65535 values, the same at every call.
     pub value_count: u32,
@@ -132,7 +112,7 @@ pub struct OptionRow {
     pub step: i32,
     /// Numbers rows: text after the number, such as "%", or null.
     pub suffix: *const c_char,
-    /// `ROW_NO_WRAP` or 0.
+    /// `ROW_NO_WRAP` or 0, the same at every call.
     pub flags: u32,
 }
 
@@ -140,27 +120,27 @@ pub struct OptionRow {
 /// that registered one.
 #[repr(C)]
 pub struct Options {
-    /// `size_of::<Options>()`: 36 on the Switch (32, without `value_text`, is revision 1's).
+    /// `size_of::<Options>()`: 36 on the Switch.
     pub size: u32,
     /// Passed back unchanged to every callback.
     pub context: *mut c_void,
     /// The window title, usually your mod's name.
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
-    /// 1..=22 rows, fixed at registration. 22 is the game's limit: the window opens its own
-    /// confirm popups at rows 22, 23 and 24 (counted from 0).
+    /// 1..=22 rows, fixed at registration.
     pub row_count: u32,
     /// Describe a row; return false only for an index you do not have.
     pub row: Option<extern "C" fn(*mut c_void, u32, u32, *mut OptionRow) -> bool>,
-    /// A row's current value, below its label count. Runs inside the game's update.
+    /// A row's current value, below its label or value count. Runs inside the game's update.
     pub get: Option<extern "C" fn(*mut c_void, u32) -> u32>,
-    /// Apply a value at once: called for every Left or Right while the player changes the row, and
-    /// with the old value when they cancel with B. Runs inside the game's update.
+    /// Apply a value at once: called for every step while the player changes the row, held steps
+    /// included, and with the old value when they cancel with B. Runs inside the game's update.
     pub set: Option<extern "C" fn(*mut c_void, u32, u32)>,
     /// Optional: after the window closes, only when `set` ran while it was open. Runs from
     /// Purple-lib's `forge_onUpdate`.
     pub closed: Option<extern "C" fn(*mut c_void)>,
-    /// Revision 2; required when a row is `ROW_TEXT`. The text of `value` in row `index`.
-    /// Purple-lib copies it at once, so it need only stay valid until your next call.
+    /// Required when a row is `ROW_TEXT`: the text of `value` in row `index`. Purple-lib copies it
+    /// at once, so it need only stay valid until your next call. Purple-lib's first update asks
+    /// for each text row's first and last value and drops the set if either is null.
     pub value_text: Option<extern "C" fn(*mut c_void, u32, u32, u32) -> *const c_char>,
 }
 
@@ -174,12 +154,11 @@ pub struct Help {
     /// The help screen, 1..=18: 18 is the Help in the village and the hub, 5 the Smithy's, 16 the
     /// Courier's (API.md lists all). 0, the touch panels' own help, is refused.
     pub category: u32,
-    /// 1..=16 pages, Purple-lib's limit (each page borrows one of the screen's message ids 0..15).
+    /// 1..=16 pages.
     pub page_count: u32,
     /// The topic's name in the topic list and the page title.
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
-    /// One page: up to five lines joined with "\r\n" (the game's page layout). About 40
-    /// characters a line is a guide, not a measured limit; a Chinese character takes two.
+    /// One page: up to five lines joined with "\r\n", about 40 columns a line.
     pub page: Option<extern "C" fn(*mut c_void, u32, u32) -> *const c_char>,
     /// Optional: when set, choosing the topic closes the help and calls this instead of showing
     /// pages, for a mod with its own window. Runs from Purple-lib's `forge_onUpdate`.
@@ -411,9 +390,6 @@ pub enum Registered {
     Missing,
     /// Purple-lib has another API version; nothing was registered.
     OtherVersion(u32),
-    /// Purple-lib is older than revision 2 (1 when it has no `purplelib_api_revision`): it has
-    /// no number or text rows, so nothing was registered.
-    OldRevision(u32),
     /// Purple-lib refused a record (see the rules above).
     Refused { options: bool, help: bool },
     Done,
@@ -433,12 +409,6 @@ pub fn register_at(m: &mut impl Memory, base: u32) -> Registered {
     let version = unsafe { core::mem::transmute::<usize, extern "C" fn() -> u32>(version as usize) }();
     if version != API_VERSION {
         return Registered::OtherVersion(version);
-    }
-    // SAFETY: as above; an older Purple-lib lacks the export, which means revision 1.
-    let revision = lookup(m, b"purplelib_api_revision")
-        .map_or(1, |f| unsafe { core::mem::transmute::<usize, extern "C" fn() -> u32>(f as usize) }());
-    if revision < API_REVISION {
-        return Registered::OldRevision(revision);
     }
     let add_options = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Options) -> bool>(add_options as usize) };
     let add_help = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Help) -> bool>(add_help as usize) };

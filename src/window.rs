@@ -3,14 +3,17 @@
 //! copy of ForGame's whose count, title, describe, get, set, redraw and per-frame slots are ours;
 //! those call the registered mods (`registry`). The shared base update keeps input, paging,
 //! editing and B: every Left or Right in editing calls the set slot at once, and B restores the
-//! value the row had when A was pressed.
+//! value the row had when A was pressed. Numbers and text rows, which may have more values than
+//! the window's 16 labels, are shown as three labels around the mod's value (`values`).
 use crate::native::{self, base};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
 use crate::registry;
 use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
-use purple_lib_core::api::{self, Options};
+use purple_lib_core::api::{self, OptionRow, Options};
 use purple_lib_core::pages;
+use purple_lib_core::values::{self, Shape, Step, TEXT_BYTES};
+use core::ffi::CStr;
 use purple_lib_core::text::{self, GUIDE_NEXT, GUIDE_PREVIOUS};
 use purple_lib_core::*;
 use core::ffi::c_char;
@@ -36,12 +39,46 @@ fn current() -> Option<(usize, Options)> {
     }
     registry::shown(SET.load(Ordering::Relaxed) % count)
 }
-/// The row at the window's (page, row) of the set on screen, with its checked label count.
-fn row_at(page: u32, row: u32) -> Option<(usize, Options, u32, usize)> {
+/// The row at the window's (page, row) of the set on screen: registry index, record, row index
+/// and its shape from the check.
+fn row_at(page: u32, row: u32) -> Option<(usize, Options, u32, Shape)> {
     let (set, options) = current()?;
     let index = pages::row_index(page, row);
-    let labels = registry::label_count(set, index);
-    (index < options.row_count as usize && labels >= 2).then_some((set, options, index as u32, labels))
+    let shape = registry::shape(set, index)?;
+    (index < options.row_count as usize).then_some((set, options, index as u32, shape))
+}
+
+/// The mod's value for a row, 0 when it is not below the row's value count.
+fn value_of(options: &Options, index: u32, shape: Shape) -> u32 {
+    let value = (options.get.unwrap())(options.context, index);
+    if value < shape.count { value } else { 0 }
+}
+fn changed(set: usize) {
+    CHANGED[set / 32].fetch_or(1 << (set % 32), Ordering::AcqRel);
+}
+
+/// Text for the three labels of a long row on each of the page's eight rows. Only the game's
+/// update and redraw write and read them, on the game's thread; the window's text setter takes
+/// the pointers, and the buffers are never freed.
+struct Texts(UnsafeCell<[[[u8; TEXT_BYTES]; 3]; pages::ROWS_PER_PAGE as usize]>);
+// SAFETY: see above.
+unsafe impl Sync for Texts {}
+static TEXTS: Texts = Texts(UnsafeCell::new([[[0; TEXT_BYTES]; 3]; pages::ROWS_PER_PAGE as usize]));
+
+/// Write the text of `value` into the buffer of label `slot` on page row `row`; its address.
+fn value_text(options: &Options, row: &OptionRow, index: u32, value: u32, page_row: u32, slot: usize) -> u32 {
+    // SAFETY: game thread only, as `Texts` says; nothing holds a reference across calls.
+    let out = unsafe { &mut (*TEXTS.0.get())[page_row as usize % pages::ROWS_PER_PAGE as usize][slot] };
+    if row.kind == api::ROW_NUMBERS {
+        let suffix = if row.suffix.is_null() { &[][..] } else { unsafe { CStr::from_ptr(row.suffix) }.to_bytes() };
+        values::number_text(row.first, row.step, value, suffix, out);
+    } else {
+        let text = registry::value_text(options, index, value);
+        // SAFETY: a NUL-terminated string from the mod, valid until its next call.
+        let bytes = if text.is_null() { &[][..] } else { unsafe { CStr::from_ptr(text) }.to_bytes() };
+        values::copy_text(bytes, out);
+    }
+    out.as_ptr() as u32
 }
 
 /// The address an instance stores for the copy: slot 0, after the two header words.
@@ -142,40 +179,73 @@ extern "C" fn v_title(_this: u32) -> *const u8 {
     if title.is_null() { c"".as_ptr().cast() } else { title.cast() }
 }
 
-/// Fill the caller's row record: kind 8 shows `label[value]`, values 0..labels-1 wrapping. A row
-/// the mod now describes with another label count than at the check is left blank.
+/// Fill the caller's row record, kind 8 (`label[value]`). A labels row gives the window its
+/// labels and lets it step 0..count-1, wrapping unless the row stops. A numbers or text row shows
+/// three labels around the mod's value (`values::Range::window`). A row the mod now describes with
+/// another shape than at the check is left blank.
 extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
-    let Some((_, options, index, labels)) = row_at(page, row) else { return };
+    let Some((_, options, index, shape)) = row_at(page, row) else { return };
     let Some(described) = registry::row(&options, index) else { return };
-    if described.label_count as usize != labels {
+    if Shape::of(&described) != shape {
         return;
     }
     write_word(record + RECORD_NAME, described.name as u32);
     write_word(record + RECORD_KIND, KIND_LABELS);
-    write_byte(record + RECORD_WRAP, 1);
-    write_half(record + RECORD_MIN, 0);
-    write_half(record + RECORD_MAX, labels as u16 - 1);
-    write_byte(record + RECORD_LABEL_COUNT, labels as u8);
-    for i in 0..labels {
-        // SAFETY: `row_acceptable` checked `labels` non-null pointers at `described.labels`.
-        let label = unsafe { *described.labels.add(i) };
-        write_word(record + RECORD_LABELS + i as u32 * 4, label as u32);
+    if !shape.long() {
+        write_byte(record + RECORD_WRAP, shape.wraps as u8);
+        write_half(record + RECORD_MIN, 0);
+        write_half(record + RECORD_MAX, shape.count as u16 - 1);
+        write_byte(record + RECORD_LABEL_COUNT, shape.count as u8);
+        for i in 0..shape.count as usize {
+            // SAFETY: `row_acceptable` checked `count` non-null pointers at `described.labels`.
+            let label = unsafe { *described.labels.add(i) };
+            write_word(record + RECORD_LABELS + i as u32 * 4, label as u32);
+        }
+        return;
+    }
+    let window = shape.range().window(value_of(&options, index, shape));
+    write_byte(record + RECORD_WRAP, 0);
+    write_half(record + RECORD_MIN, window.min);
+    write_half(record + RECORD_MAX, window.max);
+    write_byte(record + RECORD_LABEL_COUNT, 3);
+    for (slot, &value) in window.labels.iter().enumerate() {
+        let text = value_text(&options, &described, index, value, row, slot);
+        write_word(record + RECORD_LABELS + slot as u32 * 4, text);
     }
 }
 
+/// A labels row's value; a long row is always on its middle label.
 extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
-    let Some((_, options, index, labels)) = row_at(page, row) else { return 0 };
-    let value = (options.get.unwrap())(options.context, index);
-    if (value as usize) < labels { value } else { 0 }
+    let Some((_, options, index, shape)) = row_at(page, row) else { return 0 };
+    if shape.long() { values::CURRENT } else { value_of(&options, index, shape) }
 }
 
-/// Called on every Left or Right while editing, and with the old value on B: passed on at once.
+/// Called on every Left or Right while editing, and with the value from when A was pressed on a
+/// cancel: passed on at once. For a long row 0 and 2 step back and forward, and 1 is the cancel,
+/// which restores the value `v_frame` recorded before editing began.
 extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
-    let Some((set, options, index, labels)) = row_at(page, row) else { return };
-    if (value as usize) < labels {
-        (options.set.unwrap())(options.context, index, value);
-        CHANGED[set / 32].fetch_or(1 << (set % 32), Ordering::AcqRel);
+    let Some((set, options, index, shape)) = row_at(page, row) else { return };
+    let to = if !shape.long() {
+        (value < shape.count).then_some(value)
+    } else {
+        match shape.range().step(value_of(&options, index, shape), value) {
+            Step::To(to) => Some(to),
+            Step::Cancel => before_editing(set, index),
+            Step::Ignore => None,
+        }
+    };
+    if let Some(to) = to {
+        (options.set.unwrap())(options.context, index, to);
+        changed(set);
     }
+}
+
+/// The cursor row's value while browsing, so a cancel can restore it: registry index, row index
+/// and value, packed as set << 24 | row << 16 | value, or u32::MAX for none.
+static BEFORE: AtomicU32 = AtomicU32::new(u32::MAX);
+fn before_editing(set: usize, index: u32) -> Option<u32> {
+    let packed = BEFORE.load(Ordering::Relaxed);
+    (packed != u32::MAX && packed >> 24 == set as u32 && (packed >> 16 & 0xff) == index).then_some(packed & 0xffff)
 }
 
 /// The base redraw, then the cursor row's help line, as ForGame's redraw does with its own.
@@ -189,9 +259,10 @@ extern "C" fn v_redraw(this: u32) {
     }
 }
 
-/// Every update while shown: L and R switch sets while browsing. The window's cursor pages with
-/// Left and Right and moves with Up and Down, and the base update reads only A, B, Left and Right,
-/// so nothing else in the window answers L or R.
+/// Every update while shown. Browsing: remember the cursor row's value for a cancel, and L and R
+/// switch sets (the window's cursor pages with Left and Right and moves with Up and Down, and the
+/// base update reads only A, B, Left and Right, so nothing else answers L or R). Editing: a held
+/// Left or Right steps the row, which the base update does only on a press.
 extern "C" fn v_frame(this: u32) {
     let count = registry::shown_sets();
     if count >= 2 {
@@ -199,11 +270,20 @@ extern "C" fn v_frame(this: u32) {
         let (l, r) = native::shoulder_icons();
         guide_sync(&[(l, GUIDE_PREVIOUS[language].as_ptr()), (r, GUIDE_NEXT[language].as_ptr())]);
     }
-    if word(this + WINDOW_STATE) != STATE_BROWSING || count < 2 {
+    let pad = word(base() + PAD_CELL);
+    let (page, row) = (half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
+    let state = word(this + WINDOW_STATE);
+    if state == STATE_EDITING {
+        if pad != 0 {
+            hold(this, page, row, word(pad + PAD_PRESSED), word(pad + PAD_REPEAT));
+        }
         return;
     }
-    let pad = word(base() + PAD_CELL);
-    if pad == 0 {
+    if state != STATE_BROWSING {
+        return;
+    }
+    remember(page, row);
+    if count < 2 || pad == 0 {
         return;
     }
     let pressed = word(pad + PAD_PRESSED);
@@ -220,6 +300,30 @@ extern "C" fn v_frame(this: u32) {
     write_byte(this + WINDOW_ROW, 0);
     write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
     native::sound(TONE_MOVE);
+}
+
+/// Record a long cursor row's value while browsing: the last one before A is the value a cancel
+/// restores. Browsing never calls `set`, so it cannot change between that frame and A.
+fn remember(page: u32, row: u32) {
+    let packed = match row_at(page, row) {
+        Some((set, options, index, shape)) if shape.long() => {
+            (set as u32) << 24 | index << 16 | value_of(&options, index, shape)
+        }
+        _ => u32::MAX,
+    };
+    BEFORE.store(packed, Ordering::Relaxed);
+}
+
+/// A held Left or Right on the edited row: one step on each of the game's repeat bits that is not
+/// this frame's press, applied as the base update applies a press (set, redraw bit, step tone).
+fn hold(this: u32, page: u32, row: u32, pressed: u32, repeat: u32) {
+    let Some((set, options, index, shape)) = row_at(page, row) else { return };
+    if let Step::To(to) = shape.range().repeat(value_of(&options, index, shape), pressed, repeat) {
+        (options.set.unwrap())(options.context, index, to);
+        changed(set);
+        write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
+        native::sound(TONE_MOVE);
+    }
 }
 
 /// The button guide, when it exists.

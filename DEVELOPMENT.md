@@ -1,11 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r7 DEVELOPMENT, not run: phase 1 of rows with more than 16 values
-(`work/purple-lib-values/PLAN.md`). It adds API revision 2's records and checks
-(`core/src/api.rs`, `core/src/values.rs`, API.md, both examples) and copies a record by its own
-`size`, but still takes only revision 1 records and draws label rows only. r6 is the last accepted
-build (Eden with Please do Better r31, English and Chinese; r4 on Ryubing and MHGURecomp too); its
-ZIP is in `build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
+**Current state.** r8 DEVELOPMENT candidate at `build/purple-lib/candidates/r8/`, not run: API
+version 2 only (numbers and text rows up to 65535 values, a no-wrap flag, `value_text`), hold to
+repeat in every row, and a cancel that restores long rows. Please do Better and Purple-lib
+Tester (`mods/purple-lib-tester`) use it. r6 is the last accepted build (Eden with Please do
+Better r31, English and Chinese; r4 on Ryubing and MHGURecomp too); its ZIP is in
+`build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
 [tester steps](TESTING.md); [results](EVIDENCE.json).
 
 ## Developing purple-lib
@@ -46,18 +46,34 @@ Object 31 of the start menu is `cUIOOptionWindowForGame` (vtable `0x1772c88`). `
 runs before any hook is installed, checks five ForGame slots (0x4c is ForGame's own update
 `0x5e7000`, which runs the base update while byte +0x85 is 0), copies the 0xa4-byte vtable with its two header words into plugin
 memory and replaces slots 0x60 (row count), 0x64 (title), 0x68 (describe row), 0x6c (get), 0x74
-(set), 0x90 (base redraw `0x5e635c`, then the row's help line) and 0x94 (per frame: L/R). The
+(set), 0x90 (base redraw `0x5e635c`, then the row's help line) and 0x94 (per frame: L/R, the
+cancel snapshot and the hold). The
 shared base update `0x5e5840` drives input: rows 8 a page, A to edit, Left/Right call slot 0x74
 at once, A keeps, B restores the value from when A was pressed, B in browsing sets +0x80 = 2 and
 the runner closes the window.
 
 The slots call the set on screen (`registry`): 0x60 its `row_count`, 0x64 `title`, 0x68 `row`
-(skipped when the label count differs from the start-up check), 0x6c `get` (clamped below the label
-count), 0x74 `set` (marks the set changed), 0x90 the row's `help`. When the window closes,
-`forge_onUpdate` calls `closed` for every set changed while it was open.
+(left blank when the row's shape, its kind, value count and wrap, differs from the start-up
+check), 0x6c `get` (clamped below the value count), 0x74 `set` (marks the set changed), 0x90 the
+row's `help`. When the window closes, `forge_onUpdate` calls `closed` for every set changed while
+it was open.
 
-Rows are kind 8: the value shows as `label[value]` from the record (+0xe count, +0x10 sixteen
-`char*`), min 0, max labels - 1, wrapping. L/R: menu-pad pressed bits from `0x65f8c4`/`0x65f914`
+Every row is record kind 8: the value shows as `label[value]` from the record (+0xe count, +0x10
+sixteen `char*`); the redraw draws it only for value <= 15 (`0x5e673c`). A labels row gives the
+window its labels, min 0, max count - 1 and the wrap byte from its flag. A numbers or text row
+(`core/src/values.rs`) is shown as three labels {previous, current, next} written into
+`window::TEXTS` (8 page rows x 3 x 64 bytes), get is always 1, and slot 0x74's 0 and 2 step the
+mod's value back and forward; Purple-lib wraps it, and at a real end of a row that stops min or
+max is 1, so the window hides that arrow and refuses the step (`0x5e5e04`..`0x5e6140`). The
+window's cancel passes the value get gave on A (+0x7c), always 1 for these rows, so 1 means
+cancel: slot 0x94 records the cursor row's value every browsing frame (`BEFORE`), and the cancel
+restores it.
+
+Hold: the window steps only on the menu-pressed edge (+0x6bfc, `held & ~previous`). While
+editing, slot 0x94 steps the row on the repeat word's (+0x6c34) Left/Right bits that are not this
+frame's press, then sets the redraw bit and plays tone 4, as the window does for a press
+(`0x5e6144`). Which of slot 0x94 and the base update runs first in a frame is unread; the snapshot
+and the hold do not depend on it. L/R: menu-pad pressed bits from `0x65f8c4`/`0x65f914`
 (0x100/0x200, 0x400/0x800 when the shoulder swap byte is set); the window's cursor uses Up/Down
 and Left/Right only. A switch sets the cursor length (`0x54ee34(+0x4c, rows, 3)`), page +0x5c and
 row +0x59 to 0, the dirty bit +0x78, and plays tone 4.
@@ -81,20 +97,21 @@ A set has at most 22 rows: the base update opens game confirm popups by position
 
 ## API and registry
 
-`registry.rs` exports `purplelib_api_version` (1), `purplelib_add_options` and `purplelib_add_help`
+`registry.rs` exports `purplelib_api_version` (2), `purplelib_add_options` and `purplelib_add_help`
 (`API.md`). The add calls copy the record into a fixed registry (`core/src/api.rs`: 128 sets, 128
-topics) after checking its size, required callbacks and ranges; they do not depend on Purple-lib's
+topics) after checking its size (36-byte options records only), required callbacks and ranges; they do not depend on Purple-lib's
 own `forge_onInit`. Forge runs every plugin's `forge_onLoad` and `forge_onInit` in turn
 (`tools/forge-local/source/forge/plugin.cpp` `forge_plugin_loadPlugins`), and `forge_onUpdate` starts
 afterwards from the game's update hook. So registration closes at Purple-lib's first update
 (`registry::freeze`), which calls every `title` and `row` once with the language then, records each
-row's label count, drops a set or topic whose callback fails, and then installs the help topics.
+row's shape (`values::Shape`), asks each text row's `value_text` for its first and last value,
+drops a set or topic whose callback fails, and then installs the help topics.
 The language passed to callbacks is session (`0x188ca48`) +0xa5, 0 before the session exists.
 
 ## Examples
 
 `examples/cpp/` (header and plugin source) and `examples/rust/purple_lib_client.rs` find Purple-lib
-and register a two-row page and a two-page topic. `verify.py` compiles the C++ example with the
+and register a four-row page (two labels rows, a numbers row, a text row) and a two-page topic. `verify.py` compiles the C++ example with the
 workspace's C++ plugin template flags under `-Werror` and refuses any undefined symbol but the
 linker's `_GLOBAL_OFFSET_TABLE_` (template plugins compile against libnx's headers and link none of
 its code, so it carries its own svc 0x6 wrapper). The host tests include the Rust example as a
@@ -136,5 +153,6 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 
 - The forced close (`0x674e7c`) has not run in a test: the start menu takes it when UI-manager entry 3's byte +0x370 is set (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`; which object entry 3 is is unread). The tester's account is that a hit in a quest closes an open start menu, so that is the likely trigger (inference); TESTING.md step 4 tests it through Please do Better's `Saved:` line.
 - Whether tone 4 suits L/R.
-- The L/R guide hint has not been seen in game: it needs two registered mods, and Please do Better is the only client.
+- The L/R guide hint has not been seen in game: it needs two registered mods; Purple-lib Tester registers two sets.
+- Whether the game's repeat word steps at a comfortable speed for long rows (unseen).
 - An API to open a help topic directly (`0x65ed60(category, topic)`) is not offered: for a topic with `open` it would close the help inside `0x5ab188`, which then still runs its screen effect `0xdc1424` (unread whether that leaves the effect on).

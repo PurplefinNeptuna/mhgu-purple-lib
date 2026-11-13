@@ -12,7 +12,7 @@ supports it, such as Please do Better.
 ## Installation
 
 1. Close the emulator.
-2. Extract `purple-lib-r7-candidate.zip`.
+2. Extract `purple-lib-r8-candidate.zip`.
 3. Copy the whole `Purple-lib` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -32,7 +32,7 @@ small menu with two rows:
 | Move between rows | Up and Down |
 | Turn a page | Left and Right |
 | Switch to the next or previous mod | R or L |
-| Change a setting | A, then Left and Right |
+| Change a setting | A, then Left and Right (hold to keep stepping) |
 | Keep the new setting | A |
 | Put the setting back as it was | B while changing it |
 | Close the window | B |

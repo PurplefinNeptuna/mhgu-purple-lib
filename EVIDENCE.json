@@ -147,5 +147,12 @@
     "core_host_tests": 34,
     "verify": "C++ example (revision 2 records) built with -Werror and no undefined symbols, 27 game windows and 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory",
     "runtime_test": "NOT RUN"
+  },
+  "static_r8": {
+    "date": "2026-11-13",
+    "nro_sha256": "1b8e014321689fdc4aadadd30cc20329ebe88e4b292e260baa622582582ddd7e",
+    "core_host_tests": 35,
+    "verify": "C++ example (API version 2) built with -Werror and no undefined symbols, 27 game windows and 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory",
+    "runtime_test": "NOT RUN"
   }
 }

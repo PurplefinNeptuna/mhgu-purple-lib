@@ -141,3 +141,34 @@ pub fn number_text(first: i32, step: i32, value: u32, suffix: &[u8], out: &mut [
     text[digits.len()..digits.len() + suffix.len()].copy_from_slice(suffix);
     copy_text(&text[..digits.len() + suffix.len()], out)
 }
+
+/// A row as checked at the first update: its kind (`api::ROW_*`), how many values it has and
+/// whether it wraps. Later calls must describe the same shape, or the row is drawn blank.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Shape {
+    pub kind: u32,
+    /// 2..=MAX_VALUES.
+    pub count: u32,
+    pub wraps: bool,
+}
+
+impl Shape {
+    pub fn of(row: &crate::api::OptionRow) -> Shape {
+        Shape { kind: row.kind, count: row.values(), wraps: row.wraps() }
+    }
+    /// Labels rows keep the window's own value; the others use the three-label window.
+    pub fn long(self) -> bool {
+        self.kind != crate::api::ROW_LABELS
+    }
+    pub fn range(self) -> Range {
+        Range { count: self.count, wraps: self.wraps }
+    }
+    /// One word, never 0 for a real shape: count in bits 0..16, kind in 16..18, wrap in bit 18.
+    pub fn pack(self) -> u32 {
+        self.count | (self.kind & 3) << 16 | (self.wraps as u32) << 18
+    }
+    pub fn unpack(word: u32) -> Option<Shape> {
+        let shape = Shape { kind: word >> 16 & 3, count: word & 0xffff, wraps: word >> 18 & 1 != 0 };
+        (shape.count >= 2).then_some(shape)
+    }
+}

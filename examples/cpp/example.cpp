@@ -12,11 +12,10 @@
 // 1. forge_onInit calls register_with_purple_lib().
 // 2. That finds Purple-lib's NRO in memory and looks up its exported functions by name
 //    (find_purple_lib, nro_symbol).
-// 3. It checks the API version and revision, then passes OPTIONS and HELP, which Purple-lib
-//    copies.
+// 3. It checks the API version, then passes OPTIONS and HELP, which Purple-lib copies.
 // 4. Purple-lib's first update checks the rows once, then shows them. From then on it calls the
-//    callbacks below: `title` and `row` to draw, `get` and `set` as the player changes values,
-//    `closed` when the window closes after a change.
+//    callbacks below: `title`, `row` and `value_text` to draw, `get` and `set` as the player
+//    changes values, `closed` when the window closes after a change.
 // 5. Your forge_onUpdate saves when `closed` flagged it.
 //
 // purplelib.h documents each record field; Purple-lib's API.md has the full rules.
@@ -237,8 +236,7 @@ const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18, 2, title, help_p
 
 // ---- Registration, from forge_onInit -----------------------------------------------------------
 
-// OldRevision: Purple-lib is older than revision 2, so it has no number or text rows.
-enum class Registered { Done, Missing, OtherVersion, OldRevision, Refused };
+enum class Registered { Done, Missing, OtherVersion, Refused };
 
 // Find Purple-lib and register both records. Missing is normal when Purple-lib is not installed.
 Registered register_with_purple_lib() {
@@ -248,11 +246,8 @@ Registered register_with_purple_lib() {
     auto add_options = reinterpret_cast<PurpleLibAddOptionsFn>(nro_symbol(base, "purplelib_add_options"));
     auto add_help = reinterpret_cast<PurpleLibAddHelpFn>(nro_symbol(base, "purplelib_add_help"));
     if (!version || !add_options || !add_help) return Registered::Missing;
-    // A different version may lay out the records differently: do not register.
+    // Another version lays out the records differently: do not register.
     if (version() != PURPLELIB_API_VERSION) return Registered::OtherVersion;
-    // A Purple-lib without this export is revision 1.
-    auto revision = reinterpret_cast<PurpleLibRevisionFn>(nro_symbol(base, "purplelib_api_revision"));
-    if (!revision || revision() < PURPLELIB_API_REVISION) return Registered::OldRevision;
     const bool options = add_options(&OPTIONS);
     const bool help = add_help(&HELP);
     return options && help ? Registered::Done : Registered::Refused;

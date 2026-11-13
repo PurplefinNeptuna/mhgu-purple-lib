@@ -5,8 +5,8 @@ Options window, under **Options > Mod Options**, and its help in the game's help
 mod does not link against Purple-lib. Look each function up by name at run time, so your mod
 still loads and works when Purple-lib is missing.
 
-This is API version 1, revision 2. Revision 2 adds rows with more than 16 values and is in
-development: Purple-lib up to r7 is revision 1 and has no `purplelib_api_revision`.
+This is API version 2, from Purple-lib r8: rows may have up to 65535 values. Version 2 records
+do not fit version 1 (Purple-lib r4 to r7) or the other way round.
 
 ## Header
 
@@ -22,7 +22,7 @@ typedef struct {
     const char *help;            // help-bar line while the cursor is on the row, or NULL
     const char *const *labels;   // labels rows: label_count strings
     uint32_t label_count;        // labels rows: 2..16
-    // revision 2
+    // labels rows use the four fields above; numbers and text rows the ones below
     uint32_t kind;               // PURPLELIB_ROW_LABELS (0), _NUMBERS or _TEXT
     uint32_t value_count;        // numbers and text rows: 2..65535
     int32_t first;               // numbers rows: the number value 0 shows
@@ -32,7 +32,7 @@ typedef struct {
 } PurpleLibOptionRow;
 
 typedef struct {
-    uint32_t size;               // sizeof(PurpleLibOptions): 36 (32 for a revision 1 record)
+    uint32_t size;               // sizeof(PurpleLibOptions): 36
     void *context;               // passed back to every callback
     const char *(*title)(void *context, uint32_t language);   // window title, usually your mod's name
     uint32_t row_count;          // 1..22, fixed
@@ -40,7 +40,7 @@ typedef struct {
     uint32_t (*get)(void *context, uint32_t index);
     void (*set)(void *context, uint32_t index, uint32_t value);
     void (*closed)(void *context);                            // optional
-    // revision 2; required when a row is PURPLELIB_ROW_TEXT
+    // required when a row is PURPLELIB_ROW_TEXT
     const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
 } PurpleLibOptions;
 
@@ -54,8 +54,7 @@ typedef struct {
     void (*open)(void *context);                              // optional
 } PurpleLibHelp;
 
-uint32_t purplelib_api_version(void);                         // returns 1
-uint32_t purplelib_api_revision(void);                        // returns 2; missing in revision 1
+uint32_t purplelib_api_version(void);                         // returns 2
 bool purplelib_add_options(const PurpleLibOptions *options);
 bool purplelib_add_help(const PurpleLibHelp *help);
 ```
@@ -69,10 +68,9 @@ warning in the log.
 ## When to call
 
 Call `purplelib_api_version` first and register only when it returns the version you were
-built for. The version changes only if a record changes incompatibly; additions raise the
-revision instead. A mod that uses number or text rows also needs `purplelib_api_revision` to
-exist and return 2 or more. A revision 1 Purple-lib refuses a 36-byte record, so such a mod can
-fall back to a 32-byte record with labels rows, or not register. Register in your `forge_onInit`. Forge runs every plugin's `forge_onInit` before any
+built for, 2 for this header. Purple-lib refuses a record whose `size` is not its own, so a mod
+built for another version is never misread. Register in your `forge_onInit`. Forge runs every
+plugin's `forge_onInit` before any
 `forge_onUpdate`, and Purple-lib closes registration at its first update. The plugins' load
 order does not matter: the exports work before Purple-lib's own `forge_onInit` has run.
 
@@ -111,10 +109,10 @@ A value is 0-based too: an index into `labels`, or 0..`value_count`-1.
 logging. `closed`, `title`, `row` and the help callbacks may run in either place; only
 `closed` and `open` are guaranteed to run from Purple-lib's `forge_onUpdate`.
 
-### Rows with more than 16 values (revision 2)
+### Row kinds
 
-`row` fills `PurpleLibOptionRow`, which Purple-lib zeroes before each call; a revision 1 mod that
-sets only the first four fields describes a labels row that wraps.
+`row` fills `PurpleLibOptionRow`, which Purple-lib zeroes before each call, so a row that sets
+only the first four fields is a labels row that wraps.
 
 | Kind | Fields | Value v shows |
 | --- | --- | --- |
@@ -124,14 +122,11 @@ sets only the first four fields describes a labels row that wraps.
 
 `PURPLELIB_ROW_NO_WRAP` stops a row at its first and last value, with the arrow hidden there, as
 the game does for its own rows; without it Left on the first value goes to the last. Holding Left
-or Right repeats at the game's menu repeat speed.
+or Right keeps stepping.
 
-The game's window draws at most 16 labels and steps a value between a 16-bit minimum and
-maximum, so Purple-lib shows a numbers or text row as three labels, the values before and after
-the current one around it. That is why a row may have 65535 values.
-
-`value_text` and the suffix are copied at once into Purple-lib's own 64-byte buffers, cut at a
-character boundary, so `value_text`'s string need only last until your next call. Keep a value
+A value's text (a numbers row's number and suffix, or `value_text`'s string) is copied at once
+and cut at 63 bytes, at a character boundary, so `value_text`'s string need only last until your
+next call. Keep a value
 to about 11 columns, a Chinese character counting two: the game's own values are at most that
 wide in every language.
 
@@ -192,7 +187,7 @@ language you do not translate; Purple-lib shows whatever string you return.
 
 Two complete, built and tested examples add the same page and help topic: two labels rows, a
 numbers row (0% to 100% in steps of 5, stopping at the ends) and a text row (the 24 Greek letters,
-wrapping), and a two-page topic. They register only with revision 2:
+wrapping), and a two-page topic:
 
 - C++: [`examples/cpp/example.cpp`](examples/cpp/example.cpp) with the header
   [`examples/cpp/purplelib.h`](examples/cpp/purplelib.h) (also usable from C). It is written as the
