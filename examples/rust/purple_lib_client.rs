@@ -78,6 +78,9 @@
 //! - Read your own window's buttons with Forge's input (`forge::input::Input`), not with ImGui's
 //!   controller navigation: on MHGURecomp, ImGui gets no controller input while its overlay (its
 //!   settings or the Forge menu) is closed, and Forge's input works on every host.
+//! - Leave Y out of your window's controls. Original Forge (Switch, Eden, Ryujinx) feeds the
+//!   controller to ImGui every frame, and Y is ImGui's menu key: a tap toggles the menu layer,
+//!   holding it opens ImGui's window switcher, where L and R move the focus to another window.
 //!
 //! Limits:
 //!

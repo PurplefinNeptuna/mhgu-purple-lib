@@ -12,7 +12,7 @@
   "version": "r11",
   "package_name": "Purple-lib",
   "archive": "purple-lib-r11-candidate.zip",
-  "runtime_test": "r11 NOT RUN. r6 accepted on Eden with Please do Better r31 (English and Chinese); r4 accepted on Ryubing 1.3.3 and MHGURecomp; see EVIDENCE.json.",
+  "runtime_test": "r11 ran on Eden and MHGURecomp 0.16.1: \"ok. works perfectly for both eden and mhgurecomp\"; see EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,10 +72,10 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r11 has not run in game",
     "Version 1 mods (Please do Better r31 and older) no longer register",
     "The forced close path (0x674e7c) has no logged save in a test",
-    "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen"
+    "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen",
+    "Ryubing has not run this version"
   ],
   "readme": "mods/purple-lib/README.md",
   "support": {
@@ -91,7 +91,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r11: pinned toolchain build, 38 core host tests (version 2 row checks and shapes, action rows, the input hold, the popup rows, the long-row window, stepping, cancel and hold logic, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 29 game windows, 10 vtable slots, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r11 not run; r6 accepted on Eden with Please do Better r31 (English and Chinese); r4 accepted on Eden, Ryubing and MHGURecomp."
+    "manual_summary": "r11 ran on Eden and MHGURecomp 0.16.1 (user: works perfectly); Ryubing not run."
   },
   "dependencies": [
     {

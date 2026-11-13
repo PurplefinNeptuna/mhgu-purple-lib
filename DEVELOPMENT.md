@@ -1,6 +1,6 @@
 # Purple-lib: development
 
-**Current state.** r11 DEVELOPMENT candidate at `build/purple-lib/candidates/r11/`, not run: API
+**Current state.** r11 DEVELOPMENT candidate at `build/purple-lib/candidates/r11/`, works on Eden and MHGURecomp (user run; Ryubing not run): API
 version 2 only (up to 255 rows a set, rows up to 65535 values, a no-wrap flag, `value_text`, action rows and the input
 hold for a mod's own window), hold to repeat in every row, and a cancel that restores long rows.
 Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. r6 is the last accepted build (Eden with Please do

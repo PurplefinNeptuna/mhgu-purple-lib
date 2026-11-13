@@ -156,6 +156,13 @@ relies on ImGui's navigation cannot be used there with a controller; Forge's inp
 host. Keep your own previous-frame state for presses, so a press is neither repeated nor missed
 when updates and frames do not line up.
 
+Leave Y out of your window's controls. Original Forge (on the Switch, Eden and Ryujinx) feeds the
+controller to ImGui's navigation every frame, menu open or not, and maps Y to ImGui's menu key: a
+tap toggles the focused window's menu layer, and holding Y opens ImGui's window switcher, where L
+and R move the focus to another window, yours included. The input hold does not stop this,
+because ImGui reads Forge's input, not the game's. On MHGURecomp, ImGui gets no controller input
+with its overlay closed, so Y does nothing there.
+
 ## Help topics
 
 Each topic appears after the game's own topics in one help screen. Its pages turn with Left
