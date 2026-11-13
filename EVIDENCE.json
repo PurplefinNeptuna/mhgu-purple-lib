@@ -65,7 +65,8 @@
         "InvalidAccessHandler: Invalid memory access at virtual address 0x000000003F800000"
       ],
       "registers": "r4 = r7 = 0x3f800000, r12 = 0xcd8c6a24, r13 = 0x306838, r14 = 0xcd365eb4",
-      "analysis": "mhguForge:0x142448 is the first instruction of Forge's forge_mem_getMainTextAddr (push {fp}), which cannot fault there, so PC is the last function entered. The caller r14 0xcd365eb4 is a plugin. purple_lib.nro has no call at any file offset = 0xeb0 mod 0x1000 (NROs load page-aligned), so the return address is not in Purple-lib; such calls exist in my_weapon_tree, wishfinder (0x5eb0, 0x32eb0, 0x3eeb0), better_inputs, village_quests_in_hub, world_sharpness_gauge and lock_on_target (forge_log_getLevel). Every workspace plugin calls getMainTextAddr only at start-up. Unattributed; one occurrence; the next Ryubing run passed the same screens."
+      "analysis": "mhguForge:0x142448 is the first instruction of Forge's forge_mem_getMainTextAddr (push {fp}), which cannot fault there, so PC is the last function entered. The caller r14 0xcd365eb4 is a plugin. purple_lib.nro has no call at any file offset = 0xeb0 mod 0x1000 (NROs load page-aligned), so the return address is not in Purple-lib; such calls exist in my_weapon_tree, wishfinder (0x5eb0, 0x32eb0, 0x3eeb0), better_inputs, village_quests_in_hub, world_sharpness_gauge and lock_on_target (forge_log_getLevel). Every workspace plugin calls getMainTextAddr only at start-up. One occurrence; the next Ryubing run passed the same screens.",
+      "tester": "\"one crash in ryubing is extremely unrelated, its because my weapon tree mod\""
     }
   }
 }

@@ -74,7 +74,6 @@
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
     "The forced close path (0x674e7c) never ran in a test",
-    "One Ryubing crash during that run is unattributed (EVIDENCE.json)",
     "Built-in test settings only; no API for other mods yet",
     "Text is English only"
   ],
@@ -92,7 +91,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r2: pinned toolchain build, 20 core host tests, verify (17 game windows, 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r2 reported working on Eden, Ryubing and MHGURecomp, village/hub and quest; one unattributed Ryubing crash in a plugin's call into Forge (not a Purple-lib return address)."
+    "manual_summary": "r2 reported working on Eden, Ryubing and MHGURecomp, village/hub and quest. One Ryubing crash in that run was a plugin's call into Forge, not a Purple-lib return address; the tester attributes it to My Weapon Tree."
   },
   "dependencies": [
     {
