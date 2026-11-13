@@ -3,7 +3,7 @@
 r16 should behave exactly as r15 did. It reads a mod's records by their size and refuses a second
 page from one record address, and its source was reorganised; no installed mod sends a longer
 record or repeats an address, so the run checks that nothing else changed. Install Please do
-Better r34 and Purple-lib Tester r9 beside it.
+Better r35 and Purple-lib Tester r9 beside it.
 
 ## Steps
 
