@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "r16: API version 2 with records read by their size (a size of at least version 2's is accepted, so a later version can add fields at the end), and a second set from one record address refused. Source reorganised with no other change in behaviour: per-set state in the registry, native constants in one module per game object, hook indices generated with the signature table.",
   "publication": {
     "published": false,
@@ -11,9 +11,7 @@
   "runtime_platform": "switch",
   "version": "r16",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r16-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r16/delivery",
-  "candidate_builder": "scripts/build.py",
+  "archive": "purple-lib-r16.zip",
   "runtime_test": "r16 works on MHGURecomp with Please do Better r35 and Purple-lib Tester r9 (user report and log); not run on Eden or Ryubing. r15, the release, works on Eden and MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
@@ -112,5 +110,9 @@
       "source": "build/purple-lib/candidates/r16/package/manifest.txt",
       "sha256": "d675061a9efa59c7a9e81f0d094d1bc604ccb53c18660620e8ed36b417f92e60"
     }
+  },
+  "approval": {
+    "date": "2026-11-14",
+    "basis": "The user reported \"newer purple-lib, the tester, and please do better works wonderfully, please save the log\" and then approved: \"no, promote latest purple-lib\". The promoted bytes are the r16 candidate MHGURecomp loaded (purple_lib.nro 48ad904a5a3f456dcd46a4f03b351dfb30f68022fc42e159491b7e9bd87d8507, installed hash matches, with Please do Better r35 and Purple-lib Tester r9). Not shown by that run: Eden and Ryubing with r16 (r15, whose behaviour r16 keeps apart from record reading by size and one set per record address, worked on Eden and MHGURecomp), a longer record or a repeated record address (host tests only), the forced close's save, help grids longer than 13 topics."
   }
 }
