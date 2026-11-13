@@ -193,5 +193,13 @@
     "user": "i tested when stunned, and dead, the option menu still open which makes the freerender window stays on when quest failed though... the menu closed so does the freerender window",
     "log": "[purple-lib] r12 loaded: 11 hooks; API version 2; Mod Options: 3 sets; tester action rows 1 and 2 with their windows closed; Purple-lib Test closed after changes with rows 0, 1, 7, 13, 14, 15, 23 (Popup row 24: 0 -> 1), 27 and 29 logged.",
     "finding": "Stun and death leave the start menu and the Options window open (purplelib_options_shown stays true); quest failure closes them and the preview closed, so restore ran."
+  },
+  "static_r13": {
+    "date": "2026-11-14",
+    "nro_sha256": "5b638b12d94c83178b957318f180f79782ecee199b07a638d47393b6da58f42b",
+    "host_tests": 38,
+    "verify": "31 game windows, 10 vtable slots",
+    "kind": "diagnostic",
+    "runtime_test": "NOT RUN"
   }
 }

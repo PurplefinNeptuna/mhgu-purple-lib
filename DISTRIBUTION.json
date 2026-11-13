@@ -2,17 +2,17 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "r12: API version 2 only: up to 255 rows a set, rows of up to 65535 values (labels, numbers, text), action rows that call the mod while the Options window stays open, an input hold for the mod's own window, purplelib_options_shown and purplelib_options_row for drawing beside a mod's page, rows that stop at their ends, holding Left or Right to keep stepping, and a cancel that restores long rows.",
+  "reason": "r13: r12 plus a diagnostic for a per-mod help screen: the game's help button in Mod Options opens the Village/Hub help over the window, which waits while it is open, and the log records why the help opened or not and what it left in the button guide.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r12",
+  "version": "r13",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r12-candidate.zip",
-  "runtime_test": "r12 ran on MHGURecomp 0.16.1: the preview follows the Options window, staying through stun and death and closing with the menu on quest failure; see EVIDENCE.json.",
+  "archive": "purple-lib-r13-candidate.zip",
+  "runtime_test": "r13 NOT RUN. r12 ran on MHGURecomp 0.16.1, r11 on Eden and MHGURecomp; see EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,10 +72,10 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
+    "r13 has not run in game; it is a diagnostic build",
     "Version 1 mods (Please do Better r31 and older) no longer register",
     "The forced close path (0x674e7c) has no logged save in a test",
-    "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen",
-    "r12 has not run on Eden or Ryubing"
+    "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen"
   ],
   "readme": "mods/purple-lib/README.md",
   "support": {
@@ -90,8 +90,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r12: pinned toolchain build, 38 core host tests (version 2 row checks and shapes, action rows, the input hold, the popup rows, the long-row window, stepping, cancel and hold logic, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 29 game windows, 10 vtable slots, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r12 ran on MHGURecomp 0.16.1; the previous version ran on Eden and MHGURecomp."
+    "static_summary": "r13: pinned toolchain build, 38 core host tests (version 2 row checks and shapes, action rows, the input hold, the popup rows, the long-row window, stepping, cancel and hold logic, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 31 game windows, 10 vtable slots, imports, exports, GE audit, payload inventory).",
+    "manual_summary": "r13 not run; r12 ran on MHGURecomp 0.16.1, r11 on Eden and MHGURecomp."
   },
   "dependencies": [
     {
@@ -102,14 +102,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r12/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "3741e2ff347fed7e445cdffb7049ec158ea63f537d4709b949012e9f13eaf234"
+      "source": "build/purple-lib/candidates/r13/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "5b638b12d94c83178b957318f180f79782ecee199b07a638d47393b6da58f42b"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r12/package/manifest.txt",
-      "sha256": "61a5a20d67182176fe580f3eb8eaf3f0d70278b8fe8ef397de18af2ae962f8f6"
+      "source": "build/purple-lib/candidates/r13/package/manifest.txt",
+      "sha256": "711c793dbdb80d7bd6e1bf9f3bd64051fd5ae010ecb33c9c4dbf933ecb55889d"
     }
   },
-  "candidate": "build/purple-lib/candidates/r12/delivery",
+  "candidate": "build/purple-lib/candidates/r13/delivery",
   "candidate_builder": "scripts/build.py"
 }

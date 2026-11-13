@@ -131,6 +131,31 @@ fn freeze() {
     }
 }
 
+/// Phase 1 of the mod-help plan: what (−) in Mod Options found, and what the help left behind.
+fn log_help_diagnostic(stage: u8) {
+    use window::*;
+    let d = |i: usize| DIAG[i].load(Ordering::Relaxed);
+    if stage == 1 {
+        log::info!(
+            "{TAG} diagnostic: (-) in Mod Options: help opened {}; no-help flag {}, cell +0x200 {}, cell +0x1a4 {}; guide preset {:#x} flags {:#x}",
+            d(DIAG_OPENED) != 0,
+            d(DIAG_NO_HELP),
+            d(DIAG_BLOCK),
+            d(DIAG_OPEN_BLOCK),
+            d(DIAG_PRESET),
+            d(DIAG_FLAGS)
+        );
+    } else {
+        log::info!(
+            "{TAG} diagnostic: the help closed; guide preset {:#x} flags {:#x} (before opening {:#x} {:#x})",
+            d(DIAG_PRESET_AFTER),
+            d(DIAG_FLAGS_AFTER),
+            d(DIAG_PRESET),
+            d(DIAG_FLAGS)
+        );
+    }
+}
+
 /// Registration closes here; afterwards the mods' `closed` and `open` callbacks run here, outside
 /// the game's hooks.
 #[unsafe(no_mangle)]
@@ -154,6 +179,7 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
             Event::Closed { .. } => window::notify_closed(),
             Event::HelpOpen { number } => help::open(number),
             Event::Action { set, row } => window::action(set as usize, row as u32),
+            Event::HelpDiagnostic { stage } => log_help_diagnostic(stage),
         }
     }
     let dropped = EVENTS.take_dropped();

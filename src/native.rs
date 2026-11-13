@@ -65,6 +65,18 @@ pub fn ui_object(cell: u32, index: u32, slot: u32) -> u32 {
     let manager = unsafe { native!(UI_MANAGER, fn(u32, u32) -> u32)(cell, index) };
     if manager == 0 { 0 } else { unsafe { native!(UI_OBJECT, fn(u32, u32) -> u32)(manager, slot) } }
 }
+/// Open the game's help screen on `category` (`0xffff`: its topic grid).
+pub fn help_open(category: u32, topic: u32) {
+    unsafe { native!(HELP_OPEN, fn(u32, u32))(category, topic) }
+}
+/// The game's help button, a menu-pad bit.
+pub fn help_button() -> u32 {
+    unsafe { native!(HELP_BUTTON, fn() -> u32)() }
+}
+/// ForGame's update of the Options window.
+pub fn forgame_update(window: u32) {
+    unsafe { native!(FORGAME_UPDATE, fn(u32))(window) }
+}
 /// Add an extra button guide entry; the guide keeps the label pointer.
 pub fn guide_add(icon: u32, label: *const core::ffi::c_char) {
     unsafe { native!(GUIDE_ADD, fn(u32, u32))(icon, label as u32) }

@@ -60,6 +60,22 @@ pub const GUIDE_ADD: u32 = 0x65e8cc;
 pub const GUIDE_LAYOUT: u32 = 0x6439ec;
 pub const GUIDE_CELL: u32 = 0x1899458;
 pub const GUIDE_OBJECT: u32 = 5;
+/// The help screen: UI object 7 of the same manager, opened by `0x65ed60(category, topic)`, which
+/// refuses while manager-cell +0x200 is 1, while `NO_HELP` is above 0, or in some session states
+/// (`0x3f85fc`, `0x3f8610`); `0x5ab188` also needs manager-cell +0x1a4 at 0.
+pub const HELP_OPEN: u32 = 0x65ed60;
+pub const HELP_OBJECT: u32 = 7;
+/// The game's help button: menu bit 0x1, (−), or 0x8, (+), when `sUserInfo` +0x446d is set.
+pub const HELP_BUTTON: u32 = 0x65f830;
+/// "No help now": set to 1 by `0x5aab8c`, to 0 by `0x5ab320`, from the start menus' page code.
+pub const NO_HELP: u32 = 0x176fdf8;
+pub const UI_CELL_HELP_BLOCK: u32 = 0x200;
+pub const UI_CELL_OPEN_BLOCK: u32 = 0x1a4;
+/// The help category the diagnostic opens: Village/Hub.
+pub const DIAGNOSTIC_CATEGORY: u32 = 18;
+/// ForGame's update, slot 0x4c, which the copy wraps.
+pub const SLOT_UPDATE: u32 = 0x4c;
+pub const FORGAME_UPDATE: u32 = 0x5e7000;
 pub const GUIDE_EXTRAS: u32 = 0x228;
 pub const GUIDE_PRESET: u32 = 0x4c;
 pub const GUIDE_FLAGS: u32 = 0x50;

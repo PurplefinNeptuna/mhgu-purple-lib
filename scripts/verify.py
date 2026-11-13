@@ -36,7 +36,7 @@ def verify():
         expected=bytes(ast.literal_eval('['+raw+']'));offset=int(offset,16)
         if len(expected)!=64 or image[offset:offset+64]!=expected: raise ValueError('Signature mismatch: '+hex(offset))
         windows.append(offset)
-    if len(windows)!=29 or windows[:len(HOOKS)]!=HOOKS or windows[-1]!=0x172e52c: raise ValueError('Signature table changed')
+    if len(windows)!=31 or windows[:len(HOOKS)]!=HOOKS or windows[-1]!=0x172e52c: raise ValueError('Signature table changed')
     # Every vtable word the plugin relies on, read from the pinned main (relocated words hold
     # main-relative offsets in the image).
     lib=(MOD/'core/src/lib.rs').read_text()
@@ -68,5 +68,5 @@ def verify():
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':[hex(w) for w in windows],
         'hook_addresses':[hex(h) for h in HOOKS],'hook_abi_bytes':24,'ordinary_hook_slot_bytes':16,'text_relocations':False,
         'ge_affecting_instructions':0,'runtime_test':'NOT RUN'})
-    print('PASS: native imports, C++ example, 29 game windows, 10 vtable slots, GE audit, exports and payload inventory')
+    print('PASS: native imports, C++ example, 31 game windows, 10 vtable slots, GE audit, exports and payload inventory')
 if __name__=='__main__': verify()

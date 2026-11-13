@@ -116,7 +116,8 @@ pub fn build() -> Result<(), &'static str> {
     for (i, slot) in table.iter_mut().enumerate() {
         *slot = word(source + i as u32 * 4);
     }
-    let replace: [(u32, u32); 8] = [
+    let replace: [(u32, u32); 9] = [
+        (SLOT_UPDATE, v_update as *const () as u32),
         (SLOT_COUNT, v_count as *const () as u32),
         (SLOT_TITLE, v_title as *const () as u32),
         (SLOT_DESCRIBE, v_describe as *const () as u32),
@@ -367,6 +368,10 @@ extern "C" fn v_frame(this: u32) {
         return;
     }
     remember(page, row);
+    if pad != 0 && word(pad + PAD_PRESSED) & native::help_button() != 0 {
+        press_help();
+        return;
+    }
     if count < 2 || pad == 0 {
         return;
     }
@@ -384,6 +389,71 @@ extern "C" fn v_frame(this: u32) {
     write_byte(this + WINDOW_ROW, 0);
     write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
     native::sound(TONE_MOVE);
+}
+
+// ---- Diagnostic: (−) in Mod Options opens the game's Village/Hub help ----
+//
+// What phase 1 of `work/purple-lib-mod-help/PLAN.md` measures: whether `0x65ed60` opens the help
+// from the Options page, whether the window keeps still while the copy's update waits, and what
+// the help leaves in the button guide. `forge_onUpdate` logs the values (`log_help_diagnostic`).
+
+/// The help opened from Mod Options is open: the copy's update waits.
+static HELP_OPEN_FROM_OPTIONS: AtomicBool = AtomicBool::new(false);
+/// At the press: `NO_HELP`, manager-cell +0x200 and +0x1a4, whether the help opened; the guide's
+/// preset and flags before opening and after the close.
+pub static DIAG: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+pub const DIAG_NO_HELP: usize = 0;
+pub const DIAG_BLOCK: usize = 1;
+pub const DIAG_OPEN_BLOCK: usize = 2;
+pub const DIAG_OPENED: usize = 3;
+pub const DIAG_PRESET: usize = 4;
+pub const DIAG_FLAGS: usize = 5;
+pub const DIAG_PRESET_AFTER: usize = 6;
+pub const DIAG_FLAGS_AFTER: usize = 7;
+
+/// The help screen object, or 0.
+fn help_object() -> u32 {
+    let cell = word(base() + GUIDE_CELL);
+    if cell == 0 { 0 } else { native::ui_object(cell, 0, HELP_OBJECT) }
+}
+fn help_is_open() -> bool {
+    let help = help_object();
+    help != 0 && word(help + HELP_MODE_FIELD) != 0xff
+}
+
+/// The help button while browsing: open the game's Village/Hub help over the window.
+fn press_help() {
+    let cell = word(base() + GUIDE_CELL);
+    DIAG[DIAG_NO_HELP].store(word(base() + NO_HELP), Ordering::Relaxed);
+    DIAG[DIAG_BLOCK].store(if cell == 0 { 0xffff } else { byte(cell + UI_CELL_HELP_BLOCK) as u32 }, Ordering::Relaxed);
+    DIAG[DIAG_OPEN_BLOCK].store(if cell == 0 { 0xffff } else { word(cell + UI_CELL_OPEN_BLOCK) }, Ordering::Relaxed);
+    if let Some(guide) = guide() {
+        DIAG[DIAG_PRESET].store(word(guide + GUIDE_PRESET), Ordering::Relaxed);
+        DIAG[DIAG_FLAGS].store(word(guide + GUIDE_FLAGS), Ordering::Relaxed);
+    }
+    native::help_open(DIAGNOSTIC_CATEGORY, 0xffff);
+    let opened = help_is_open();
+    DIAG[DIAG_OPENED].store(opened as u32, Ordering::Relaxed);
+    HELP_OPEN_FROM_OPTIONS.store(opened, Ordering::Release);
+    EVENTS.push(Event::HelpDiagnostic { stage: 1 });
+}
+
+/// The copy's slot 0x4c: ForGame's update, except while the help opened from Mod Options is open,
+/// when the window takes no input; once that help has closed, the window redraws and goes on.
+extern "C" fn v_update(this: u32) {
+    if HELP_OPEN_FROM_OPTIONS.load(Ordering::Acquire) {
+        if help_is_open() {
+            return;
+        }
+        HELP_OPEN_FROM_OPTIONS.store(false, Ordering::Release);
+        if let Some(guide) = guide() {
+            DIAG[DIAG_PRESET_AFTER].store(word(guide + GUIDE_PRESET), Ordering::Relaxed);
+            DIAG[DIAG_FLAGS_AFTER].store(word(guide + GUIDE_FLAGS), Ordering::Relaxed);
+        }
+        write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
+        EVENTS.push(Event::HelpDiagnostic { stage: 2 });
+    }
+    native::forgame_update(this);
 }
 
 /// Record a long cursor row's value while browsing: the last one before A is the value a cancel

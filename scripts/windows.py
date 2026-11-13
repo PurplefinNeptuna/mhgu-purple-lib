@@ -34,6 +34,8 @@ WINDOWS = [
     (0x65e8cc, 'call: button guide, add an extra entry (icon, label)'),
     (0x6439ec, 'call: button guide layout (guide, preset, flags, 1)'),
     (0x65f858, 'call: L/R swapped for ZL/ZR'),
+    (0x65ed60, 'call: open the help screen (category, topic)'),
+    (0x65f830, 'call: the help button mask'),
     (0x172e52c, 'GNU note with the build ID'),
 ]
 

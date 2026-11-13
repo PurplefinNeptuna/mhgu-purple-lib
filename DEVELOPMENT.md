@@ -1,11 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r12 DEVELOPMENT candidate at `build/purple-lib/candidates/r12/`, ran on
-MHGURecomp; r11 works on Eden and MHGURecomp (user runs). API version 2 only (up to 255 rows a set, rows up to 65535
-values, a no-wrap flag, `value_text`, action rows, the input hold, and r12's
-`purplelib_options_shown`/`_row` for drawing beside a page), hold to repeat in every row, and a cancel that restores long rows.
-Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. r6 is the last accepted build (Eden with Please do
-Better r31, English and Chinese; r4 on Ryubing and MHGURecomp too); its ZIP is in
+**Current state.** r13 DEVELOPMENT diagnostic at `build/purple-lib/candidates/r13/`, not run: r12
+plus phase 1 of `work/purple-lib-mod-help/PLAN.md` ((−) in Mod Options opens the Village/Hub help;
+the copy's slot 0x4c waits while it is open). r12 ran on MHGURecomp and r11 on Eden too. API
+version 2 only: rows up to 65535 values, up to 255 rows a set, a no-wrap flag, `value_text`, action
+rows, the input hold, `purplelib_options_shown`/`_row`. Please do Better and Purple-lib Tester
+(`mods/purple-lib-tester`) use it. The last released build is r6; its ZIP is in
 `build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
 [tester steps](TESTING.md); [results](EVIDENCE.json).
 
