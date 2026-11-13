@@ -5,7 +5,7 @@ Options window, under **Options > Mod Options**, and its help in the game's help
 mod does not link against Purple-lib. Look each function up by name at run time, so your mod
 still loads and works when Purple-lib is missing.
 
-This is API version 2, from Purple-lib r11: up to 255 rows a set, rows of up to 65535 values,
+This is API version 2, which Purple-lib r15 and later provide: up to 255 rows a set, rows of up to 65535 values,
 action rows that open a mod's own window, and an input hold for that window. Its records do not
 fit those of earlier Purple-lib versions, or the other way round.
 
@@ -60,9 +60,9 @@ uint32_t purplelib_api_version(void);                         // returns 2
 bool purplelib_add_options(const PurpleLibOptions *options);
 bool purplelib_add_help(const PurpleLibHelp *help);
 void purplelib_hold_input(void);                              // every frame your own window is open
-bool purplelib_options_shown(const PurpleLibOptions *options); // Purple-lib r12 and later
-int32_t purplelib_options_row(const PurpleLibOptions *options);  // Purple-lib r12 and later
-bool purplelib_add_set_help(const PurpleLibOptions *options,   // Purple-lib r15 and later
+bool purplelib_options_shown(const PurpleLibOptions *options);
+int32_t purplelib_options_row(const PurpleLibOptions *options);
+bool purplelib_add_set_help(const PurpleLibOptions *options,
                             const PurpleLibHelp *help);
 ```
 
@@ -177,21 +177,17 @@ while it does, else -1. Pass the same `PurpleLibOptions` you gave `purplelib_add
 with several sets can tell them apart. Both may be called from any thread.
 
 Ask them every frame from your `forge_onImGuiFreeRender` to draw something beside the page, such
-as a preview of your settings: it closes by itself, and `set` has already applied each change by
-the next frame. A preview that only draws takes no input, so do not hold the input for it. Purple-lib
-r12 added these two exports; look them up like the others and treat a missing one as "not shown",
-so your mod still registers with r11.
+as a preview of your settings. `shown` turns false as soon as the page leaves the screen, and `set`
+has already applied each change by the next frame. A preview that only draws takes no input, so do not hold the input for it.
 
 ### Your page's own help
 
 `purplelib_add_set_help(options, help)` adds a topic to your page's own help screen. Pass the
 `PurpleLibOptions` you gave `purplelib_add_options` (call that first) and a `PurpleLibHelp` whose
-`category` is 0. While your page is on screen, the button guide shows the game's help button,
-(−), or (+) if the player swapped them in the game's settings, with "Mod Help", and pressing it
-opens a help screen titled with your page's `title` and holding only your topics, in registration
-order. Pages, `open` and the rules are those of any help topic (below). Closing it returns to your
-page as it was. Up to 64 topics a page; 128 in all. Purple-lib r15 added the export; look it up
-like the others and treat a missing one as "no help screen".
+`category` is 0. While your page is on screen, the button guide shows "Mod Help" on the game's help
+button: (−), or (+) if the player swapped the two in the game's settings. Pressing it opens a help
+screen titled with your page's `title` that holds only your topics, in registration order. Pages, `open` and the rules are those of any help topic (below). Closing it returns to your
+page as it was. Up to 64 topics a page; 128 in all.
 
 ## Help topics
 

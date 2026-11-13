@@ -28,13 +28,12 @@
  * - purplelib_options_shown(&OPTIONS) says whether the Options window is showing your page right
  *   now, and purplelib_options_row(&OPTIONS) which row the cursor is on (-1 when not shown). Pass
  *   the same record you registered. Ask every frame from your ImGui callback to draw something
- *   beside the page, such as a preview; it goes away by itself when the player switches to another
- *   mod's page or closes the window. Purple-lib r12 and later export them; look them up like the
- *   others and treat a missing one as "not shown".
- * - purplelib_add_set_help(&OPTIONS, &topic) gives your page its own help screen: while the page is
- *   on screen, the game's help button, (−) (or (+) if the player swapped them), opens a help titled
- *   with your page's title that holds only your topics. Call it after purplelib_add_options, with
- *   category 0. Purple-lib r15 and later export it.
+ *   beside the page, such as a preview. Stop drawing it when shown turns false: the player switched
+ *   to another mod's page or closed the window.
+ * - purplelib_add_set_help(&OPTIONS, &topic) gives your page its own help screen. While the page is
+ *   on screen, the game's help button opens it: (−), or (+) if the player swapped the two. It is
+ *   titled with your page's title and holds only your topics. Call it after purplelib_add_options,
+ *   with category 0.
  * - Read your own window's buttons with Forge's input (forge_input_isDown in forge/input.h), not
  *   with ImGui's controller navigation: on MHGURecomp, ImGui gets no controller input while its
  *   overlay (its settings or the Forge menu) is closed, and Forge's input works on every host.
@@ -149,8 +148,8 @@ typedef struct {
     void (*action)(void *context, uint32_t index);
 } PurpleLibOptions;
 
-/* A help topic, added after the game's own topics in one help screen. Its pages turn with Left
- * and Right like the game's. */
+/* A help topic. In one of the game's help screens it comes after the game's own topics. Its pages
+ * turn with Left and Right like the game's. */
 typedef struct {
     /* sizeof(PurpleLibHelp): 28 on the Switch. */
     uint32_t size;
@@ -183,8 +182,8 @@ _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 2 record size");
 #endif
 
 /* The exports, looked up by these names in Purple-lib's NRO: purplelib_api_version,
- * purplelib_add_options, purplelib_add_help and purplelib_hold_input, and from Purple-lib r12
- * purplelib_options_shown and purplelib_options_row, and from r15 purplelib_add_set_help. */
+ * purplelib_add_options, purplelib_add_help, purplelib_add_set_help, purplelib_hold_input,
+ * purplelib_options_shown and purplelib_options_row. */
 typedef uint32_t (*PurpleLibVersionFn)(void);
 typedef void (*PurpleLibHoldInputFn)(void);
 typedef bool (*PurpleLibOptionsShownFn)(const PurpleLibOptions *options);

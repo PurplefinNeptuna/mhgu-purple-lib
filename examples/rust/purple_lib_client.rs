@@ -2,10 +2,9 @@
 //! Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //!
 //! This module adds one Mod Options page (five rows, with a help topic of its own) and one help
-//! topic (two pages) through
-//! Purple-lib, and the plugin still loads when Purple-lib is not installed. Purple-lib puts other
-//! mods' settings in the game's own Options window, under Options > Mod Options, and their topics
-//! in the game's help screens. Your plugin does not link against it: it finds Purple-lib's
+//! topic (two pages) through Purple-lib. The plugin still loads when Purple-lib is not installed.
+//! Purple-lib puts other mods' settings in the game's own Options window, under Options > Mod
+//! Options, and their topics in the game's help screens. Your plugin does not link against it: it finds Purple-lib's
 //! exported functions at run time.
 //!
 //! Copy this file into your plugin's `src/` and call it from your Forge callbacks:
@@ -85,13 +84,12 @@
 //! - `purplelib_options_shown(&OPTIONS)` says whether the Options window is showing your page
 //!   right now, and `purplelib_options_row(&OPTIONS)` which row the cursor is on (-1 when not
 //!   shown). Pass the same record you registered. Ask every frame from your ImGui callback to draw
-//!   something beside the page, such as a preview; it goes away by itself when the player switches
-//!   to another mod's page or closes the window. Purple-lib r12 and later export them; look them
-//!   up like the others and treat a missing one as "not shown".
-//! - `purplelib_add_set_help(&OPTIONS, &topic)` gives your page its own help screen: while the page
-//!   is on screen, the game's help button, (−) (or (+) if the player swapped them), opens a help
-//!   titled with your page's title that holds only your topics. Call it after `purplelib_add_options`,
-//!   with `category` 0. Purple-lib r15 and later export it.
+//!   something beside the page, such as a preview. Stop drawing it when shown turns false: the
+//!   player switched to another mod's page or closed the window.
+//! - `purplelib_add_set_help(&OPTIONS, &topic)` gives your page its own help screen. While the page
+//!   is on screen, the game's help button opens it: (−), or (+) if the player swapped the two. It is
+//!   titled with your page's title and holds only your topics. Call it after
+//!   `purplelib_add_options`, with `category` 0.
 //! - Read your own window's buttons with Forge's input (`forge::input::Input`), not with ImGui's
 //!   controller navigation: on MHGURecomp, ImGui gets no controller input while its overlay (its
 //!   settings or the Forge menu) is closed, and Forge's input works on every host.
@@ -190,7 +188,7 @@ pub struct Options {
     pub action: Option<extern "C" fn(*mut c_void, u32)>,
 }
 
-/// A help topic, added after the game's own topics in one help screen.
+/// A help topic. In one of the game's help screens it comes after the game's own topics.
 #[repr(C)]
 pub struct Help {
     /// `size_of::<Help>()`: 28 on the Switch.
@@ -221,9 +219,9 @@ const FRENCH: u32 = 2;
 //
 // This example keeps four settings: Enabled (Off/On) and Strength (Low/Medium/High), two labels
 // rows; Volume (0% to 100% in steps of 5), a numbers row that stops at both ends; and Letter (the
-// 24 Greek letters), a text row that wraps. A value is 0-based in every row. A fifth row, Window,
-// is an action row that opens the mod's own window. Purple-lib never
-// stores them: it asks `get` when it draws and calls `set` when the player changes one.
+// 24 Greek letters), a text row that wraps. A value is 0-based in every row. Purple-lib never
+// stores them: it asks `get` when it draws and calls `set` when the player changes one. A fifth
+// row, Window, is an action row that opens the mod's own window.
 
 /// Your mod's own state. `get` and `set` run inside the game's update, so they only read and
 /// store these values.
@@ -237,7 +235,7 @@ static SETTINGS: [&AtomicU32; 4] = [&ENABLED, &STRENGTH, &VOLUME, &LETTER];
 static SAVE: AtomicBool = AtomicBool::new(false);
 static WINDOW: AtomicBool = AtomicBool::new(false);
 /// `purplelib_hold_input`, `purplelib_options_shown` and `purplelib_options_row`, found at
-/// registration; 0 until then, or when this Purple-lib lacks them.
+/// registration; 0 when Purple-lib is missing.
 static HOLD_INPUT: AtomicU32 = AtomicU32::new(0);
 static OPTIONS_SHOWN: AtomicU32 = AtomicU32::new(0);
 static OPTIONS_ROW: AtomicU32 = AtomicU32::new(0);
@@ -533,11 +531,14 @@ pub enum Registered {
 /// Register with Purple-lib whose NRO is mapped at `base`.
 pub fn register_at(m: &mut impl Memory, base: u32) -> Registered {
     let lookup = |m: &mut _, name: &[u8]| nro_symbol(m, base, name);
-    let (Some(version), Some(add_options), Some(add_help), Some(hold_input)) = (
+    let (Some(version), Some(add_options), Some(add_help), Some(add_set_help), Some(hold_input), Some(shown), Some(row)) = (
         lookup(m, b"purplelib_api_version"),
         lookup(m, b"purplelib_add_options"),
         lookup(m, b"purplelib_add_help"),
+        lookup(m, b"purplelib_add_set_help"),
         lookup(m, b"purplelib_hold_input"),
+        lookup(m, b"purplelib_options_shown"),
+        lookup(m, b"purplelib_options_row"),
     ) else {
         return Registered::Missing;
     };
@@ -547,22 +548,19 @@ pub fn register_at(m: &mut impl Memory, base: u32) -> Registered {
         return Registered::OtherVersion(version);
     }
     HOLD_INPUT.store(hold_input, Ordering::Release);
-    // Optional: a Purple-lib before r12 lacks them, and the page is then never reported shown.
-    OPTIONS_SHOWN.store(lookup(m, b"purplelib_options_shown").unwrap_or(0), Ordering::Release);
-    OPTIONS_ROW.store(lookup(m, b"purplelib_options_row").unwrap_or(0), Ordering::Release);
-    let add_options = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Options) -> bool>(add_options as usize) };
-    let add_help = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Help) -> bool>(add_help as usize) };
-    let (options, help) = (add_options(&OPTIONS.0), add_help(&HELP.0));
-    // Optional: a Purple-lib before r15 has no page help screens. Add its topics after the page.
-    if let Some(add_set_help) = lookup(m, b"purplelib_add_set_help") {
-        // SAFETY: Purple-lib's `purplelib_add_set_help`, at its loaded address.
-        let add_set_help = unsafe {
-            core::mem::transmute::<usize, extern "C" fn(*const Options, *const Help) -> bool>(add_set_help as usize)
-        };
-        if options && !add_set_help(&OPTIONS.0, &SET_HELP.0) {
-            return Registered::Refused { options, help: false };
-        }
-    }
+    OPTIONS_SHOWN.store(shown, Ordering::Release);
+    OPTIONS_ROW.store(row, Ordering::Release);
+    // SAFETY: as above.
+    let (add_options, add_help, add_set_help) = unsafe {
+        (
+            core::mem::transmute::<usize, extern "C" fn(*const Options) -> bool>(add_options as usize),
+            core::mem::transmute::<usize, extern "C" fn(*const Help) -> bool>(add_help as usize),
+            core::mem::transmute::<usize, extern "C" fn(*const Options, *const Help) -> bool>(add_set_help as usize),
+        )
+    };
+    let options = add_options(&OPTIONS.0);
+    // The page's help topics go after the page itself.
+    let help = add_help(&HELP.0) && options && add_set_help(&OPTIONS.0, &SET_HELP.0);
     if options && help { Registered::Done } else { Registered::Refused { options, help } }
 }
 

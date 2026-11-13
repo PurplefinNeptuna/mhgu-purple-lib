@@ -2,11 +2,10 @@
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //
 // This file adds one Mod Options page (five rows, with a help topic of its own) and one help topic
-// (two pages) through
-// Purple-lib, and the plugin still loads when Purple-lib is not installed. It is written as the
-// workspace's C++ plugin template is: g++ -std=c++17, no exceptions, no RTTI, no standard
-// library. Copy the `purple` namespace into your plugin.cpp and call it from your Forge callbacks,
-// as the two at the bottom of this file do.
+// (two pages) through Purple-lib. The plugin still loads when Purple-lib is not installed. It builds
+// like the C++ plugin template: g++ -std=c++17, no exceptions, no RTTI, no standard library. Copy
+// the `purple` namespace into your plugin.cpp and call it from your Forge callbacks, as the three at
+// the bottom of this file do.
 //
 // What happens, in order:
 //
@@ -154,8 +153,7 @@ uint32_t find_purple_lib() {
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile bool g_save_pending = false;
 volatile bool g_window_open = false;
-// purplelib_hold_input, found at registration, and purplelib_options_shown and
-// purplelib_options_row, which a Purple-lib before r12 lacks (then nullptr).
+// Purple-lib's functions the plugin calls after registration; nullptr when Purple-lib is missing.
 PurpleLibHoldInputFn g_hold_input = nullptr;
 PurpleLibOptionsShownFn g_options_shown = nullptr;
 PurpleLibOptionsRowFn g_options_row = nullptr;
@@ -272,25 +270,28 @@ const PurpleLibHelp SET_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, row_help_t
 
 enum class Registered { Done, Missing, OtherVersion, Refused };
 
-// Find Purple-lib and register both records. Missing is normal when Purple-lib is not installed.
+// Find Purple-lib and register the three records. Missing is normal when Purple-lib is not
+// installed.
 Registered register_with_purple_lib() {
     const uint32_t base = find_purple_lib();
     if (!base) return Registered::Missing;
     auto version = reinterpret_cast<PurpleLibVersionFn>(nro_symbol(base, "purplelib_api_version"));
     auto add_options = reinterpret_cast<PurpleLibAddOptionsFn>(nro_symbol(base, "purplelib_add_options"));
     auto add_help = reinterpret_cast<PurpleLibAddHelpFn>(nro_symbol(base, "purplelib_add_help"));
+    auto add_set_help = reinterpret_cast<PurpleLibAddSetHelpFn>(nro_symbol(base, "purplelib_add_set_help"));
     auto hold_input = reinterpret_cast<PurpleLibHoldInputFn>(nro_symbol(base, "purplelib_hold_input"));
-    if (!version || !add_options || !add_help || !hold_input) return Registered::Missing;
+    auto options_shown = reinterpret_cast<PurpleLibOptionsShownFn>(nro_symbol(base, "purplelib_options_shown"));
+    auto options_row = reinterpret_cast<PurpleLibOptionsRowFn>(nro_symbol(base, "purplelib_options_row"));
+    if (!version || !add_options || !add_help || !add_set_help || !hold_input || !options_shown || !options_row)
+        return Registered::Missing;
     // Another version lays out the records differently: do not register.
     if (version() != PURPLELIB_API_VERSION) return Registered::OtherVersion;
     g_hold_input = hold_input;
-    g_options_shown = reinterpret_cast<PurpleLibOptionsShownFn>(nro_symbol(base, "purplelib_options_shown"));
-    g_options_row = reinterpret_cast<PurpleLibOptionsRowFn>(nro_symbol(base, "purplelib_options_row"));
+    g_options_shown = options_shown;
+    g_options_row = options_row;
     const bool options = add_options(&OPTIONS);
-    bool help = add_help(&HELP);
-    // Optional: a Purple-lib before r15 has no page help screens. Add its topics after the page.
-    auto add_set_help = reinterpret_cast<PurpleLibAddSetHelpFn>(nro_symbol(base, "purplelib_add_set_help"));
-    if (options && add_set_help && !add_set_help(&OPTIONS, &SET_HELP)) help = false;
+    // The page's help topics go after the page itself.
+    const bool help = add_help(&HELP) && options && add_set_help(&OPTIONS, &SET_HELP);
     return options && help ? Registered::Done : Registered::Refused;
 }
 
@@ -320,7 +321,7 @@ extern "C" void forge_onUpdate(float) {
 extern "C" void forge_onImGuiFreeRender() {
     if (purple::g_options_shown && purple::g_options_shown(&purple::OPTIONS)) {
         // The cursor's row on the page, for the preview to show what it changes.
-        const int32_t row = purple::g_options_row ? purple::g_options_row(&purple::OPTIONS) : -1;
+        const int32_t row = purple::g_options_row(&purple::OPTIONS);
         // Draw the preview here with ImGui; it takes no input, so the Options window keeps working.
         (void)row;
     }
