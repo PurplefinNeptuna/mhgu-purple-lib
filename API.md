@@ -60,6 +60,8 @@ uint32_t purplelib_api_version(void);                         // returns 2
 bool purplelib_add_options(const PurpleLibOptions *options);
 bool purplelib_add_help(const PurpleLibHelp *help);
 void purplelib_hold_input(void);                              // every frame your own window is open
+bool purplelib_options_shown(const PurpleLibOptions *options); // Purple-lib r12 and later
+int32_t purplelib_options_row(const PurpleLibOptions *options);  // Purple-lib r12 and later
 ```
 
 Both `add` functions copy the record and return false when they refuse it: a wrong `size`, a
@@ -163,6 +165,20 @@ tap toggles the focused window's menu layer, and holding Y opens ImGui's window 
 and R move the focus to another window, yours included. The input hold does not stop this,
 because ImGui reads Forge's input, not the game's. On MHGURecomp, ImGui gets no controller input
 with its overlay closed, so Y does nothing there.
+
+### Drawing beside your page
+
+`purplelib_options_shown(options)` is true while the Options window shows your page: from when it
+opens on it or L and R reach it, until L and R leave it or the window closes, the forced close
+included. `purplelib_options_row(options)` is the row under the cursor (0-based, across pages)
+while it does, else -1. Pass the same `PurpleLibOptions` you gave `purplelib_add_options`, so a mod
+with several sets can tell them apart. Both may be called from any thread.
+
+Ask them every frame from your `forge_onImGuiFreeRender` to draw something beside the page, such
+as a preview of your settings: it closes by itself, and `set` has already applied each change by
+the next frame. A preview that only draws takes no input, so do not hold the input for it. Purple-lib
+r12 added these two exports; look them up like the others and treat a missing one as "not shown",
+so your mod still registers with r11.
 
 ## Help topics
 

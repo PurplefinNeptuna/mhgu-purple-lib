@@ -32,9 +32,14 @@
 //!     }
 //! }
 //!
-//! // Your own window, opened by the "Window" row. The plugin needs forge-rs's `imgui` feature.
+//! // Your own window, opened by the "Window" row, and a preview beside the Options window while
+//! // your page is on screen. The plugin needs forge-rs's `imgui` feature.
 //! #[unsafe(no_mangle)]
 //! pub extern "C" fn forge_onImGuiFreeRender() {
+//!     if purple_lib_client::page_shown() {
+//!         // Draw a preview of your settings; `purple_lib_client::page_row()` is the cursor's row.
+//!         // It takes no input, so the Options window keeps working under it.
+//!     }
 //!     if purple_lib_client::window_open() {
 //!         // Keep the game from reacting to the buttons while the window is open.
 //!         purple_lib_client::hold_input();
@@ -75,6 +80,12 @@
 //! - While your own window is open, call `purplelib_hold_input` every frame: the game then gets no
 //!   controller input, and your window, which reads Forge's input, still does. When the calls stop,
 //!   the game gets its input back once every button is up.
+//! - `purplelib_options_shown(&OPTIONS)` says whether the Options window is showing your page
+//!   right now, and `purplelib_options_row(&OPTIONS)` which row the cursor is on (-1 when not
+//!   shown). Pass the same record you registered. Ask every frame from your ImGui callback to draw
+//!   something beside the page, such as a preview; it goes away by itself when the player switches
+//!   to another mod's page or closes the window. Purple-lib r12 and later export them; look them
+//!   up like the others and treat a missing one as "not shown".
 //! - Read your own window's buttons with Forge's input (`forge::input::Input`), not with ImGui's
 //!   controller navigation: on MHGURecomp, ImGui gets no controller input while its overlay (its
 //!   settings or the Forge menu) is closed, and Forge's input works on every host.
@@ -218,8 +229,11 @@ static LETTER: AtomicU32 = AtomicU32::new(0);
 static SETTINGS: [&AtomicU32; 4] = [&ENABLED, &STRENGTH, &VOLUME, &LETTER];
 static SAVE: AtomicBool = AtomicBool::new(false);
 static WINDOW: AtomicBool = AtomicBool::new(false);
-/// `purplelib_hold_input`, found at registration; 0 until then.
+/// `purplelib_hold_input`, `purplelib_options_shown` and `purplelib_options_row`, found at
+/// registration; 0 until then, or when this Purple-lib lacks them.
 static HOLD_INPUT: AtomicU32 = AtomicU32::new(0);
+static OPTIONS_SHOWN: AtomicU32 = AtomicU32::new(0);
+static OPTIONS_ROW: AtomicU32 = AtomicU32::new(0);
 
 /// Label pointer arrays. Every string handed to Purple-lib stays valid for the whole run, because
 /// the game's interface keeps the pointers: `c"..."` literals in statics are.
@@ -335,6 +349,29 @@ pub fn hold_input() {
     }
 }
 
+/// Whether the Options window shows this example's page now; call it every frame from your ImGui
+/// callback.
+pub fn page_shown() -> bool {
+    let shown = OPTIONS_SHOWN.load(Ordering::Acquire);
+    if shown == 0 {
+        return false;
+    }
+    // SAFETY: Purple-lib's `purplelib_options_shown`, found by `register_at`.
+    let shown = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Options) -> bool>(shown as usize) };
+    shown(&OPTIONS.0)
+}
+
+/// The row under the cursor on this example's page, or -1 when the page is not on screen.
+pub fn page_row() -> i32 {
+    let row = OPTIONS_ROW.load(Ordering::Acquire);
+    if row == 0 {
+        return -1;
+    }
+    // SAFETY: Purple-lib's `purplelib_options_row`, found by `register_at`.
+    let row = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Options) -> i32>(row as usize) };
+    row(&OPTIONS.0)
+}
+
 /// The window closed after a change. This runs from Purple-lib's `forge_onUpdate`, so it could
 /// save here; this example flags its own `forge_onUpdate` instead, to keep file access in one place.
 extern "C" fn closed(_: *mut c_void) {
@@ -389,7 +426,7 @@ pub static HELP: Record<Help> = Record(Help {
 // `nn::ro::LookupSymbol` finds only the game's own modules, and Forge has no lookup for another
 // plugin's symbols. So the plugin walks the process's memory map with svcQueryMemory, looking for
 // a readable and executable mapping that starts with an NRO header and defines
-// `purplelib_api_version`, then reads the other three functions from the same symbol table.
+// `purplelib_api_version`, then reads the other functions from the same symbol table.
 
 /// Reads `out.len()` bytes at `address`, or returns false without touching unmapped memory. On the
 /// Switch it checks every range with svcQueryMemory first (`switch::Process`), so a mapping that is
@@ -480,6 +517,9 @@ pub fn register_at(m: &mut impl Memory, base: u32) -> Registered {
         return Registered::OtherVersion(version);
     }
     HOLD_INPUT.store(hold_input, Ordering::Release);
+    // Optional: a Purple-lib before r12 lacks them, and the page is then never reported shown.
+    OPTIONS_SHOWN.store(lookup(m, b"purplelib_options_shown").unwrap_or(0), Ordering::Release);
+    OPTIONS_ROW.store(lookup(m, b"purplelib_options_row").unwrap_or(0), Ordering::Release);
     let add_options = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Options) -> bool>(add_options as usize) };
     let add_help = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Help) -> bool>(add_help as usize) };
     let (options, help) = (add_options(&OPTIONS.0), add_help(&HELP.0));

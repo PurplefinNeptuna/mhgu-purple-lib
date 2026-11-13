@@ -1,8 +1,9 @@
 # Purple-lib: development
 
-**Current state.** r11 DEVELOPMENT candidate at `build/purple-lib/candidates/r11/`, works on Eden and MHGURecomp (user run; Ryubing not run): API
-version 2 only (up to 255 rows a set, rows up to 65535 values, a no-wrap flag, `value_text`, action rows and the input
-hold for a mod's own window), hold to repeat in every row, and a cancel that restores long rows.
+**Current state.** r12 DEVELOPMENT candidate at `build/purple-lib/candidates/r12/`, not run; r11
+works on Eden and MHGURecomp (user run). API version 2 only (up to 255 rows a set, rows up to 65535
+values, a no-wrap flag, `value_text`, action rows, the input hold, and r12's
+`purplelib_options_shown`/`_row` for drawing beside a page), hold to repeat in every row, and a cancel that restores long rows.
 Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. r6 is the last accepted build (Eden with Please do
 Better r31, English and Chinese; r4 on Ryubing and MHGURecomp too); its ZIP is in
 `build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
@@ -83,6 +84,12 @@ state 2 stored at `0x5e6274`), which then calls slot 0x84 (this, page, row, reco
 ForGame (`0x5e69cc`). The copy's slot 0x84 sees state 2 on an action row and leaves editing as
 `0x5e5bc4` does (`0x54ecc0(+0x4c, 0)`, state 1, the dirty bit), then queues `Event::Action` for
 `forge_onUpdate`, which calls the set's `action`. get and set are never called for action rows.
+
+Shown and row (`window.rs`): `prepare` sets `OPEN` when it puts the copy on the window and
+`restore` clears it, on the runner's close and the forced close alike; slot 0x94 writes the cursor's
+set row into `CURSOR` every update. `purplelib_options_shown(options)` is `OPEN` and the set on
+screen being the one registered with `options` (the caller's record address, kept by
+`purplelib_add_options`); `purplelib_options_row` adds `CURSOR`, else -1. Atomics only, any thread.
 
 Input hold (`core/src/hold.rs`, `src/input.rs`): each `purplelib_hold_input` call keeps the block
 for 10 pad updates; after the calls stop it lasts until every button is up in Forge's input

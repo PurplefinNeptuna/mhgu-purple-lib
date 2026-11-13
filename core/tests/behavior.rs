@@ -571,7 +571,7 @@ fn registration_closes_at_the_freeze_and_holds_every_set() {
 #[test]
 fn the_export_names_are_the_ones_api_md_documents() {
     let doc = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../API.md")).unwrap();
-    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP, api::EXPORT_HOLD_INPUT] {
+    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP, api::EXPORT_HOLD_INPUT, api::EXPORT_OPTIONS_SHOWN, api::EXPORT_OPTIONS_ROW] {
         assert!(doc.contains(std::str::from_utf8(name).unwrap()));
     }
     assert!(doc.contains(&format!("returns {}", api::API_VERSION)));
@@ -665,7 +665,7 @@ fn the_rust_example_finds_the_api_in_the_real_nro() {
     };
     let mut memory = Bytes(std::fs::read(nro).unwrap());
     let listing = std::fs::read_to_string(symbols).unwrap();
-    for name in ["purplelib_api_version", "purplelib_add_options", "purplelib_add_help", "purplelib_hold_input"] {
+    for name in ["purplelib_api_version", "purplelib_add_options", "purplelib_add_help", "purplelib_hold_input", "purplelib_options_shown", "purplelib_options_row"] {
         let nm = listing
             .lines()
             .find_map(|l| l.strip_suffix(&format!(" T {name}")).map(|a| u32::from_str_radix(a, 16).unwrap()))

@@ -38,9 +38,21 @@ pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {
     if size as usize != core::mem::size_of::<Options>() {
         return counted(false);
     }
+    let address = options as u32;
     // SAFETY: as above, with the size this build reads.
     let options = unsafe { *options };
-    counted(OPTIONS.add(options, api::options_acceptable(&options)).is_ok())
+    let added = OPTIONS.add(options, api::options_acceptable(&options));
+    if let Ok(index) = added {
+        ADDRESSES[index].store(address, Ordering::Release);
+    }
+    counted(added.is_ok())
+}
+
+/// Per registered set: the address of the record its mod passed, which `purplelib_options_shown`
+/// and `purplelib_options_row` are asked about.
+static ADDRESSES: [AtomicU32; api::MAX_SETS] = [const { AtomicU32::new(0) }; api::MAX_SETS];
+pub fn address(index: usize) -> u32 {
+    ADDRESSES.get(index).map_or(0, |a| a.load(Ordering::Acquire))
 }
 fn counted(added: bool) -> bool {
     if !added {

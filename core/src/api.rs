@@ -12,6 +12,8 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 pub const API_VERSION: u32 = 2;
 pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
 pub const EXPORT_HOLD_INPUT: &[u8] = b"purplelib_hold_input";
+pub const EXPORT_OPTIONS_SHOWN: &[u8] = b"purplelib_options_shown";
+pub const EXPORT_OPTIONS_ROW: &[u8] = b"purplelib_options_row";
 pub const EXPORT_ADD_OPTIONS: &[u8] = b"purplelib_add_options";
 pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
 

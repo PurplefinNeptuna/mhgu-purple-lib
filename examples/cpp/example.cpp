@@ -153,8 +153,11 @@ uint32_t find_purple_lib() {
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile bool g_save_pending = false;
 volatile bool g_window_open = false;
-// purplelib_hold_input, found at registration.
+// purplelib_hold_input, found at registration, and purplelib_options_shown and
+// purplelib_options_row, which a Purple-lib before r12 lacks (then nullptr).
 PurpleLibHoldInputFn g_hold_input = nullptr;
+PurpleLibOptionsShownFn g_options_shown = nullptr;
+PurpleLibOptionsRowFn g_options_row = nullptr;
 
 // Every string handed to Purple-lib stays valid for the whole run, because the game's interface
 // keeps the pointers: string literals and static arrays are.
@@ -270,6 +273,8 @@ Registered register_with_purple_lib() {
     // Another version lays out the records differently: do not register.
     if (version() != PURPLELIB_API_VERSION) return Registered::OtherVersion;
     g_hold_input = hold_input;
+    g_options_shown = reinterpret_cast<PurpleLibOptionsShownFn>(nro_symbol(base, "purplelib_options_shown"));
+    g_options_row = reinterpret_cast<PurpleLibOptionsRowFn>(nro_symbol(base, "purplelib_options_row"));
     const bool options = add_options(&OPTIONS);
     const bool help = add_help(&HELP);
     return options && help ? Registered::Done : Registered::Refused;
@@ -296,8 +301,15 @@ extern "C" void forge_onUpdate(float) {
     }
 }
 
-// Your own window, opened by the Window row.
+// Your own window, opened by the Window row, and a preview beside the Options window while this
+// example's page is on screen.
 extern "C" void forge_onImGuiFreeRender() {
+    if (purple::g_options_shown && purple::g_options_shown(&purple::OPTIONS)) {
+        // The cursor's row on the page, for the preview to show what it changes.
+        const int32_t row = purple::g_options_row ? purple::g_options_row(&purple::OPTIONS) : -1;
+        // Draw the preview here with ImGui; it takes no input, so the Options window keeps working.
+        (void)row;
+    }
     if (purple::g_window_open) {
         // Keep the game from reacting to the buttons while the window is open.
         if (purple::g_hold_input) purple::g_hold_input();

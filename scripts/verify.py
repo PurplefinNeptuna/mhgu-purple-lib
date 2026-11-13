@@ -24,7 +24,7 @@ def verify():
     if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(path) or receipt.get('source_sha256')!=source_hashes():
         raise ValueError('Build receipt differs from the staged NRO or current sources')
     exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
-    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','purplelib_api_version','purplelib_add_options','purplelib_add_help','purplelib_hold_input','init','fini'}:
+    if exports!={'forge_onLoad','forge_onInit','forge_onUpdate','purplelib_api_version','purplelib_add_options','purplelib_add_help','purplelib_hold_input','purplelib_options_shown','purplelib_options_row','init','fini'}:
         raise ValueError('Unexpected plugin exports: '+str(exports))
     imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
     available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))

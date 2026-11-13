@@ -30,6 +30,11 @@ static READY: AtomicBool = AtomicBool::new(false);
 /// The set on screen, as its position among the sets on show.
 static SET: AtomicUsize = AtomicUsize::new(0);
 /// Registry indices of the sets whose `set` ran since the window opened (bit per set).
+/// The window is open with the copy (from `prepare` for Mod Options to `restore`), and the cursor's
+/// set row there, from `v_frame`: what `purplelib_options_shown` and `purplelib_options_row` answer,
+/// from any thread.
+static OPEN: AtomicBool = AtomicBool::new(false);
+static CURSOR: AtomicU32 = AtomicU32::new(0);
 const _: () = assert!(api::MAX_SETS % 32 == 0);
 static CHANGED: [AtomicU32; api::MAX_SETS / 32] = [const { AtomicU32::new(0) }; api::MAX_SETS / 32];
 
@@ -147,7 +152,9 @@ pub fn prepare(menu: u32, mods: bool) -> bool {
     if mods && available() {
         SET.store(0, Ordering::Relaxed);
         CHANGED.iter().for_each(|w| w.store(0, Ordering::Relaxed));
+        CURSOR.store(0, Ordering::Relaxed);
         write_word(window, ours());
+        OPEN.store(true, Ordering::Release);
     } else {
         write_word(window, forgame());
     }
@@ -160,8 +167,28 @@ pub fn restore(menu: u32) -> bool {
     if word(window) != ours() {
         return false;
     }
+    OPEN.store(false, Ordering::Release);
     write_word(window, forgame());
     true
+}
+
+/// The registered set whose mod passed `options` is the one on screen.
+fn on_screen(options: *const Options) -> bool {
+    OPEN.load(Ordering::Acquire) && current().is_some_and(|(set, _)| registry::address(set) == options as u32)
+}
+
+/// True while the Options window is open on the set registered with `options` (the record the mod
+/// passed to `purplelib_add_options`): from when it opens or L/R reach it, to when L/R leave it or
+/// the window closes, the forced close included. Any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn purplelib_options_shown(options: *const Options) -> bool {
+    on_screen(options)
+}
+
+/// The row under the cursor (0-based, across pages) while that set is on screen, else -1.
+#[unsafe(no_mangle)]
+pub extern "C" fn purplelib_options_row(options: *const Options) -> i32 {
+    if on_screen(options) { CURSOR.load(Ordering::Acquire) as i32 } else { -1 }
 }
 
 /// After the window closed (from `forge_onUpdate`): `closed` for every set changed while it was open.
@@ -328,6 +355,7 @@ extern "C" fn v_frame(this: u32) {
     }
     let pad = word(base() + PAD_CELL);
     let (page, row) = (half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
+    CURSOR.store(pages::row_index(page, row) as u32, Ordering::Release);
     let state = word(this + WINDOW_STATE);
     if state == STATE_EDITING {
         if pad != 0 {

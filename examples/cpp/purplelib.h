@@ -25,6 +25,12 @@
  * - While your own window is open, call purplelib_hold_input every frame: the game then gets no
  *   controller input, and your window, which reads Forge's input, still does. When the calls stop,
  *   the game gets its input back once every button is up.
+ * - purplelib_options_shown(&OPTIONS) says whether the Options window is showing your page right
+ *   now, and purplelib_options_row(&OPTIONS) which row the cursor is on (-1 when not shown). Pass
+ *   the same record you registered. Ask every frame from your ImGui callback to draw something
+ *   beside the page, such as a preview; it goes away by itself when the player switches to another
+ *   mod's page or closes the window. Purple-lib r12 and later export them; look them up like the
+ *   others and treat a missing one as "not shown".
  * - Read your own window's buttons with Forge's input (forge_input_isDown in forge/input.h), not
  *   with ImGui's controller navigation: on MHGURecomp, ImGui gets no controller input while its
  *   overlay (its settings or the Forge menu) is closed, and Forge's input works on every host.
@@ -171,10 +177,13 @@ _Static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 2 record size")
 _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 2 record size");
 #endif
 
-/* The four exports, looked up by these names in Purple-lib's NRO: purplelib_api_version,
- * purplelib_add_options, purplelib_add_help and purplelib_hold_input. */
+/* The exports, looked up by these names in Purple-lib's NRO: purplelib_api_version,
+ * purplelib_add_options, purplelib_add_help and purplelib_hold_input, and from Purple-lib r12
+ * purplelib_options_shown and purplelib_options_row. */
 typedef uint32_t (*PurpleLibVersionFn)(void);
 typedef void (*PurpleLibHoldInputFn)(void);
+typedef bool (*PurpleLibOptionsShownFn)(const PurpleLibOptions *options);
+typedef int32_t (*PurpleLibOptionsRowFn)(const PurpleLibOptions *options);
 typedef bool (*PurpleLibAddOptionsFn)(const PurpleLibOptions *options);
 typedef bool (*PurpleLibAddHelpFn)(const PurpleLibHelp *help);
 
