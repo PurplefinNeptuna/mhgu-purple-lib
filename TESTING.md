@@ -3,14 +3,14 @@
 Purple-lib is API version 2: up to 255 rows a set, rows of up to 65535 values, action rows that
 open a mod's own window with the game's input held, rows that stop at their ends, holding Left or
 Right to keep stepping, and, new in r15, a help screen of each page's own. Install Please do
-Better r33 and Purple-lib Tester r9 beside it.
+Better r34 and Purple-lib Tester r9 beside it.
 
 ## Steps
 
 1. Run Purple-lib Tester's TESTING.md (`mods/purple-lib-tester/TESTING.md`), its page help step
    above all, in the village and in a quest.
-2. On Please do Better's page (which has no help of its own), the guide shows no (−) entry and
-   (−) does nothing.
+2. On Please do Better's page, (−) opens its own help, titled "Please do Better", with its one
+   topic (Please do Better's TESTING.md has the details).
 3. Closing by itself: in a quest, open Mod Options, change a Please do Better value and leave the
    window open until the quest fails, which closes the menu. Please do Better's `Saved:` line
    should appear. Afterwards the village or hub Help shows the game's topics as before.
