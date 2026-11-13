@@ -1,1 +1,1 @@
-{ global: forge_onLoad; forge_onInit; forge_onUpdate; forge_onImGuiInit; forge_onImGuiRender; forge_onImGuiFreeRender; init; fini; local: *; };
+{ global: forge_onLoad; forge_onInit; forge_onUpdate; purplelib_api_version; purplelib_add_options; purplelib_add_help; init; fini; local: *; };

@@ -13,7 +13,6 @@ WINDOWS = [
     (0x66fd7c, 'hook: start menu slot 0x8c, submenu help line'),
     (0x674da0, 'hook: Options page runner (menu), lobby index 14 and quest index 10'),
     (0x674e7c, 'hook: Options close helper (menu), the forced close'),
-    (0x5ab188, 'hook: cUIOHelp open (help, category, topic, flag), probe only'),
     (0x5ab7c0, 'hook: cUIOHelp topic grid fill (help)'),
     (0x5ababc, 'hook: cUIOHelp page view draw, mode 1 (help)'),
     (0x5aa968, 'hook: cUIOHelp mode switch (help, mode, force)'),

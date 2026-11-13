@@ -1,16 +1,16 @@
 //! Mod Options in the game's own Options window (start menu object 31, `cUIOOptionWindowForGame`).
 //! The window is opened through the game's Options runner with its vtable pointer swapped for a
-//! copy of ForGame's whose count, title, describe, get, set, redraw and per-frame slots are ours.
-//! The shared base update keeps input, paging, editing and B: every Left or Right in editing calls
-//! the set slot at once, and B restores the value the row had when A was pressed.
+//! copy of ForGame's whose count, title, describe, get, set, redraw and per-frame slots are ours;
+//! those call the registered mods (`registry`). The shared base update keeps input, paging,
+//! editing and B: every Left or Right in editing calls the set slot at once, and B restores the
+//! value the row had when A was pressed.
 use crate::native::{self, base};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
-use crate::EVENTS;
+use crate::registry;
 use core::cell::UnsafeCell;
-use core::ffi::CStr;
-use core::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
-use purple_lib_core::events::Event;
-use purple_lib_core::pages::{self, MAX_LABELS, MAX_ROWS, Row, Set, TEST_SETS};
+use core::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
+use purple_lib_core::api::Options;
+use purple_lib_core::pages;
 use purple_lib_core::*;
 
 const WORDS: usize = VTABLE_HEADER_WORDS + VTABLE_WORDS;
@@ -20,22 +20,25 @@ unsafe impl Sync for Table {}
 static TABLE: Table = Table(UnsafeCell::new([0; WORDS]));
 static READY: AtomicBool = AtomicBool::new(false);
 
-/// The set on screen, and every row's value, kept for the session.
+/// The set on screen, as its position among the sets on show.
 static SET: AtomicUsize = AtomicUsize::new(0);
-static VALUES: [[AtomicU8; MAX_ROWS]; 2] = [const { [const { AtomicU8::new(0) }; MAX_ROWS] }; 2];
+/// Registry indices of the sets whose `set` ran since the window opened (bit per set).
+static CHANGED: AtomicU32 = AtomicU32::new(0);
 
-pub fn sets() -> &'static [Set] {
-    &TEST_SETS
+/// The set on screen: registry index and record.
+fn current() -> Option<(usize, Options)> {
+    let count = registry::shown_sets();
+    if count == 0 {
+        return None;
+    }
+    registry::shown(SET.load(Ordering::Relaxed) % count)
 }
-fn set() -> &'static Set {
-    &sets()[SET.load(Ordering::Relaxed) % sets().len()]
-}
-pub fn value(set: usize, row: usize) -> u8 {
-    VALUES[set][row].load(Ordering::Relaxed)
-}
-fn row_at(page: u32, row: u32) -> Option<(usize, &'static Row)> {
+/// The row at the window's (page, row) of the set on screen, with its checked label count.
+fn row_at(page: u32, row: u32) -> Option<(usize, Options, u32, usize)> {
+    let (set, options) = current()?;
     let index = pages::row_index(page, row);
-    set().rows.get(index).map(|r| (index, r))
+    let labels = registry::label_count(set, index);
+    (index < options.row_count as usize && labels >= 2).then_some((set, options, index as u32, labels))
 }
 
 /// The address an instance stores for the copy: slot 0, after the two header words.
@@ -54,9 +57,6 @@ pub fn build() -> Result<(), &'static str> {
     }
     if FORGAME_SLOTS.iter().any(|&(slot, offset)| word(forgame() + slot) != base() + offset) {
         return Err("Inactive: Options window vtable differs");
-    }
-    if sets().iter().any(|s| !s.valid()) || sets().len() > VALUES.len() {
-        return Err("Inactive: an option set is invalid");
     }
     // SAFETY: called before any hook is installed, so nothing reads the table during this write.
     let table = unsafe { &mut *TABLE.0.get() };
@@ -79,6 +79,11 @@ pub fn build() -> Result<(), &'static str> {
     Ok(())
 }
 
+/// Whether Mod Options has anything to show: some mod's set passed the check.
+pub fn available() -> bool {
+    READY.load(Ordering::Acquire) && registry::shown_sets() > 0
+}
+
 /// The start menu's Options window, when its vtable is ForGame's or our copy.
 fn window(menu: u32) -> Option<u32> {
     let objects = word(menu + MENU_OBJECTS);
@@ -90,8 +95,9 @@ fn window(menu: u32) -> Option<u32> {
 /// Options. False when the window is missing or has a vtable this plugin does not know.
 pub fn prepare(menu: u32, mods: bool) -> bool {
     let Some(window) = window(menu) else { return false };
-    if mods && READY.load(Ordering::Acquire) {
+    if mods && available() {
         SET.store(0, Ordering::Relaxed);
+        CHANGED.store(0, Ordering::Relaxed);
         write_word(window, ours());
     } else {
         write_word(window, forgame());
@@ -100,63 +106,83 @@ pub fn prepare(menu: u32, mods: bool) -> bool {
 }
 
 /// Put ForGame's vtable back; true when the copy was on the window.
-pub fn restore(menu: u32) -> Option<u8> {
-    let window = window(menu)?;
+pub fn restore(menu: u32) -> bool {
+    let Some(window) = window(menu) else { return false };
     if word(window) != ours() {
-        return None;
+        return false;
     }
     write_word(window, forgame());
-    Some(SET.load(Ordering::Relaxed) as u8)
+    true
+}
+
+/// After the window closed (from `forge_onUpdate`): `closed` for every set changed while it was open.
+pub fn notify_closed() {
+    let changed = CHANGED.swap(0, Ordering::AcqRel);
+    for (set, options) in (0..registry::shown_sets()).filter_map(registry::shown) {
+        if changed & (1 << set) != 0 {
+            if let Some(closed) = options.closed {
+                closed(options.context);
+            }
+        }
+    }
 }
 
 // The slots. `this` is the window the base update or redraw calls through.
 
 extern "C" fn v_count(_this: u32) -> u32 {
-    set().rows.len() as u32
+    current().map_or(0, |(_, o)| o.row_count)
 }
 
+/// The game's text setter `strlen`s the title, so a null from the mod becomes an empty title.
 extern "C" fn v_title(_this: u32) -> *const u8 {
-    set().title.as_ptr().cast()
+    let title = current().map_or(core::ptr::null(), |(_, o)| (o.title.unwrap())(o.context, registry::language()));
+    if title.is_null() { c"".as_ptr().cast() } else { title.cast() }
 }
 
-/// Fill the caller's row record: kind 8 shows `label[value]`, values 0..labels-1 wrapping.
+/// Fill the caller's row record: kind 8 shows `label[value]`, values 0..labels-1 wrapping. A row
+/// the mod now describes with another label count than at the check is left blank.
 extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
-    let Some((_, row)) = row_at(page, row) else { return };
-    let labels = row.labels.len().min(MAX_LABELS);
-    write_word(record + RECORD_NAME, row.name.as_ptr() as u32);
+    let Some((_, options, index, labels)) = row_at(page, row) else { return };
+    let Some(described) = registry::row(&options, index) else { return };
+    if described.label_count as usize != labels {
+        return;
+    }
+    write_word(record + RECORD_NAME, described.name as u32);
     write_word(record + RECORD_KIND, KIND_LABELS);
     write_byte(record + RECORD_WRAP, 1);
     write_half(record + RECORD_MIN, 0);
     write_half(record + RECORD_MAX, labels as u16 - 1);
     write_byte(record + RECORD_LABEL_COUNT, labels as u8);
-    for (i, label) in row.labels[..labels].iter().enumerate() {
-        write_word(record + RECORD_LABELS + i as u32 * 4, label.as_ptr() as u32);
+    for i in 0..labels {
+        // SAFETY: `row_acceptable` checked `labels` non-null pointers at `described.labels`.
+        let label = unsafe { *described.labels.add(i) };
+        write_word(record + RECORD_LABELS + i as u32 * 4, label as u32);
     }
 }
 
 extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
-    let set_index = SET.load(Ordering::Relaxed) % sets().len();
-    match row_at(page, row) {
-        Some((index, row)) => pages::shown_value(value(set_index, index), row.labels.len()) as u32,
-        None => 0,
-    }
+    let Some((_, options, index, labels)) = row_at(page, row) else { return 0 };
+    let value = (options.get.unwrap())(options.context, index);
+    if (value as usize) < labels { value } else { 0 }
 }
 
-/// Called on every Left or Right while editing, and with the old value on B: applied at once.
+/// Called on every Left or Right while editing, and with the old value on B: passed on at once.
 extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
-    let set_index = SET.load(Ordering::Relaxed) % sets().len();
-    let Some((index, row)) = row_at(page, row) else { return };
-    if (value as usize) < row.labels.len() {
-        VALUES[set_index][index].store(value as u8, Ordering::Relaxed);
-        EVENTS.push(Event::Set { set: set_index as u8, row: index as u8, value: value as u8 });
+    let Some((set, options, index, labels)) = row_at(page, row) else { return };
+    if (value as usize) < labels {
+        (options.set.unwrap())(options.context, index, value);
+        CHANGED.fetch_or(1 << set, Ordering::AcqRel);
     }
 }
 
 /// The base redraw, then the cursor row's help line, as ForGame's redraw does with its own.
 extern "C" fn v_redraw(this: u32) {
     native::base_redraw(this);
-    if let Some((_, row)) = row_at(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32) {
-        native::help_line(row.help);
+    let Some((_, options, index, _)) = row_at(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32) else { return };
+    if let Some(row) = registry::row(&options, index) {
+        if !row.help.is_null() {
+            native::help_line_raw(row.help);
+        }
     }
 }
 
@@ -164,7 +190,8 @@ extern "C" fn v_redraw(this: u32) {
 /// Left and Right and moves with Up and Down, and the base update reads only A, B, Left and Right,
 /// so nothing else in the window answers L or R.
 extern "C" fn v_frame(this: u32) {
-    if word(this + WINDOW_STATE) != STATE_BROWSING || sets().len() < 2 {
+    let count = registry::shown_sets();
+    if word(this + WINDOW_STATE) != STATE_BROWSING || count < 2 {
         return;
     }
     let pad = word(base() + PAD_CELL);
@@ -177,16 +204,12 @@ extern "C" fn v_frame(this: u32) {
     if !forward && pressed & l == 0 {
         return;
     }
-    let next = pages::next_set(SET.load(Ordering::Relaxed), sets().len(), forward);
+    let next = pages::next_set(SET.load(Ordering::Relaxed) % count, count, forward);
     SET.store(next, Ordering::Relaxed);
-    native::cursor_length(this + WINDOW_CURSOR, sets()[next].rows.len() as u32);
+    let rows = registry::shown(next).map_or(0, |(_, o)| o.row_count);
+    native::cursor_length(this + WINDOW_CURSOR, rows);
     write_half(this + WINDOW_PAGE, 0);
     write_byte(this + WINDOW_ROW, 0);
     write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
     native::sound(TONE_MOVE);
-    EVENTS.push(Event::Switched { set: next as u8, forward });
-}
-
-pub fn title(set: usize) -> &'static CStr {
-    sets()[set].title
 }

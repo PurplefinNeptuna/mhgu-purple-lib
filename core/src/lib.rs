@@ -2,6 +2,7 @@
 //! plugin. Offsets are main-relative, MHGU 1.4.0 (build FB08F1D20FD1204F); field offsets are from
 //! the object named beside them.
 #![no_std]
+pub mod api;
 pub mod events;
 pub mod help;
 pub mod install;
@@ -9,7 +10,7 @@ pub mod pages;
 pub mod signatures;
 
 /// Hooks, in the order of the first entries of `signatures::SIGNATURES`.
-pub const HOOK_COUNT: usize = 11;
+pub const HOOK_COUNT: usize = 10;
 pub const LOBBY_SIZER: usize = 0;
 pub const QUEST_SIZER: usize = 1;
 pub const LOBBY_FILL: usize = 2;
@@ -17,10 +18,9 @@ pub const QUEST_FILL: usize = 3;
 pub const SUBMENU_HELP: usize = 4;
 pub const OPTIONS_RUNNER: usize = 5;
 pub const OPTIONS_CLOSE: usize = 6;
-pub const HELP_OPEN: usize = 7;
-pub const HELP_FILL: usize = 8;
-pub const HELP_PAGE: usize = 9;
-pub const HELP_MODE: usize = 10;
+pub const HELP_FILL: usize = 7;
+pub const HELP_PAGE: usize = 8;
+pub const HELP_MODE: usize = 9;
 /// Every hook runs the original once with its own arguments and only reads or writes around it,
 /// so each may stack on another plugin's Forge hook (WishFinder hooks the sizers, fills and help
 /// line too).
@@ -116,6 +116,10 @@ pub const KIND_LABELS: u32 = 8;
 /// Menu pad (`sFestaPad`): pointer cell and the pressed-this-frame word of its menu view.
 pub const PAD_CELL: u32 = 0x188c670;
 pub const PAD_PRESSED: u32 = 0x6bfc;
+/// Session pointer cell (+0x30 is the local hunter index); its byte +0xa5 is the game language: 2 French,
+/// 3 Spanish, 4 German, 5 Italian, 7 Traditional and 8 Simplified Chinese, anything else English.
+pub const SESSION_CELL: u32 = 0x188ca48;
+pub const SESSION_LANGUAGE: u32 = 0xa5;
 /// Menu tone for a cursor step, as the window plays for a value change.
 pub const TONE_MOVE: u32 = 4;
 /// Help: the category table (19 pointers to 12-byte records {u16 table, u16 name, u8 count, u8,
@@ -200,8 +204,8 @@ pub const fn is_options(menu: Option<Menu>, top: u32) -> bool {
     }
 }
 
-/// Help category names for the log, from each record's name id in LbHelp (2..18). Categories 0
-/// and 1 read CommonHelpMsg and are the touch-panel screens' help (their names are inference).
+/// Help category names for the log and `API.md`, from each record's name id in LbHelp (2..18).
+/// Categories 0 and 1 read CommonHelpMsg and are the touch-panel screens' help (inference).
 pub const HELP_NAMES: [&str; HELP_CATEGORIES as usize] = [
     "Touch panels", "Panel schemes", "Hunter Search", "Item Box", "Soaratorium Lab", "Smithy",
     "Palico Armory", "Palico Board", "Felyne Bistro", "Melding Pot", "Trader", "Palico Scout",

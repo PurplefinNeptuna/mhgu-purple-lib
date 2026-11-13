@@ -1,6 +1,6 @@
-//! Hook detours: Options becomes a two-row submenu {Options, Mod Options} in the village/hub and
-//! quest start menus, the Options runner opens the window with the vtable its row needs, and a
-//! read-only probe reports every help open. Each detour runs the original once with its own
+//! Hook detours: while some mod has registered a Mod Options set, Options becomes a two-row
+//! submenu {Options, Mod Options} in the village/hub and quest start menus, and the Options runner
+//! opens the window with the vtable its row needs. Each detour runs the original once with its own
 //! arguments and only reads or writes around it.
 use crate::hooks::original;
 use crate::native::{self, base};
@@ -14,8 +14,10 @@ use purple_lib_core::*;
 pub static MOD_OPTIONS: &core::ffi::CStr = c"Mod Options";
 pub static MOD_OPTIONS_HELP: &core::ffi::CStr = c"Change the settings of your installed mods.";
 
+/// Hooks act once installed, and only when Mod Options has a set to show; otherwise Options opens
+/// the game's Options as without Purple-lib.
 fn active() -> bool {
-    ACTIVE.load(Ordering::Acquire)
+    ACTIVE.load(Ordering::Acquire) && window::available()
 }
 fn menu_of(menu: u32) -> Option<Menu> {
     Menu::from_vtable(word(menu).wrapping_sub(base()))
@@ -53,7 +55,6 @@ fn sizer(hook: usize, menu: u32, index: u32) -> u32 {
         return has;
     }
     native::submenu_rows(menu, SUBMENU_ROWS_SHOWN);
-    EVENTS.push(Event::Submenu { menu: menu_code(kind) });
     1
 }
 pub extern "C" fn lobby_sizer(menu: u32, index: u32) -> u32 {
@@ -110,21 +111,15 @@ pub extern "C" fn submenu_help(menu: u32) {
 /// The Options runner, both menus. Before its open step the window gets the vtable its submenu
 /// row needs; when the runner hands back (window closed) ForGame's is put back.
 pub extern "C" fn options_runner(menu: u32) -> u32 {
-    if active() && word(menu + MENU_STEP) == 0 {
-        let kind = options_menu(menu);
-        let mods = kind.is_some() && word(menu + MENU_ROW) == ROW_MOD_OPTIONS;
-        let event = if window::prepare(menu, mods) {
-            Event::Opened { menu: menu_code(kind.or(menu_of(menu))), row: mods as u8 }
-        } else {
-            Event::Foreign { menu: menu_code(menu_of(menu)) }
-        };
-        EVENTS.push(event);
+    if ACTIVE.load(Ordering::Acquire) && word(menu + MENU_STEP) == 0 {
+        let mods = active() && options_menu(menu).is_some() && word(menu + MENU_ROW) == ROW_MOD_OPTIONS;
+        if !window::prepare(menu, mods) && mods {
+            EVENTS.push(Event::Foreign { menu: menu_code(menu_of(menu)) });
+        }
     }
     let result = call_original!(OPTIONS_RUNNER, fn(u32) -> u32, menu);
-    if result != 0 && active() {
-        if let Some(set) = window::restore(menu) {
-            EVENTS.push(Event::Closed { set, forced: false });
-        }
+    if result != 0 && ACTIVE.load(Ordering::Acquire) && window::restore(menu) {
+        EVENTS.push(Event::Closed { forced: false });
     }
     result
 }
@@ -132,23 +127,7 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
 /// The start menu's forced close of the Options page.
 pub extern "C" fn options_close(menu: u32) {
     call_original!(OPTIONS_CLOSE, fn(u32), menu);
-    if active() {
-        if let Some(set) = window::restore(menu) {
-            EVENTS.push(Event::Closed { set, forced: true });
-        }
+    if ACTIVE.load(Ordering::Acquire) && window::restore(menu) {
+        EVENTS.push(Event::Closed { forced: true });
     }
-}
-
-/// Probe: every request to open the help, with the category's topic count from the game's table.
-pub extern "C" fn help_open(help: u32, category: u32, topic: u32, flag: u32) {
-    if active() {
-        let topics = if category < HELP_CATEGORIES {
-            let record = word(base() + HELP_TABLE + category * 4);
-            if record == 0 { 0 } else { byte(record + HELP_RECORD_COUNT) }
-        } else {
-            0
-        };
-        EVENTS.push(Event::Help { category: category.min(255) as u8, topic: topic as u16, topics });
-    }
-    call_original!(HELP_OPEN, fn(u32, u32, u32, u32), help, category, topic, flag)
 }

@@ -1,15 +1,16 @@
-//! Mod help topics in the game's help. At start-up each category that gets topics is pointed at a
-//! plugin copy of its record, whose topic array is the game's topics followed by the added ones;
-//! the grid fill and the page view draw then get the added topics' text written over the native
-//! text they drew, and A on a topic that opens a window closes the help and shows that window.
+//! Mod help topics in the game's help. At the first update each category that got topics is
+//! pointed at a plugin copy of its record, whose topic array is the game's topics followed by the
+//! added ones; the grid fill and the page view draw then get the added topics' text written over
+//! the native text they drew, and A on a topic with an `open` callback closes the help and calls it.
 use crate::hooks::original;
 use crate::native::{self, base};
-use crate::platform::{byte, half, permissions, readable, word};
-use crate::{ACTIVE, EVENTS};
+use crate::platform::{byte, half, permissions, readable, word, write_word};
+use crate::{registry, ACTIVE, EVENTS};
 use core::cell::UnsafeCell;
-use core::sync::atomic::{AtomicU8, AtomicU32, Ordering};
+use core::sync::atomic::{AtomicU8, Ordering};
+use purple_lib_core::api::Help;
 use purple_lib_core::events::Event;
-use purple_lib_core::help::{self, CATEGORIES, MAX_TOPICS, TEST_TOPICS, Topic};
+use purple_lib_core::help::{self, CATEGORIES, MAX_TOPICS};
 use purple_lib_core::*;
 
 /// Per category: the record copy (3 words) and the topic array (16 bytes a topic).
@@ -26,20 +27,17 @@ static STORAGE: Shared = Shared(UnsafeCell::new(Storage {
 }));
 /// Native topic count per category once its copy is published; 0xff for a category left alone.
 static NATIVE: [AtomicU8; CATEGORIES] = [const { AtomicU8::new(0xff) }; CATEGORIES];
-/// The added topic whose window is open, as its index in `topics()` + 1; 0 for none.
-pub static WINDOW: AtomicU32 = AtomicU32::new(0);
+/// Per category, the registry index of each added topic in array order.
+static ADDED: [[AtomicU8; MAX_TOPICS]; CATEGORIES] = [const { [const { AtomicU8::new(0xff) }; MAX_TOPICS] }; CATEGORIES];
 
-pub fn topics() -> &'static [Topic] {
-    &TEST_TOPICS
-}
-
-/// The added topic at `index` of `category`'s array, with its index in `topics()`.
-fn added(category: u32, index: usize) -> Option<(usize, &'static Topic)> {
+/// The added topic at `index` of `category`'s array: its registry index and record.
+fn added(category: u32, index: usize) -> Option<(usize, Help)> {
     let native = NATIVE.get(category as usize)?.load(Ordering::Acquire);
     if native == 0xff || index < native as usize {
         return None;
     }
-    topics().iter().enumerate().filter(|(_, t)| t.category as u32 == category).nth(index - native as usize)
+    let number = ADDED[category as usize].get(index - native as usize)?.load(Ordering::Relaxed);
+    Some((number as usize, registry::HELP.get(number as usize)?))
 }
 
 /// One result line per category, for the start-up log.
@@ -49,16 +47,15 @@ pub struct Installed {
     pub added: u8,
 }
 
-/// Point every category that has test topics at its copy. Runs in `forge_onInit` after the hooks,
-/// before any help can open (the grid takes its size from the record when it opens).
+/// Point every category that got topics at its copy. Runs once, at the first update, after the
+/// registry's check and before any help can open (the grid takes its size from the record when it
+/// opens). Nothing is written for a category whose checks fail.
 pub fn install(out: &mut [Option<Installed>; CATEGORIES]) -> Result<(), &'static str> {
-    if topics().iter().any(|t| !t.valid()) {
-        return Err("a help topic is invalid");
-    }
-    // SAFETY: nothing points at the storage until the table word below is written.
+    // SAFETY: nothing points at the storage until a table word below is written.
     let storage = unsafe { &mut *STORAGE.0.get() };
     for category in help::FIRST_CATEGORY as usize..CATEGORIES {
-        let added = topics().iter().filter(|t| t.category as usize == category).count();
+        let mine = || registry::topics().filter(move |(_, t)| t.category as usize == category);
+        let added = mine().count();
         if added == 0 {
             continue;
         }
@@ -80,11 +77,12 @@ pub fn install(out: &mut [Option<Installed>; CATEGORIES]) -> Result<(), &'static
         for i in 0..native * 4 {
             words[i] = word(array + i as u32 * 4);
         }
-        for (n, topic) in topics().iter().filter(|t| t.category as usize == category).enumerate() {
-            let bytes = help::topic_record(table, topic.pages.len() as u8);
+        for (n, (number, topic)) in mine().enumerate() {
+            let bytes = help::topic_record(table, topic.page_count as u8);
             for w in 0..4 {
                 words[(native + n) * 4 + w] = u32::from_le_bytes(bytes[w * 4..w * 4 + 4].try_into().unwrap());
             }
+            ADDED[category][n].store(number as u8, Ordering::Relaxed);
         }
         let copy = &mut storage.records[category];
         for w in 0..3 {
@@ -94,7 +92,7 @@ pub fn install(out: &mut [Option<Installed>; CATEGORIES]) -> Result<(), &'static
         copy[1] = (copy[1] & !0xff) | (native + added) as u32;
         copy[2] = words.as_ptr() as u32;
         NATIVE[category].store(native as u8, Ordering::Release);
-        crate::platform::write_word(slot, copy.as_ptr() as u32);
+        write_word(slot, copy.as_ptr() as u32);
         out[category] = Some(Installed { category: category as u8, native: native as u8, added: added as u8 });
     }
     Ok(())
@@ -135,8 +133,9 @@ pub extern "C" fn grid_fill(help: u32) {
     for slot in 0..shown {
         let Some((_, topic)) = added(category, help::panel_topic(page, slot, columns, rows)) else { continue };
         let panel = word(help + HELP_PANELS + slot as u32 * 4);
-        if panel != 0 && word(panel + PANEL_STATE) != PANEL_HIDDEN {
-            native::text_set(panel, word(panel + PANEL_INSTANCE), word(panel + PANEL_PART), topic.title);
+        let title = (topic.title.unwrap())(topic.context, registry::language());
+        if panel != 0 && !title.is_null() && word(panel + PANEL_STATE) != PANEL_HIDDEN {
+            native::text_set(panel, word(panel + PANEL_INSTANCE), word(panel + PANEL_PART), title);
         }
     }
 }
@@ -148,27 +147,36 @@ pub extern "C" fn page_draw(help: u32) {
         return;
     }
     let Some((_, topic)) = added(word(help + HELP_CATEGORY), cursor_topic(help)) else { return };
-    let page = half(help + HELP_PAGE_INDEX) as usize;
-    native::text_set(help, HELP_TITLE_INSTANCE, HELP_TITLE_PART, topic.title);
-    native::body_set(help, HELP_BODY_INSTANCE, topic.pages[page.min(topic.pages.len() - 1)]);
+    let language = registry::language();
+    let page = (half(help + HELP_PAGE_INDEX) as u32).min(topic.page_count - 1);
+    let (title, body) = ((topic.title.unwrap())(topic.context, language), (topic.page.unwrap())(topic.context, language, page));
+    if !title.is_null() {
+        native::text_set(help, HELP_TITLE_INSTANCE, HELP_TITLE_PART, title);
+    }
+    if !body.is_null() {
+        native::body_set(help, HELP_BODY_INSTANCE, body);
+    }
 }
 
-/// After a mode switch: entering the page view on an added topic. A window topic closes the help
-/// at once (the update returns right after the switch) and opens its window.
+/// After a mode switch: entering the page view on an added topic with an `open` callback closes
+/// the help at once (the update returns right after the switch); `forge_onUpdate` then calls it.
 pub extern "C" fn mode_switch(help: u32, mode: u32, force: u32) {
     call_original!(HELP_MODE, fn(u32, u32, u32), help, mode, force);
     if !active() || word(help + HELP_MODE_FIELD) != HELP_PAGE_VIEW {
         return;
     }
-    let category = word(help + HELP_CATEGORY);
-    let index = cursor_topic(help);
-    let Some((number, topic)) = added(category, index) else { return };
-    let (category, topic_index, number8) = (category as u8, index.min(255) as u8, number as u8);
-    if topic.opens_window {
+    let Some((number, topic)) = added(word(help + HELP_CATEGORY), cursor_topic(help)) else { return };
+    if topic.open.is_some() {
         native::help_close(help);
-        WINDOW.store(number as u32 + 1, Ordering::Release);
-        EVENTS.push(Event::HelpWindow { category, topic: topic_index, number: number8 });
-    } else {
-        EVENTS.push(Event::HelpTopic { category, topic: topic_index, number: number8 });
+        EVENTS.push(Event::HelpOpen { number: number as u8 });
+    }
+}
+
+/// From `forge_onUpdate`: the topic's `open` callback.
+pub fn open(number: u8) {
+    if let Some(topic) = registry::HELP.get(number as usize) {
+        if let Some(open) = topic.open {
+            open(topic.context);
+        }
     }
 }

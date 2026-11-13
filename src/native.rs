@@ -34,21 +34,24 @@ pub fn sound(tone: u32) {
     unsafe { native!(MENU_SOUND, fn(u32, u32))(0, tone) }
 }
 /// The help bar's line: CommonMsg 14 is "%s", formatted with `text`, as `0x65e67c` does. The bar
-/// keeps the pointer, so `text` is static.
+/// keeps the pointer, so `text` must stay valid for the process.
 pub fn help_line(text: &'static core::ffi::CStr) {
-    unsafe { native!(HELP_BAR, fn(u32, u32, u32, u32, u32, u32, u32))(4, 0, 1, 14, 0, 1, text.as_ptr() as u32) }
+    help_line_raw(text.as_ptr())
+}
+pub fn help_line_raw(text: *const core::ffi::c_char) {
+    unsafe { native!(HELP_BAR, fn(u32, u32, u32, u32, u32, u32, u32))(4, 0, 1, 14, 0, 1, text as u32) }
 }
 /// The pad bits of L and R in the menu view, swapped as the player's L/R setting swaps them.
 pub fn shoulder_masks() -> (u32, u32) {
     unsafe { (native!(L_MASK, fn() -> u32)(), native!(R_MASK, fn() -> u32)()) }
 }
-/// Write a plain string into a UI part; the UI keeps the pointer, so `text` is static.
-pub fn text_set(object: u32, instance: u32, part: u32, text: &'static core::ffi::CStr) {
-    unsafe { native!(TEXT_SET, fn(u32, u32, u32, u32))(object, instance, part, text.as_ptr() as u32) }
+/// Write a plain string into a UI part; the UI keeps the pointer, so `text` must stay valid.
+pub fn text_set(object: u32, instance: u32, part: u32, text: *const core::ffi::c_char) {
+    unsafe { native!(TEXT_SET, fn(u32, u32, u32, u32))(object, instance, part, text as u32) }
 }
 /// Write a plain string into a message instance (the help page body).
-pub fn body_set(object: u32, instance: u32, text: &'static core::ffi::CStr) {
-    unsafe { native!(BODY_SET, fn(u32, u32, u32))(object, instance, text.as_ptr() as u32) }
+pub fn body_set(object: u32, instance: u32, text: *const core::ffi::c_char) {
+    unsafe { native!(BODY_SET, fn(u32, u32, u32))(object, instance, text as u32) }
 }
 /// Close the help as B on its topic grid does.
 pub fn help_close(help: u32) {

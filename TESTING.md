@@ -1,22 +1,19 @@
-# Testing Purple-lib r3
+# Testing Purple-lib r4
 
-r3 adds phase 2 of `work/mod-menus/PLAN.md` to the phase 1 window: three built-in help topics, two
-in Village/Hub and one in the Smithy, one of which opens an ImGui window. The tester's request is quoted in that plan.
+r4 is phase 3 of `work/mod-menus/PLAN.md`: the C API (`API.md`) replaces the built-in test pages
+and topics, and Please do Better r30 is its first client (phase 4). The Options window and the
+help code that ran in r3 are unchanged; what is new is that their content comes from registered
+mods. The tester's request is quoted in that plan.
 
 ## Steps
 
-The Options submenu and Mod Options are unchanged since r2, which ran on all three emulators, so
-only the help needs a run. Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing
-`portable/Logs/` (newest), MHGURecomp `recomplog.txt`.
+1. With Purple-lib r4 and Please do Better r30 installed, follow Please do Better's
+   `TESTING.md` (steps 1 to 5): its Mod Options page, the saved values and its help topic.
+2. With Purple-lib alone (Please do Better disabled), Options should open the game's Options
+   directly, with no two-row menu, and the help screens should show only the game's topics.
 
-1. Open Help in the village (the Help shown at the bottom right). The topic list should have a
-   second page holding "Purple-lib pages" and "Purple-lib window" after the game's 10 topics.
-   Open "Purple-lib pages": its title and three pages should read as Purple-lib's, page counter
-   1 / 3. Go back with B, then check a game topic still reads as before ("Settings & Search").
-2. Choose "Purple-lib window": the help should close and a "Purple-lib test window" appear.
-   Close it with B or its Close button, then open Help again.
-3. Open the Smithy's help: "Purple-lib smithy test" should follow the game's 12 topics, with two
-   pages. Open another facility's help (Courier, Palico Board) and check it is unchanged.
+Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing `portable/Logs/` (newest),
+MHGURecomp `recomplog.txt`.
 
 ## Log lines
 
@@ -24,17 +21,10 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r3 loaded: 11 hooks, Options submenu and 2 test option sets ready` | Every hook installed and the window copy built |
-| `help category 18 "Village/Hub": 10 game topics + 2 added` (and 5 "Smithy": 12 + 1) | The help topics went in |
-| `help topics not added: ...` | The help topics were refused; the rest works |
-| `help: topic 11 "Purple-lib pages" of category 18 "Village/Hub" opened` | An added topic's pages opened |
-| `help: topic 12 "Purple-lib window" ... handed to its window; help closed` / `help window closed` | The window hand-over |
-| `help category table main+0x176fd0c: RW (Some(3))` | The help table can be written after start-up |
-| `Options submenu shown (village/hub start menu)` | The two-row menu was sized for Options |
-| `game Options opened` / `Mod Options opened ... "Purple-lib test A"` | Which row opened the window |
-| `set "Purple-lib test A" row 3 "Sixteen labels" = "5" (value 4)` | A value change reached the mod at once |
-| `R pressed: now "Purple-lib test B"` | L/R switched sets |
-| `Mod Options closed (B)` or `(forced close)`, then one `values:` line per set | The window closed and the game's Options window got its own code back |
-| `help requested: category 18 "Village/Hub", 10 topics, topic list` | A help screen asked to open, and which category |
+| `r4 loaded: 10 hooks; API version 1` | Every hook installed and the window copy built |
+| `Mod Options: 1 sets` | Mods registered pages that passed the check |
+| `no Mod Options registered; Options opens the game's Options` | Nothing registered (step 2) |
+| `help category 18 "Village/Hub": 10 game topics + 1 added` | Registered help topics went in |
+| `registration calls refused`, `refused at the check`, `help topics not added` | A mod's registration was refused: send the log |
 | `Options submenu not added`, `unknown vtable`, `events dropped` | Problems: send the log |
 | `Inactive: ...` | Purple-lib refused to start; nothing was changed |

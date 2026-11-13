@@ -1,8 +1,8 @@
 # Purple-lib
 
-Adds a Mod Options entry to the game's Options menu and extra topics to the game's help
-screens, so other mods can show their settings and help in the game's own windows. This
-development build shows test settings and test help topics that change nothing in the game.
+A helper mod that lets other mods put their settings in the game's own Options window and add
+topics to the game's help screens. On its own it changes nothing: install it when a mod you use
+supports it, such as Please do Better.
 
 ## Requirements
 
@@ -12,7 +12,7 @@ development build shows test settings and test help topics that change nothing i
 ## Installation
 
 1. Close the emulator.
-2. Extract `purple-lib-r3-candidate.zip`.
+2. Extract `purple-lib-r4-candidate.zip`.
 3. Copy the whole `Purple-lib` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -21,10 +21,11 @@ development build shows test settings and test help topics that change nothing i
 
 ## Usage
 
-Open the start menu and choose **Options**. It now opens a small menu with two rows:
+When at least one installed mod uses Purple-lib, choosing **Options** in the start menu opens a
+small menu with two rows:
 
 - **Options** opens the game's Options as before.
-- **Mod Options** opens the same window with mod settings.
+- **Mod Options** opens the same window with your mods' settings, one page set per mod.
 
 | Action | Input |
 | --- | --- |
@@ -36,24 +37,18 @@ Open the start menu and choose **Options**. It now opens a small menu with two r
 | Put the setting back as it was | B while changing it |
 | Close the window | B |
 
-A setting takes effect as soon as you change it with Left or Right. If you swapped L and R
-with ZL and ZR in the game's settings, use ZL and ZR instead.
+A setting takes effect as soon as you change it with Left or Right. If you swapped L and R with
+ZL and ZR in the game's settings, use ZL and ZR instead.
 
-This build has no settings of its own and adds no Plugin UI panel. Its two test sets, "Purple-lib
-test A" and "Purple-lib test B", keep their values until you close the game.
+Mods can also add topics to a help screen. They appear after the game's own topics and read like
+them. Some topics open the mod's own window instead and close the help.
 
-### Help topics
-
-Purple-lib's topics appear after the game's own in a help screen's topic list:
-
-- **Village/Hub** help: "Purple-lib pages" (three pages) and "Purple-lib window".
-- **Smithy** help: "Purple-lib smithy test" (two pages).
-
-Choosing "Purple-lib window" closes the help and opens a small window instead. Close that window
-with its Close button or B.
+Purple-lib has no settings of its own and adds no Plugin UI panel. If no installed mod uses it,
+Options opens the game's Options directly.
 
 ## Update and removal
 
 Close the emulator before updating or removing the mod. To update, replace the `Purple-lib`
-folder with the one from the new ZIP. To remove it, disable the package or delete its folder
-from the emulator's mod directory. Options then opens the game's Options directly again.
+folder with the one from the new ZIP. To remove it, disable the package or delete its folder from
+the emulator's mod directory. Mods that use Purple-lib keep working without it, through their own
+settings.

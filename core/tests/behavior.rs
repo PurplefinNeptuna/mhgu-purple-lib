@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 use purple_lib_core::events::*;
-use purple_lib_core::help::{self as help_topics, TEST_TOPICS};
+use purple_lib_core::api::{self, Help, Options, Refusal, Registry, Row};
+use purple_lib_core::help as help_topics;
+use std::ffi::{c_char, c_void};
 use purple_lib_core::install::*;
 use purple_lib_core::pages::*;
 use purple_lib_core::signatures::SIGNATURES;
@@ -12,7 +14,7 @@ fn word(window: &[u8; 64], index: usize) -> u32 {
 
 #[test]
 fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
-    let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab188, 0x5ab7c0, 0x5ababc, 0x5aa968];
+    let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab7c0, 0x5ababc, 0x5aa968];
     assert_eq!(SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(), targets);
     for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK, TEXT_SET, BODY_SET, HELP_CLOSE] {
         assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
@@ -94,19 +96,6 @@ fn no_set_reaches_the_positions_the_base_update_reserves() {
     for reserved in [row_index(2, 6), row_index(2, 7), row_index(3, 0)] {
         assert!(reserved >= MAX_ROWS, "{reserved}");
     }
-    for set in &TEST_SETS {
-        assert!(set.valid(), "{:?}", set.title);
-    }
-    let long = Set { title: c"x", rows: &[] };
-    assert!(!long.valid(), "an empty set");
-}
-
-#[test]
-fn the_test_sets_cover_two_pages_sixteen_labels_and_a_short_set() {
-    assert_eq!(TEST_SETS[0].rows.len(), 10);
-    assert!(TEST_SETS[0].rows.iter().any(|r| r.labels.len() == MAX_LABELS));
-    assert!(TEST_SETS[0].rows.iter().any(|r| r.labels.len() == 3));
-    assert_eq!(TEST_SETS[1].rows.len(), 3);
 }
 
 #[test]
@@ -123,18 +112,11 @@ fn l_and_r_wrap_between_sets() {
 #[test]
 fn events_survive_packing() {
     let all = [
-        Event::Submenu { menu: 1 },
         Event::NoRoom { menu: 0, rows: 1, help: 7 },
-        Event::Opened { menu: 1, row: 1 },
-        Event::Set { set: 1, row: 21, value: 15 },
-        Event::Switched { set: 0, forward: false },
-        Event::Closed { set: 1, forced: true },
-        Event::Foreign { menu: 0 },
-        Event::Help { category: 18, topic: 0xffff, topics: 10 },
-        Event::Help { category: 5, topic: 3, topics: 12 },
-        Event::HelpTopic { category: 18, topic: 10, number: 0 },
-        Event::HelpWindow { category: 18, topic: 11, number: 1 },
-        Event::WindowClosed,
+        Event::Foreign { menu: 1 },
+        Event::Closed { forced: true },
+        Event::Closed { forced: false },
+        Event::HelpOpen { number: 31 },
     ];
     for event in all {
         assert_eq!(Event::unpack(event.pack()), Some(event));
@@ -146,18 +128,18 @@ fn events_survive_packing() {
 fn a_full_ring_drops_the_newest_and_counts_it() {
     let ring = Ring::new();
     for i in 0..RING + 3 {
-        ring.push(Event::Submenu { menu: (i % 2) as u8 });
+        ring.push(Event::Foreign { menu: (i % 2) as u8 });
     }
     assert_eq!(ring.take_dropped(), 3);
     assert_eq!(ring.take_dropped(), 0);
     let mut n = 0;
     while let Some(event) = ring.pop() {
-        assert_eq!(event, Event::Submenu { menu: (n % 2) as u8 });
+        assert_eq!(event, Event::Foreign { menu: (n % 2) as u8 });
         n += 1;
     }
     assert_eq!(n, RING);
-    ring.push(Event::Foreign { menu: 1 });
-    assert_eq!(ring.pop(), Some(Event::Foreign { menu: 1 }));
+    ring.push(Event::HelpOpen { number: 1 });
+    assert_eq!(ring.pop(), Some(Event::HelpOpen { number: 1 }));
 }
 
 #[test]
@@ -334,25 +316,99 @@ fn the_grid_index_matches_the_games_arithmetic() {
 }
 
 #[test]
-fn the_test_topics_avoid_category_0_and_fit_a_page() {
-    for topic in &TEST_TOPICS {
-        assert!(topic.valid(), "{:?}", topic.title);
-        assert_ne!(topic.category, 0);
-        for page in topic.pages {
-            let text = page.to_str().unwrap();
-            assert!(text.split("\r\n").count() <= 5, "{text}");
-            assert!(text.split("\r\n").all(|line| line.len() <= 40), "{text}");
-            assert!(!text.contains('\n') || text.contains("\r\n"), "lines join with \\r\\n");
-        }
-    }
-    assert_eq!(TEST_TOPICS.iter().filter(|t| t.opens_window).count(), 1);
-    let bad = help_topics::Topic { category: 0, title: c"x", pages: &[c"x"], opens_window: false };
-    assert!(!bad.valid(), "category 0 is refused");
-}
-
-#[test]
 fn the_help_layout_constants_match_the_research() {
     assert_eq!(HELP_TABLE, 0x176fd0c);
     assert_eq!((HELP_GRID_COLUMNS, HELP_GRID_ROWS, HELP_GRID_PAGE), (0x92, 0x93, 0x94));
     assert_eq!((HELP_TITLE_INSTANCE, HELP_BODY_INSTANCE), (0x11, 0x14));
+}
+
+// ---- API ----
+static LABELS: [&std::ffi::CStr; 2] = [c"Off", c"On"];
+static LABEL_PTRS: [Ptr; 2] = [Ptr(LABELS[0].as_ptr()), Ptr(LABELS[1].as_ptr())];
+#[repr(transparent)]
+struct Ptr(*const c_char);
+unsafe impl Sync for Ptr {}
+extern "C" fn title(_: *mut c_void, _: u32) -> *const c_char {
+    c"Test mod".as_ptr()
+}
+extern "C" fn row(_: *mut c_void, _: u32, index: u32, out: *mut Row) -> bool {
+    unsafe {
+        (*out).name = c"Row".as_ptr();
+        (*out).labels = LABEL_PTRS.as_ptr().cast();
+        (*out).label_count = if index == 9 { 1 } else { 2 };
+    }
+    true
+}
+extern "C" fn get(_: *mut c_void, _: u32) -> u32 {
+    0
+}
+extern "C" fn set(_: *mut c_void, _: u32, _: u32) {}
+extern "C" fn page(_: *mut c_void, _: u32, _: u32) -> *const c_char {
+    c"Page".as_ptr()
+}
+fn options(rows: u32) -> Options {
+    Options {
+        size: std::mem::size_of::<Options>() as u32,
+        context: std::ptr::null_mut(),
+        title: Some(title),
+        row_count: rows,
+        row: Some(row),
+        get: Some(get),
+        set: Some(set),
+        closed: None,
+    }
+}
+fn help(category: u32, pages: u32) -> Help {
+    Help { size: std::mem::size_of::<Help>() as u32, context: std::ptr::null_mut(), category, page_count: pages, title: Some(title), page: Some(page), open: None }
+}
+
+#[test]
+fn a_record_must_carry_its_size_callbacks_and_limits() {
+    assert!(api::options_acceptable(&options(1)) && api::options_acceptable(&options(22)));
+    assert!(!api::options_acceptable(&options(0)) && !api::options_acceptable(&options(23)), "1..=22 rows");
+    let mut bad = options(2);
+    bad.size += 4;
+    assert!(!api::options_acceptable(&bad), "a record of another API size");
+    let mut bad = options(2);
+    bad.set = None;
+    assert!(!api::options_acceptable(&bad));
+    assert!(api::help_acceptable(&help(18, 1)) && api::help_acceptable(&help(1, 16)));
+    assert!(!api::help_acceptable(&help(0, 1)), "category 0, the touch panels, is refused");
+    assert!(!api::help_acceptable(&help(19, 1)) && !api::help_acceptable(&help(5, 0)) && !api::help_acceptable(&help(5, 17)));
+}
+
+#[test]
+fn a_row_needs_a_name_and_two_to_sixteen_non_null_labels() {
+    let mut out = Row { name: std::ptr::null(), help: std::ptr::null(), labels: std::ptr::null(), label_count: 0 };
+    row(std::ptr::null_mut(), 0, 0, &mut out);
+    assert!(api::row_acceptable(&out));
+    row(std::ptr::null_mut(), 0, 9, &mut out);
+    assert!(!api::row_acceptable(&out), "one label");
+    let nulls = [std::ptr::null::<c_char>(); 2];
+    let with_null = Row { name: c"Row".as_ptr(), help: std::ptr::null(), labels: nulls.as_ptr(), label_count: 2 };
+    assert!(!api::row_acceptable(&with_null), "a null label");
+}
+
+#[test]
+fn registration_closes_at_the_freeze_and_holds_sixteen_sets() {
+    let registry: Registry<Options, 16> = Registry::new();
+    assert_eq!(registry.get(0).map(|o| o.row_count), None, "nothing is read before the freeze");
+    for i in 0..16 {
+        assert_eq!(registry.add(options(2), true), Ok(i));
+    }
+    assert_eq!(registry.add(options(2), true), Err(Refusal::Full));
+    assert_eq!(registry.add(options(0), false), Err(Refusal::Invalid));
+    registry.freeze();
+    assert_eq!(registry.add(options(2), true), Err(Refusal::Closed));
+    assert_eq!(registry.len(), 16);
+    assert_eq!(registry.get(15).map(|o| o.row_count), Some(2));
+}
+
+#[test]
+fn the_export_names_are_the_ones_api_md_documents() {
+    let doc = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../API.md")).unwrap();
+    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP] {
+        assert!(doc.contains(std::str::from_utf8(name).unwrap()));
+    }
+    assert!(doc.contains(&format!("returns {}", api::API_VERSION)));
 }

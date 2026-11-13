@@ -1,11 +1,12 @@
 # Purple-lib: development
 
-**Current state.** r3 DEVELOPMENT candidate at `build/purple-lib/candidates/r3/`, accepted on Eden,
-Ryubing and MHGURecomp ("okay, all works as expected, continue"). It covers phases 1 and 2 of
-`work/mod-menus/PLAN.md`: the two-row Options submenu {Options, Mod Options} with two built-in test
-sets switched with L/R, and three built-in help topics (two in Village/Hub, one in the Smithy), one
-of which closes the help and opens an ImGui window. The C API (phase 3) is not written.
-[Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md); [results](EVIDENCE.json).
+**Current state.** r4 DEVELOPMENT candidate at `build/purple-lib/candidates/r4/`, not run; r3 is
+the last accepted build (Eden, Ryubing and MHGURecomp). r4 is phase 3 of `work/mod-menus/PLAN.md`:
+the C API (`API.md`) replaces r3's built-in test pages, test topics and test window, and the probes
+and per-action log lines are gone. Mods register Mod Options sets and help topics in their
+`forge_onInit`; with none registered the game's menus stay as they are. Please do Better r30 is the
+first client (phase 4). [Install](README.md); [status](DISTRIBUTION.json); [tester
+steps](TESTING.md); [results](EVIDENCE.json).
 
 ## Developing purple-lib
 
@@ -17,7 +18,8 @@ scanners, is `work/mod-menus/` (PLAN.md).
 
 ## Hooks
 
-Eleven Forge entry hooks. Each runs the original once with its own arguments and only reads or
+Ten Forge entry hooks. They act only while some mod's Mod Options set passed the check (the
+submenu) or for added help topics; otherwise each passes straight through. Each runs the original once with its own arguments and only reads or
 writes around it, so each may stack on another plugin's hook (WishFinder hooks the sizers, fills
 and help reader too, gated on top index 5). The installer's whitelist adds two displaced forms the
 template lacked: data processing with an immediate and no `pc` operand (`sub r1, r1, #4` at
@@ -31,10 +33,9 @@ template lacked: data processing with an immediate and no `pc` operand (`sub r1,
 | `0x66fd7c` | Slot 0x8c, submenu help line | At level 1 on row 1: "Change the settings of your installed mods." through `0x65e5bc(4,0,1,14,0,1,text)` |
 | `0x674da0` | Options page runner, both menus | At step +0x58 == 0: object 31's vtable = the copy for row 1, ForGame's for row 0; on a nonzero return, ForGame's back |
 | `0x674e7c` | Options close helper (forced close) | ForGame's vtable back |
-| `0x5ab188` | cUIOHelp open (help, category, topic, flag) | Probe: logs category, topic and the record's topic count |
-| `0x5ab7c0` | cUIOHelp topic grid fill (help) | Added topics on the grid page get their titles: panel slot j shows topic page x (columns x rows) + j; text through `0x56e808(panel, +0x50, +0x8c, title)`, skipping hidden panels (+0x88 = 2) |
-| `0x5ababc` | cUIOHelp page view draw, mode 1 (help) | On an added topic: title into instance 0x11 part 2, page +0xb0's text into instance 0x14 (`0x56fac8`) |
-| `0x5aa968` | cUIOHelp mode switch (help, mode, force) | Entering the page view (+0x4c = 1) on an added topic: logs it, or for a window topic closes the help (`0x5aaa7c(help, 0)`; the update returns right after the switch) and opens the window |
+| `0x5ab7c0` | cUIOHelp topic grid fill (help) | Added topics on the grid page get their titles (the mod's `title`): panel slot j shows topic page x (columns x rows) + j; text through `0x56e808(panel, +0x50, +0x8c, title)`, skipping hidden panels (+0x88 = 2) |
+| `0x5ababc` | cUIOHelp page view draw, mode 1 (help) | On an added topic: `title` into instance 0x11 part 2, `page(+0xb0)` into instance 0x14 (`0x56fac8`) |
+| `0x5aa968` | cUIOHelp mode switch (help, mode, force) | Entering the page view (+0x4c = 1) on an added topic with `open`: closes the help (`0x5aaa7c(help, 0)`; the update returns right after the switch) and queues `open` for `forge_onUpdate` |
 
 The runner has exactly two callers (`0x7904ac` lobby, `0x677f64` quest) and the close helper two
 (`0x7912f8`, `0x678574`), so every open of object 31 passes the runner hook and sets the vtable.
@@ -50,6 +51,11 @@ shared base update `0x5e5840` drives input: rows 8 a page, A to edit, Left/Right
 at once, A keeps, B restores the value from when A was pressed, B in browsing sets +0x80 = 2 and
 the runner closes the window.
 
+The slots call the set on screen (`registry`): 0x60 its `row_count`, 0x64 `title`, 0x68 `row`
+(skipped when the label count differs from the start-up check), 0x6c `get` (clamped below the label
+count), 0x74 `set` (marks the set changed), 0x90 the row's `help`. When the window closes,
+`forge_onUpdate` calls `closed` for every set changed while it was open.
+
 Rows are kind 8: the value shows as `label[value]` from the record (+0xe count, +0x10 sixteen
 `char*`), min 0, max labels - 1, wrapping. L/R: menu-pad pressed bits from `0x65f8c4`/`0x65f914`
 (0x100/0x200, 0x400/0x800 when the shoulder swap byte is set); the window's cursor uses Up/Down
@@ -59,16 +65,28 @@ row +0x59 to 0, the dirty bit +0x78, and plays tone 4.
 A set has at most 22 rows: the base update opens game confirm popups by position for any subclass
 (page 2 rows 6/7 and page 3 row 0 in editing).
 
+## API and registry
+
+`registry.rs` exports `purplelib_api_version` (1), `purplelib_add_options` and `purplelib_add_help`
+(`API.md`). The add calls copy the record into a fixed registry (`core/src/api.rs`: 16 sets, 32
+topics) after checking its size, required callbacks and ranges; they do not depend on Purple-lib's
+own `forge_onInit`. Forge runs every plugin's `forge_onLoad` and `forge_onInit` in turn
+(`tools/forge-local/source/forge/plugin.cpp` `forge_plugin_loadPlugins`), and `forge_onUpdate` starts
+afterwards from the game's update hook. So registration closes at Purple-lib's first update
+(`registry::freeze`), which calls every `title` and `row` once with the language then, records each
+row's label count, drops a set or topic whose callback fails, and then installs the help topics.
+The language passed to callbacks is session (`0x188ca48`) +0xa5, 0 before the session exists.
+
 ## Help topics
 
-`help::install` (in `forge_onInit`, after the hooks and before `ACTIVE`) handles each category 1..18
-that has topics. It checks the table word's page is RW (`svcQueryMemory`) and copies the
-category's 12-byte record and native topic array into plugin storage. It appends one 16-byte record
-per added topic: title, head and page ids are message 0.. of the category's body table (record
-+6), the page count is the topic's, and the lock is 0. It sets the copy's count byte (+4) and topic
-pointer (+8), then points the table word at the copy. The native record and topics are never
-written. All eight readers of the table are in cUIOHelp. The grid takes its size from the count at
-open, so topics go in before any help opens.
+`help::install` (at the first update, after the registry's check) handles each category 1..18
+that got topics. It checks the table word's page is RW (`svcQueryMemory`; RW on Eden, Ryubing and
+MHGURecomp) and copies the category's 12-byte record and native topic array into plugin storage. It
+appends one 16-byte record per added topic: title, head and page ids are message 0.. of the
+category's body table (record +6), the page count is the topic's, and the lock is 0. It sets the
+copy's count byte (+4) and topic pointer (+8), then points the table word at the copy. The native
+record and topics are never written. All eight readers of the table are in cUIOHelp. The grid takes
+its size from the count at open, so topics go in before any help opens.
 
 Category 0 is refused: its page view (mode 2) also sets a per-topic picture from a table clamped at
 24 entries. Pages are at most 16, so ids 0..15 of the body table (LbHelp or CommonHelpMsg, both
@@ -76,12 +94,13 @@ longer) stay valid. Page text uses `\r\n`, five lines at most.
 
 ## Logs
 
-Hooks push packed events into a 64-slot ring (`core/src/events.rs`); `forge_onUpdate` formats
-them. Log lines are listed in TESTING.md.
+A start-up line, the registry summary at the first update, and warnings for refusals and native
+problems. Hooks push packed events into a 64-slot ring (`core/src/events.rs`); `forge_onUpdate`
+logs them and runs the mods' `closed` and `open` there. Log lines are listed in TESTING.md.
 
 ## Do not
 
-- Write the help category table before the start-up probe shows it writable on every emulator (Eden: RW).
+- Write the help category table without checking its page is RW first.
 - Name a vtable slot from the base class's table: check each slot constant against the subclass's own vtable in the pinned main (`scripts/verify.py` does).
 - Place a set row at index 22..24 (see above).
 
@@ -90,5 +109,5 @@ them. Log lines are listed in TESTING.md.
 - The forced close (`0x674e7c`) has not run: the start menu takes it when UI-manager entry 3's byte +0x370 is set; what sets it in play is unread (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`).
 - Whether tone 4 suits L/R.
 - The guide shows no L/R hint in the window yet.
-- Text is English only; the game language (session +0xa5) is not read yet.
-- A mod opening its window topic directly (`0x65ed60(category, topic)`) would close the help inside `0x5ab188`, which then still runs its screen effect `0xdc1424`; unread whether that leaves the effect on.
+- Purple-lib's own two strings ("Mod Options" and its help line) are English only; mods get the language.
+- An API to open a help topic directly (`0x65ed60(category, topic)`) is not offered: for a topic with `open` it would close the help inside `0x5ab188`, which then still runs its screen effect `0xdc1424` (unread whether that leaves the effect on).

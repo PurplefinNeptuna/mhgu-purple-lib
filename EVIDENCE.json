@@ -95,5 +95,12 @@
     ],
     "unchanged": "Other categories requested with their game topic counts: 3 Item Box 3, 7 Palico Board 8, 10 Trader 7, 11 Palico Scout 5, 12 Palico Dojo 8, 13 Meownster Hunters 7, 17 World Map 5 (6 Palico Armory 2 on MHGURecomp)",
     "accepted": true
+  },
+  "static_r4": {
+    "date": "2026-11-13",
+    "nro_sha256": "caacfe0442a93f194e5926b9ed6b19d6699a563ce45ad6badcbe1621d3ec192f",
+    "core_host_tests": 26,
+    "verify": "22 game windows and 9 vtable slots against the pinned main, imports, exports (Forge callbacks and the three API functions), GE audit, payload inventory",
+    "runtime_test": "NOT RUN"
   }
 }
