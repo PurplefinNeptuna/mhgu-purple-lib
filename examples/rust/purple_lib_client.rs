@@ -57,6 +57,25 @@
 //! - `get` and `set` run inside the game's update: keep them short, with no file access, no locks
 //!   and no logging. `closed` and `open` run from Purple-lib's `forge_onUpdate`.
 //!
+//! Limits, and where each comes from. "Game" limits come from the game's own code, which
+//! Purple-lib reuses; Purple-lib's own limits are its fixed storage and could grow in a later API
+//! version.
+//!
+//! - 8 rows a page (game): the Options window pages rows in eights itself.
+//! - 22 rows a set (game): the window's shared update opens the game's own confirm popups by row
+//!   position, for any options page: page 2 rows 6 and 7 and page 3 row 0, which are rows 22, 23
+//!   and 24. A set stops before them.
+//! - 16 labels a row (game): the window's row record holds sixteen label pointers. At least 2 is
+//!   Purple-lib's rule: a row with one value cannot change.
+//! - Help categories 1..=18 (game): category 0, the touch panels' help, shows a picture per topic
+//!   from a table of 24, so an added topic there would show another topic's picture.
+//! - 5 lines a help page (game): the page view's layout. About 40 characters a line is a guide for
+//!   fitting the text, not a measured limit; a Chinese character takes two.
+//! - 16 pages a help topic (Purple-lib): each added page borrows a valid message id 0..15 from the
+//!   help screen's own text table, which holds more than 16 in every screen; Purple-lib then draws
+//!   your text over it.
+//! - 16 option sets and 32 help topics in all (Purple-lib): its registry's fixed size.
+//!
 //! The module needs only `core`. On the Switch it carries its own `svcQueryMemory` wrapper,
 //! because Forge exports no memory query.
 use core::ffi::{CStr, c_char, c_void};
@@ -78,7 +97,8 @@ pub struct OptionRow {
     pub help: *const c_char,
     /// `label_count` strings, one per value.
     pub labels: *const *const c_char,
-    /// 2..=16, the same at every call for a given row.
+    /// 2..=16, the same at every call for a given row. 16 is the game's limit (the window's row
+    /// record holds sixteen labels); 2 is Purple-lib's.
     pub label_count: u32,
 }
 
@@ -92,7 +112,8 @@ pub struct Options {
     pub context: *mut c_void,
     /// The window title, usually your mod's name.
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
-    /// 1..=22 rows, fixed at registration.
+    /// 1..=22 rows, fixed at registration. 22 is the game's limit: the window opens its own
+    /// confirm popups at rows 22, 23 and 24.
     pub row_count: u32,
     /// Describe a row; return false only for an index you do not have.
     pub row: Option<extern "C" fn(*mut c_void, u32, u32, *mut OptionRow) -> bool>,
@@ -116,12 +137,12 @@ pub struct Help {
     /// The help screen, 1..=18: 18 is the Help in the village and the hub, 5 the Smithy's, 16 the
     /// Courier's (API.md lists all). 0, the touch panels' own help, is refused.
     pub category: u32,
-    /// 1..=16 pages.
+    /// 1..=16 pages, Purple-lib's limit (each page borrows one of the screen's message ids 0..15).
     pub page_count: u32,
     /// The topic's name in the topic list and the page title.
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
-    /// One page: up to five lines joined with "\r\n", about 40 characters a line (a Chinese
-    /// character takes two).
+    /// One page: up to five lines joined with "\r\n" (the game's page layout). About 40
+    /// characters a line is a guide, not a measured limit; a Chinese character takes two.
     pub page: Option<extern "C" fn(*mut c_void, u32, u32) -> *const c_char>,
     /// Optional: when set, choosing the topic closes the help and calls this instead of showing
     /// pages, for a mod with its own window. Runs from Purple-lib's `forge_onUpdate`.
