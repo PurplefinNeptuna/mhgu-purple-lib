@@ -58,7 +58,7 @@ pub fn build() -> Result<(), &'static str> {
     if sets().iter().any(|s| !s.valid()) || sets().len() > VALUES.len() {
         return Err("Inactive: an option set is invalid");
     }
-    // SAFETY: no hook is installed yet, so nothing reads the table during this write.
+    // SAFETY: called before any hook is installed, so nothing reads the table during this write.
     let table = unsafe { &mut *TABLE.0.get() };
     for (i, slot) in table.iter_mut().enumerate() {
         *slot = word(source + i as u32 * 4);

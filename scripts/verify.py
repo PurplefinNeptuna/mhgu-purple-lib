@@ -37,6 +37,18 @@ def verify():
         if len(expected)!=64 or image[offset:offset+64]!=expected: raise ValueError('Signature mismatch: '+hex(offset))
         windows.append(offset)
     if len(windows)!=17 or windows[:len(HOOKS)]!=HOOKS or windows[-1]!=0x172e52c: raise ValueError('Signature table changed')
+    # Every vtable word the plugin relies on, read from the pinned main (relocated words hold
+    # main-relative offsets in the image).
+    lib=(MOD/'core/src/lib.rs').read_text()
+    const=lambda name:int(re.search(r'pub const '+name+r': u32 = (0x[0-9a-f]+);',lib)[1],16)
+    word=lambda a:int.from_bytes(image[a:a+4],'little')
+    forgame=re.search(r'pub const FORGAME_SLOTS[^=]*=\s*\[(.*?)\];',lib,re.S)[1]
+    slots=[(int(a,16),int(b,16)) for a,b in re.findall(r'\((0x[0-9a-f]+), (0x[0-9a-f]+)\)',forgame)]
+    menus=re.search(r'pub const MENU_SLOTS[^=]*=\s*\[(.*?)\];',lib,re.S)[1]
+    menu_slots=[(const(v),int(a,16),int(b,16)) for v,a,b in re.findall(r'\((\w+), (0x[0-9a-f]+), (0x[0-9a-f]+)\)',menus)]
+    if len(slots)!=5 or len(menu_slots)!=4: raise ValueError('Vtable slot tables changed')
+    for table,slot,target in [(const('FORGAME_VTABLE'),a,b) for a,b in slots]+menu_slots:
+        if word(table+slot)!=target: raise ValueError(f'Vtable {table:#x} slot {slot:#x} holds {word(table+slot):#x}, not {target:#x}')
     disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
     writes=[line for line in disasm.splitlines() if GE_AFFECTING.search(line)]
     if writes: raise ValueError('GE-affecting instruction emitted: '+str(writes[:5]))
@@ -47,5 +59,5 @@ def verify():
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':[hex(w) for w in windows],
         'hook_addresses':[hex(h) for h in HOOKS],'hook_abi_bytes':24,'ordinary_hook_slot_bytes':16,'text_relocations':False,
         'ge_affecting_instructions':0,'runtime_test':'NOT RUN'})
-    print('PASS: native imports, 17 game windows, GE audit, exports and payload inventory')
+    print('PASS: native imports, 17 game windows, 9 vtable slots, GE audit, exports and payload inventory')
 if __name__=='__main__': verify()

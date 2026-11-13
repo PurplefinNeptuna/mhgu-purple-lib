@@ -1,6 +1,6 @@
-# Testing Purple-lib r1
+# Testing Purple-lib r2
 
-r1 is the window scaffold of `work/mod-menus/PLAN.md` phase 1: the Options submenu, Mod Options
+r2 is the window scaffold of `work/mod-menus/PLAN.md` phase 1: the Options submenu, Mod Options
 with two built-in test sets, and a read-only probe that logs every help open. The tester's
 request is quoted in that plan.
 
@@ -31,7 +31,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r1 loaded: 8 hooks, Options submenu and 2 test option sets ready` | Every hook installed and the window copy built |
+| `r2 loaded: 8 hooks, Options submenu and 2 test option sets ready` | Every hook installed and the window copy built |
 | `help category table main+0x176fd0c: RW (Some(3))` | The help table can be written after start-up (needed for help topics). `R` means it cannot |
 | `Options submenu shown (village/hub start menu)` | The two-row menu was sized for Options |
 | `game Options opened` / `Mod Options opened ... "Purple-lib test A"` | Which row opened the window |

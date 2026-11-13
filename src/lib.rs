@@ -89,7 +89,8 @@ pub extern "C" fn forge_onInit() {
     detours[OPTIONS_RUNNER] = menu::options_runner as *const () as u32;
     detours[OPTIONS_CLOSE] = menu::options_close as *const () as u32;
     detours[HELP_OPEN] = menu::help_open as *const () as u32;
-    let result = hooks::install(base, &detours).and_then(|()| window::build());
+    // The window copy first: a class it does not recognise leaves the game with no hook at all.
+    let result = window::build().and_then(|()| hooks::install(base, &detours));
     match result {
         Ok(()) => {
             ACTIVE.store(true, Ordering::Release);

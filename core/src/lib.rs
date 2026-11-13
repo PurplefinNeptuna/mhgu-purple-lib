@@ -24,6 +24,7 @@ pub const CHAINS: [bool; HOOK_COUNT] = [true; HOOK_COUNT];
 
 /// Native functions the plugin calls, checked by signature window before any hook.
 pub const BASE_REDRAW: u32 = 0x5e635c;
+/// The base update ForGame's update `0x5e7000` tail-calls.
 pub const BASE_UPDATE: u32 = 0x5e5840;
 pub const CURSOR_LENGTH: u32 = 0x54ee34;
 pub const SUBMENU_ROWS: u32 = 0x670098;
@@ -64,8 +65,19 @@ pub const FORGAME_VTABLE: u32 = 0x1772c88;
 pub const VTABLE_HEADER_WORDS: usize = 2;
 pub const VTABLE_WORDS: usize = 0xa4 / 4;
 /// ForGame slots whose values identify the class before the copy is made: slot, main offset.
+/// `scripts/verify.py` checks every entry against the pinned main. Slot 0x4c is ForGame's own update
+/// `0x5e7000`: it tail-calls the base update while byte +0x85 is 0 (open and close write 0; no
+/// write of its other mode, 10, is in the window's code) and returns for other values.
 pub const FORGAME_SLOTS: [(u32, u32); 5] =
-    [(0x14, 0x5e9098), (0x18, 0x5e6f98), (0x4c, BASE_UPDATE), (0x60, 0x5e7534), (0x90, 0x5e87d0)];
+    [(0x14, 0x5e9098), (0x18, 0x5e6f98), (0x4c, 0x5e7000), (0x60, 0x5e7534), (0x90, 0x5e87d0)];
+/// Start menu slots the hooks stand for, by vtable: checked by `scripts/verify.py` only, so the
+/// vtable constants above name the classes whose functions are hooked.
+pub const MENU_SLOTS: [(u32, u32, u32); 4] = [
+    (LOBBY_MENU_VTABLE, 0xb0, 0x792490),
+    (QUEST_MENU_VTABLE, 0xb0, 0x6786d0),
+    (LOBBY_MENU_VTABLE, 0x9c, 0x7918d8),
+    (QUEST_MENU_VTABLE, 0x9c, 0x6793d0),
+];
 /// Slots the copy replaces: count, title, describe, get, set, redraw, per-frame.
 pub const SLOT_COUNT: u32 = 0x60;
 pub const SLOT_TITLE: u32 = 0x64;

@@ -2,18 +2,18 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "r1: phase 1 of work/mod-menus/PLAN.md. Options becomes a two-row submenu {Options, Mod Options}; Mod Options opens the game's Options window with two built-in test sets switched with L/R, and a read-only probe logs help opens and the help table's permission.",
+  "reason": "r2: phase 1 of work/mod-menus/PLAN.md. Options becomes a two-row submenu {Options, Mod Options}; Mod Options opens the game's Options window with two built-in test sets switched with L/R, and a read-only probe logs help opens and the help table's permission. r2 corrects the Options window identity check that kept r1 inactive.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r1",
+  "version": "r2",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r1-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r1/delivery",
-  "runtime_test": "NOT RUN",
+  "archive": "purple-lib-r2-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r2/delivery",
+  "runtime_test": "r2 NOT RUN. r1 ran on Eden and stayed inactive: \"Inactive: Options window vtable differs\" (see EVIDENCE.json).",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -73,7 +73,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r1 has not run in game",
+    "r2 has not run in game",
     "Built-in test settings only; no API for other mods yet",
     "Text is English only"
   ],
@@ -90,8 +90,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r1: pinned toolchain build, 20 core host tests, verify (17 game windows, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "Not run in game."
+    "static_summary": "r2: pinned toolchain build, 20 core host tests, verify (17 game windows, 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory).",
+    "manual_summary": "r1 ran on Eden and refused to activate (wrong ForGame slot 0x4c in its identity check); r2 not run."
   },
   "dependencies": [
     {
@@ -102,12 +102,12 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r1/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "50a4766de5650b2dbb051a92e725fead9668a2413d7018e16ff92a30511e5071"
+      "source": "build/purple-lib/candidates/r2/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "459383eb7b311f7c4681dc76e6c0f91667bf85b98238871d1a32bed4d2019376"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r1/package/manifest.txt",
-      "sha256": "95197144cfebdbcb26225ea55c2f769f2872bbda02f8ceb7659f77a67b3c0364"
+      "source": "build/purple-lib/candidates/r2/package/manifest.txt",
+      "sha256": "141740e778969af3e02476720aa93709532de29f404bae4069e37b53fd41aa6d"
     }
   },
   "candidate_builder": "scripts/build.py"

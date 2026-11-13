@@ -15,7 +15,7 @@ WINDOWS = [
     (0x674e7c, 'hook: Options close helper (menu), the forced close'),
     (0x5ab188, 'hook: cUIOHelp open (help, category, topic, flag), probe only'),
     (0x5e635c, 'call: cUIOOptionWindowBase redraw (window)'),
-    (0x5e5840, 'check: cUIOOptionWindowBase update, ForGame slot 0x4c'),
+    (0x5e5840, 'check: cUIOOptionWindowBase update, which ForGame update 0x5e7000 tail-calls'),
     (0x54ee34, 'call: cursor length (cursor, count, page mode)'),
     (0x670098, 'call: start menu submenu rows (menu, rows, 1)'),
     (0x54f260, 'call: menu sound (0, tone)'),

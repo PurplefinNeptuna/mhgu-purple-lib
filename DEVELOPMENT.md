@@ -1,12 +1,13 @@
 # Purple-lib: development
 
-**Current state.** r1 DEVELOPMENT candidate at `build/purple-lib/candidates/r1/`, not run in game,
-no accepted build. It is phase 1 of `work/mod-menus/PLAN.md`: Options becomes a two-row submenu
-{Options, Mod Options} in the village/hub and quest start menus, and Mod Options opens the game's
-Options window with two built-in test sets, switched with L/R. A read-only probe logs the help
-category table's permission at start-up and every help open with its category. The C API for
-other mods (phase 3) and help topics (phase 2) are not written. [Install](README.md);
-[status](DISTRIBUTION.json); [tester steps](TESTING.md); [results](EVIDENCE.json).
+**Current state.** r2 DEVELOPMENT candidate at `build/purple-lib/candidates/r2/`, not run in game,
+no accepted build. r1 ran on Eden and stayed inactive (wrong ForGame slot in its identity check).
+It is phase 1 of `work/mod-menus/PLAN.md`: Options becomes a two-row submenu {Options, Mod Options}
+in the village/hub and quest start menus, and Mod Options opens the game's Options window with two
+built-in test sets, switched with L/R. A read-only probe logs every help open with its category;
+Eden showed the help category table and Village/Hub record writable (RW). The C API (phase 3) and
+help topics (phase 2) are not written. [Install](README.md); [status](DISTRIBUTION.json); [tester
+steps](TESTING.md); [results](EVIDENCE.json).
 
 ## Developing purple-lib
 
@@ -40,7 +41,8 @@ The runner has exactly two callers (`0x7904ac` lobby, `0x677f64` quest) and the 
 ## The window
 
 Object 31 of the start menu is `cUIOOptionWindowForGame` (vtable `0x1772c88`). `window::build`
-checks five ForGame slots, copies the 0xa4-byte vtable with its two header words into plugin
+runs before any hook is installed, checks five ForGame slots (0x4c is ForGame's own update
+`0x5e7000`, which runs the base update while byte +0x85 is 0), copies the 0xa4-byte vtable with its two header words into plugin
 memory and replaces slots 0x60 (row count), 0x64 (title), 0x68 (describe row), 0x6c (get), 0x74
 (set), 0x90 (base redraw `0x5e635c`, then the row's help line) and 0x94 (per frame: L/R). The
 shared base update `0x5e5840` drives input: rows 8 a page, A to edit, Left/Right call slot 0x74
@@ -63,7 +65,8 @@ them. Log lines are listed in TESTING.md.
 
 ## Do not
 
-- Write the help category table before the start-up probe shows it writable on every emulator.
+- Write the help category table before the start-up probe shows it writable on every emulator (Eden: RW).
+- Name a vtable slot from the base class's table: check each slot constant against the subclass's own vtable in the pinned main (`scripts/verify.py` does).
 - Place a set row at index 22..24 (see above).
 
 ## Open items

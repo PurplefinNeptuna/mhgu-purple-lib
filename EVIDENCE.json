@@ -6,5 +6,23 @@
     "verify": "17 game windows against the pinned main, imports, exports, GE audit, payload inventory",
     "runtime_test": "NOT RUN"
   },
-  "tester_requirement_2026_11_13": "\"optional library mod to expand ingame help and options, and publish function to make other mod attach their help/options. first recipient of this optional library, is please do better mod.\" Full quote in work/mod-menus/PLAN.md."
+  "tester_requirement_2026_11_13": "\"optional library mod to expand ingame help and options, and publish function to make other mod attach their help/options. first recipient of this optional library, is please do better mod.\" Full quote in work/mod-menus/PLAN.md.",
+  "runtime_r1_2026_11_13": {
+    "emulator": "Eden",
+    "installed_nro_sha256": "50a4766de5650b2dbb051a92e725fead9668a2413d7018e16ff92a30511e5071",
+    "installed_matches": true,
+    "tester": "\"there are no two row menu appeared, only goes directly to normal game options\"",
+    "log": [
+      "[INFO] [purple-lib] help category table main+0x176fd0c: RW (Some(3)); Village/Hub record main+0x176c988: RW (Some(3))",
+      "[ERROR] [purple-lib] Inactive: Options window vtable differs"
+    ],
+    "cause": "core FORGAME_SLOTS named slot 0x4c as the base update 0x5e5840; the pinned main holds ForGame's own update 0x5e7000 there. r1 had installed its hooks before that check, so they passed through."
+  },
+  "static_r2": {
+    "date": "2026-11-13",
+    "nro_sha256": "459383eb7b311f7c4681dc76e6c0f91667bf85b98238871d1a32bed4d2019376",
+    "core_host_tests": 20,
+    "verify": "17 game windows and 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory",
+    "runtime_test": "NOT RUN"
+  }
 }
