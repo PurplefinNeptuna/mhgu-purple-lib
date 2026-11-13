@@ -88,7 +88,7 @@ pub struct Options {
     pub context: *mut c_void,
     /// Window title, usually the mod's name.
     pub title: Option<extern "C" fn(context: *mut c_void, language: u32) -> *const c_char>,
-    /// Rows, 1..=22, fixed at registration; the window pages them in eights.
+    /// Rows, 1..=255, fixed at registration; the window pages them in eights.
     pub row_count: u32,
     pub row: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -> bool>,
     /// The row's current value, below its label or value count. Called inside the game's update.

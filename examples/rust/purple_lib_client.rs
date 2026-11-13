@@ -76,8 +76,7 @@
 //!
 //! Limits:
 //!
-//! - 22 rows a set, 8 to a page. The Options window opens the game's own confirm popups at rows 22,
-//!   23 and 24 (counted from 0), so a set stops before them.
+//! - Up to 255 rows a set, 8 to a page.
 //! - A labels, numbers or text row has 2 to 65535 values.
 //! - About 11 columns a value, a Chinese character counting two: the game's own values are at most
 //!   that wide. A value's text is cut at 63 bytes.
@@ -145,7 +144,7 @@ pub struct Options {
     pub context: *mut c_void,
     /// The window title, usually your mod's name.
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
-    /// 1..=22 rows, fixed at registration.
+    /// 1..=255 rows, fixed at registration.
     pub row_count: u32,
     /// Describe a row; return false only for an index you do not have.
     pub row: Option<extern "C" fn(*mut c_void, u32, u32, *mut OptionRow) -> bool>,

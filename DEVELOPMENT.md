@@ -1,7 +1,7 @@
 # Purple-lib: development
 
-**Current state.** r10 DEVELOPMENT candidate at `build/purple-lib/candidates/r10/`, not run: API
-version 2 only (rows up to 65535 values, a no-wrap flag, `value_text`, action rows and the input
+**Current state.** r11 DEVELOPMENT candidate at `build/purple-lib/candidates/r11/`, not run: API
+version 2 only (up to 255 rows a set, rows up to 65535 values, a no-wrap flag, `value_text`, action rows and the input
 hold for a mod's own window), hold to repeat in every row, and a cancel that restores long rows.
 Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. r6 is the last accepted build (Eden with Please do
 Better r31, English and Chinese; r4 on Ryubing and MHGURecomp too); its ZIP is in
@@ -104,9 +104,13 @@ Text: `core/src/text.rs` holds the submenu row, its help line and the guide labe
 French, Spanish, German, Italian and Traditional and Simplified Chinese, indexed from the session
 language byte; "Mod" stays "Mod", and "Options" follows the game's StartMenuMsg 23.
 
-A set has at most 22 rows: the base update opens game confirm popups by position for any subclass
-(page 2 rows 6/7 and page 3 row 0 in editing; page +0x5c and row +0x59 count from 0, and
-`0x5e5c44` tests page 3, row 0).
+A set has up to 255 rows (`pages::MAX_ROWS`, Purple-lib's storage; the cursor keeps rows and pages
+as halfwords). The base update opens game confirm popups by position for any subclass when A
+confirms an edit: page 2 rows 6/7 (set rows 22, 23) when the value becomes 1 from another, page 3
+row 0 (set row 24) when it becomes neither 0 nor the old value (`0x5e5f74`..`0x5e5ffc`,
+`0x5e61b0`..`0x5e61cc`; page +0x5c and row +0x59 count from 0). A three-label row's value is 1
+before and after, so labels rows on those rows use the three-label window (`Shape::long_at`), and
+numbers, text and action rows never reach the checks with a changed value.
 
 ## API and registry
 
@@ -161,7 +165,7 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 
 - Write the help category table without checking its page is RW first.
 - Name a vtable slot from the base class's table: check each slot constant against the subclass's own vtable in the pinned main (`scripts/verify.py` does).
-- Place a set row at index 22..24 (see above).
+- Give a labels row on set rows 22..24 the window's own value: a confirm there opens the game's popups (see above).
 
 ## Open items
 

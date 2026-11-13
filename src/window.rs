@@ -210,7 +210,7 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
         write_word(record + RECORD_LABELS, text as u32);
         return;
     }
-    if !shape.long() {
+    if !shape.long_at(index as usize) {
         write_byte(record + RECORD_WRAP, shape.wraps as u8);
         write_half(record + RECORD_MIN, 0);
         write_half(record + RECORD_MAX, shape.count as u16 - 1);
@@ -238,7 +238,7 @@ extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
     let Some((_, options, index, shape)) = row_at(page, row) else { return 0 };
     if shape.action() {
         0
-    } else if shape.long() {
+    } else if shape.long_at(index as usize) {
         values::CURRENT
     } else {
         value_of(&options, index, shape)
@@ -253,7 +253,7 @@ extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
     if shape.action() {
         return;
     }
-    let to = if !shape.long() {
+    let to = if !shape.long_at(index as usize) {
         (value < shape.count).then_some(value)
     } else {
         match shape.range().step(value_of(&options, index, shape), value) {
@@ -362,7 +362,7 @@ extern "C" fn v_frame(this: u32) {
 /// restores. Browsing never calls `set`, so it cannot change between that frame and A.
 fn remember(page: u32, row: u32) {
     let packed = match row_at(page, row) {
-        Some((set, options, index, shape)) if shape.long() => {
+        Some((set, options, index, shape)) if shape.long_at(index as usize) => {
             (set as u32) << 24 | index << 16 | value_of(&options, index, shape)
         }
         _ => u32::MAX,

@@ -5,9 +5,9 @@ Options window, under **Options > Mod Options**, and its help in the game's help
 mod does not link against Purple-lib. Look each function up by name at run time, so your mod
 still loads and works when Purple-lib is missing.
 
-This is API version 2, from Purple-lib r10: rows of up to 65535 values, action rows that open a
-mod's own window, and an input hold for that window. Its records do not fit those of earlier
-Purple-lib versions, or the other way round.
+This is API version 2, from Purple-lib r11: up to 255 rows a set, rows of up to 65535 values,
+action rows that open a mod's own window, and an input hold for that window. Its records do not
+fit those of earlier Purple-lib versions, or the other way round.
 
 ## Header
 
@@ -35,7 +35,7 @@ typedef struct {
     uint32_t size;               // sizeof(PurpleLibOptions): 40
     void *context;               // passed back to every callback
     const char *(*title)(void *context, uint32_t language);   // window title, usually your mod's name
-    uint32_t row_count;          // 1..22, fixed
+    uint32_t row_count;          // 1..255, fixed
     bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibOptionRow *out);
     uint32_t (*get)(void *context, uint32_t index);
     void (*set)(void *context, uint32_t index, uint32_t value);

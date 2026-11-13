@@ -169,6 +169,12 @@ impl Shape {
             _ => true,
         }
     }
+    /// Whether the row at set row `index` uses the three-label window: a long row, or a labels row
+    /// on one of the window's popup rows (`pages::POPUP_ROWS`), where a value the window keeps
+    /// would open the game's confirm popups.
+    pub fn long_at(self, index: usize) -> bool {
+        self.long() || (self.kind == crate::api::ROW_LABELS && crate::pages::POPUP_ROWS.contains(&index))
+    }
     pub fn range(self) -> Range {
         Range { count: self.count, wraps: self.wraps }
     }

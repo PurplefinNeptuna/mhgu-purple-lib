@@ -2,10 +2,15 @@
 //! itself; this module only maps the window's (page, row) to a set row.
 
 pub const ROWS_PER_PAGE: u32 = 8;
-/// The shared base update `0x5e5840` opens game confirm popups by position, for any subclass:
-/// page 2 rows 6 and 7 and page 3 row 0, all from 0 (set rows 22, 23 and 24; on screen the 3rd
-/// page's 7th and 8th rows and the 4th page's 1st). A set stops before them.
-pub const MAX_ROWS: usize = 22;
+/// Rows a set may have: Purple-lib's storage (a row index travels as a byte). The window keeps
+/// its row and page counts as halfwords (`0x54ee34` writes +20 and +18).
+pub const MAX_ROWS: usize = 255;
+/// The shared base update `0x5e5840` opens game confirm popups by position, for any subclass,
+/// when A confirms an edit: page 2 rows 6 and 7 (set rows 22 and 23) when the value becomes 1 from
+/// another, and page 3 row 0 (set row 24) when it becomes anything but 0 or the old value
+/// (`0x5e5f74`..`0x5e5ffc`, `0x5e61b0`..`0x5e61cc`). A three-label row's value is always 1, so a
+/// labels row on these rows is shown as one (`values::Shape::long_at`).
+pub const POPUP_ROWS: [usize; 3] = [22, 23, 24];
 /// The window's row record holds sixteen label pointers: a labels row with more is shown like a
 /// text row (`values`).
 pub const MAX_LABELS: usize = 16;

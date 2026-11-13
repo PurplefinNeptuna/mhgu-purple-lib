@@ -91,11 +91,10 @@ fn window_positions_map_to_set_rows_in_pages_of_eight() {
 }
 
 #[test]
-fn no_set_reaches_the_positions_the_base_update_reserves() {
-    // page 2 rows 6, 7 and page 3 row 0
-    for reserved in [row_index(2, 6), row_index(2, 7), row_index(3, 0)] {
-        assert!(reserved >= MAX_ROWS, "{reserved}");
-    }
+fn the_popup_positions_are_the_rows_purple_lib_shows_as_three_labels() {
+    // The base update's confirm popups: page 2 rows 6, 7 and page 3 row 0.
+    assert_eq!([row_index(2, 6), row_index(2, 7), row_index(3, 0)], POPUP_ROWS);
+    assert!(MAX_ROWS > 24 && MAX_ROWS <= 255, "a row index travels as a byte");
 }
 
 #[test]
@@ -368,7 +367,8 @@ fn help(category: u32, pages: u32) -> Help {
 #[test]
 fn a_record_must_carry_its_size_callbacks_and_limits() {
     assert!(api::options_acceptable(&options(1)) && api::options_acceptable(&options(22)));
-    assert!(!api::options_acceptable(&options(0)) && !api::options_acceptable(&options(23)), "1..=22 rows");
+    assert!(api::options_acceptable(&options(255)), "255 rows");
+    assert!(!api::options_acceptable(&options(0)) && !api::options_acceptable(&options(256)), "1..=255 rows");
     let mut v1 = options(2);
     v1.size = 32;
     assert!(!api::options_acceptable(&v1), "a version 1 record");
@@ -501,6 +501,21 @@ fn the_input_hold_lasts_while_called_then_until_every_button_is_up() {
     assert!(!hold.update(true), "a button held this long ends the block anyway");
     hold.hold();
     assert!(hold.update(true), "a new call holds again");
+}
+
+#[test]
+fn labels_rows_on_the_popup_rows_use_the_three_label_window() {
+    use purple_lib_core::values::*;
+    let labels = Shape { kind: api::ROW_LABELS, count: 2, wraps: true };
+    for index in [21, 25, 200] {
+        assert!(!labels.long_at(index), "row {index} keeps the window's own value");
+    }
+    for index in purple_lib_core::pages::POPUP_ROWS {
+        assert!(labels.long_at(index), "row {index}: its value stays 1, so no confirm popup opens");
+    }
+    let action = Shape { kind: api::ROW_ACTION, count: 1, wraps: false };
+    assert!(!action.long_at(22), "an action row never confirms an edit");
+    assert!(Shape { kind: api::ROW_NUMBERS, count: 5, wraps: true }.long_at(0));
 }
 
 #[test]
