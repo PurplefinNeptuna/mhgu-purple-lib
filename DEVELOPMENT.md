@@ -128,7 +128,7 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 
 ## Open items
 
-- The forced close (`0x674e7c`) has not run: the start menu takes it when UI-manager entry 3's byte +0x370 is set; what sets it in play is unread (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`).
+- The forced close (`0x674e7c`) has not run in a test: the start menu takes it when UI-manager entry 3's byte +0x370 is set (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`; which object entry 3 is is unread). The tester's account is that a hit in a quest closes an open start menu, so that is the likely trigger (inference); TESTING.md step 4 tests it through Please do Better's `Saved:` line.
 - Whether tone 4 suits L/R.
 - The L/R guide hint has not been seen in game: it needs two registered mods, and Please do Better is the only client.
 - An API to open a help topic directly (`0x65ed60(category, topic)`) is not offered: for a topic with `open` it would close the help inside `0x5ab188`, which then still runs its screen effect `0xdc1424` (unread whether that leaves the effect on).

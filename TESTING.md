@@ -18,6 +18,10 @@ that the guide stays as it was with one mod.
    with its help line in that language, and Please do Better's page, labels and help topic in
    that language too.
 3. Back in English, check the texts read as before.
+4. Forced close: in a quest, open **Options > Mod Options**, change a Please do Better value and
+   leave the window open, then let a monster hit you so the menu closes by itself. The log should
+   show Please do Better's `Saved:` line (Purple-lib ran the mod's `closed` from the forced close).
+   Open Options again: both rows should work as before.
 
 Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing `portable/Logs/` (newest),
 MHGURecomp `recomplog.txt`.
