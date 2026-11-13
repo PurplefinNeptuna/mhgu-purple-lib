@@ -13,7 +13,7 @@
   "package_name": "Purple-lib",
   "archive": "purple-lib-r3-candidate.zip",
   "candidate": "build/purple-lib/candidates/r3/delivery",
-  "runtime_test": "r3 NOT RUN. r2 (the same Options window) ran on Eden, Ryubing and MHGURecomp: \"looks working from the gameplay\"; see EVIDENCE.json.",
+  "runtime_test": "r3 accepted on Eden, Ryubing 1.3.3 and MHGURecomp: \"okay, all works as expected, continue\" (installed NRO matches on all three); the Options window carried over from r2, which ran on all three. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -73,7 +73,6 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r3's help topics have not run in game",
     "The forced close path (0x674e7c) never ran in a test",
     "Built-in test settings and topics only; no API for other mods yet",
     "Text is English only"
@@ -92,7 +91,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r3: pinned toolchain build, 24 core host tests, verify (23 game windows, 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r2 reported working on Eden, Ryubing and MHGURecomp, village/hub and quest; r3 not run."
+    "manual_summary": "r3 accepted on Eden, Ryubing and MHGURecomp: Options submenu, Mod Options (from r2's run) and the added help topics."
   },
   "dependencies": [
     {

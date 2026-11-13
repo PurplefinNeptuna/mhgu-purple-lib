@@ -1,8 +1,7 @@
 # Purple-lib: development
 
-**Current state.** r3 DEVELOPMENT candidate at `build/purple-lib/candidates/r3/`, not run; no
-build is accepted. r2, the same Options window without help topics, was reported working on Eden,
-Ryubing and MHGURecomp in the village/hub and in quests. r3 covers phases 1 and 2 of
+**Current state.** r3 DEVELOPMENT candidate at `build/purple-lib/candidates/r3/`, accepted on Eden,
+Ryubing and MHGURecomp ("okay, all works as expected, continue"). It covers phases 1 and 2 of
 `work/mod-menus/PLAN.md`: the two-row Options submenu {Options, Mod Options} with two built-in test
 sets switched with L/R, and three built-in help topics (two in Village/Hub, one in the Smithy), one
 of which closes the help and opens an ImGui window. The C API (phase 3) is not written.
