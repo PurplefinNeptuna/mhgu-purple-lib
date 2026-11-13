@@ -12,7 +12,7 @@
   "version": "r14",
   "package_name": "Purple-lib",
   "archive": "purple-lib-r14-candidate.zip",
-  "runtime_test": "r14 NOT RUN. r13 (the same without clearing the flag) never opened the help on Eden or MHGURecomp: \"help opened false; no-help flag 1\".",
+  "runtime_test": "r14 (diagnostic) ran on Eden and MHGURecomp 0.16.1: the help opens over Mod Options and returns to it; in a quest the game's Village/Hub topic titles are empty. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +72,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r14 has not run in game; it is a diagnostic build",
+    "r14 is a diagnostic build",
     "Version 1 mods (Please do Better r31 and older) no longer register",
     "The forced close path (0x674e7c) has no logged save in a test",
     "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen"
@@ -91,7 +91,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r14: pinned toolchain build, 38 core host tests (version 2 row checks and shapes, action rows, the input hold, the popup rows, the long-row window, stepping, cancel and hold logic, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 34 game windows, 10 vtable slots, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r14 not run; r13 ran on Eden and MHGURecomp (help refused: no-help flag 1); r12 ran on MHGURecomp."
+    "manual_summary": "r14 ran on Eden and MHGURecomp (diagnostic, phase 1 of the mod-help plan); r12 ran on MHGURecomp."
   },
   "dependencies": [
     {

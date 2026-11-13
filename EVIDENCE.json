@@ -216,5 +216,16 @@
     "verify": "34 game windows, 10 vtable slots",
     "kind": "diagnostic",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r14_2026_11_14": {
+    "emulators": "Eden and MHGURecomp 0.16.1",
+    "user": "it works, when open help it wont close options, and when help closed i stayed in options. but this happened when i open mod options help in quest: first is image 1, all topics missing and page says 1/2, then image 2, only mod injected topic there, page 2/2 then when i go back to page 1, the injected topic stays while page number in 1/.2",
+    "log": "Each press: help opened true; no-help flag 1 (cleared for the call), quest menu state 0 in a quest and -1 outside; each close: the help closed after 0 frames; no-help flag 1; guide preset 0x2 flags 0x1 (before opening 0x2 0x1).",
+    "findings": [
+      "Clearing 0x176fdf8 for the one 0x65ed60 call opens the help over the Options page; the page's flag value is back afterwards.",
+      "The start menu does not update its Options page while the help is open (the copy's slot 0x4c ran 0 times), and the window is as before after the close; the guide's preset and flags are unchanged.",
+      "In a quest the quest menu state is 0, so the help's own update does not close it.",
+      "In a quest the game's Village/Hub topic titles (message table 4) come back null from 0x55bac0 and the grid fill skips the setter (0x5aba14), so their cells stay empty or keep the last text written, Purple-lib's added titles included (inference for why the table returns null: it is not loaded in a quest)."
+    ]
   }
 }
