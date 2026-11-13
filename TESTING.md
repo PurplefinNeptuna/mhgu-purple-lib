@@ -13,9 +13,10 @@ install Please do Better r33 and Purple-lib Tester r8 beside it.
    the action rows and the input hold, the preview beside the pages, the L/R hint and both help
    topics.
 2. Please do Better's page works as with r6: both rows change, and closing logs its `Saved:` line.
-3. Forced close: in a quest, open **Options > Mod Options**, change a Please do Better value and
-   leave the window open, then let a monster hit you so the menu closes by itself. The log should
-   show Please do Better's `Saved:` line. Open Options again: both rows should work as before.
+3. Closing by itself: in a quest, open **Options > Mod Options**, change a Please do Better value
+   and leave the window open until the quest fails, which closes the menu (being hit, stunned or
+   carted leaves it open). The log should show Please do Better's `Saved:` line, and the tester's
+   preview should close with the menu. Afterwards Options should work as before.
 4. With French or Chinese as the game's language, the submenu row, Please do Better's page and the
    tester's translated rows follow it.
 

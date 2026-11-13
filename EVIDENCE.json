@@ -185,5 +185,13 @@
     "nro_sha256": "3741e2ff347fed7e445cdffb7049ec158ea63f537d4709b949012e9f13eaf234",
     "host_tests": 38,
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r12_2026_11_14": {
+    "emulator": "MHGURecomp 0.16.1",
+    "nro_sha256": "3741e2ff347fed7e... (installed matches)",
+    "with": "Purple-lib Tester r8 (66b0d01f), Please do Better r33",
+    "user": "i tested when stunned, and dead, the option menu still open which makes the freerender window stays on when quest failed though... the menu closed so does the freerender window",
+    "log": "[purple-lib] r12 loaded: 11 hooks; API version 2; Mod Options: 3 sets; tester action rows 1 and 2 with their windows closed; Purple-lib Test closed after changes with rows 0, 1, 7, 13, 14, 15, 23 (Popup row 24: 0 -> 1), 27 and 29 logged.",
+    "finding": "Stun and death leave the start menu and the Options window open (purplelib_options_shown stays true); quest failure closes them and the preview closed, so restore ran."
   }
 }

@@ -1,7 +1,7 @@
 # Purple-lib: development
 
-**Current state.** r12 DEVELOPMENT candidate at `build/purple-lib/candidates/r12/`, not run; r11
-works on Eden and MHGURecomp (user run). API version 2 only (up to 255 rows a set, rows up to 65535
+**Current state.** r12 DEVELOPMENT candidate at `build/purple-lib/candidates/r12/`, ran on
+MHGURecomp; r11 works on Eden and MHGURecomp (user runs). API version 2 only (up to 255 rows a set, rows up to 65535
 values, a no-wrap flag, `value_text`, action rows, the input hold, and r12's
 `purplelib_options_shown`/`_row` for drawing beside a page), hold to repeat in every row, and a cancel that restores long rows.
 Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. r6 is the last accepted build (Eden with Please do
@@ -177,7 +177,7 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 
 ## Open items
 
-- The forced close (`0x674e7c`) has not run in a test: the start menu takes it when UI-manager entry 3's byte +0x370 is set (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`; which object entry 3 is is unread). The tester's account is that a hit in a quest closes an open start menu, so that is the likely trigger (inference); TESTING.md step 4 tests it through Please do Better's `Saved:` line.
+- The forced close (`0x674e7c`) has not run in a test: the start menu takes it when UI-manager entry 3's byte +0x370 is set (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`; which object entry 3 is is unread). Being hit, stunned or carted leaves the start menu and the Options window open (MHGURecomp run with r12); a failed quest closes them, and Purple-lib's `restore` ran then (the tester's preview closed), through which of the two closing paths is unread. TESTING.md step 3 checks the `closed` call there through Please do Better's `Saved:` line.
 - Whether tone 4 suits L/R.
 - The L/R guide hint has not been seen in game: it needs two registered mods; Purple-lib Tester registers two sets.
 - Whether the game's repeat word steps at a comfortable speed for long rows (unseen).
