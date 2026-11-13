@@ -3,12 +3,13 @@
 //! the object named beside them.
 #![no_std]
 pub mod events;
+pub mod help;
 pub mod install;
 pub mod pages;
 pub mod signatures;
 
 /// Hooks, in the order of the first entries of `signatures::SIGNATURES`.
-pub const HOOK_COUNT: usize = 8;
+pub const HOOK_COUNT: usize = 11;
 pub const LOBBY_SIZER: usize = 0;
 pub const QUEST_SIZER: usize = 1;
 pub const LOBBY_FILL: usize = 2;
@@ -17,6 +18,9 @@ pub const SUBMENU_HELP: usize = 4;
 pub const OPTIONS_RUNNER: usize = 5;
 pub const OPTIONS_CLOSE: usize = 6;
 pub const HELP_OPEN: usize = 7;
+pub const HELP_FILL: usize = 8;
+pub const HELP_PAGE: usize = 9;
+pub const HELP_MODE: usize = 10;
 /// Every hook runs the original once with its own arguments and only reads or writes around it,
 /// so each may stack on another plugin's Forge hook (WishFinder hooks the sizers, fills and help
 /// line too).
@@ -31,6 +35,12 @@ pub const SUBMENU_ROWS: u32 = 0x670098;
 pub const MENU_SOUND: u32 = 0x54f260;
 pub const HELP_BAR: u32 = 0x65e5bc;
 pub const L_MASK: u32 = 0x65f8c4;
+/// UI text setters: (object, instance, part, char*) and (object, instance, char*); both reach
+/// `0x547564`, which `strlen`s a plain string.
+pub const TEXT_SET: u32 = 0x56e808;
+pub const BODY_SET: u32 = 0x56fac8;
+/// cUIOHelp close (help, 0), as B on the topic grid closes it.
+pub const HELP_CLOSE: u32 = 0x5aaa7c;
 pub const R_MASK: u32 = 0x65f914;
 
 /// Start menu (`uUIStartMenu`): instance vtables of the village/hub and in-quest classes.
@@ -108,10 +118,34 @@ pub const PAD_CELL: u32 = 0x188c670;
 pub const PAD_PRESSED: u32 = 0x6bfc;
 /// Menu tone for a cursor step, as the window plays for a value change.
 pub const TONE_MOVE: u32 = 4;
-/// Help: the category table (19 pointers to 12-byte records {u16, u16 name, u8 count, u8, u16, topic*}).
+/// Help: the category table (19 pointers to 12-byte records {u16 table, u16 name, u8 count, u8,
+/// u16 body table, topic*}), in the data segment, RW at run time on Eden, Ryubing and MHGURecomp.
 pub const HELP_TABLE: u32 = 0x176fd0c;
 pub const HELP_CATEGORIES: u32 = 19;
 pub const HELP_RECORD_COUNT: u32 = 4;
+pub const HELP_RECORD_BODY_TABLE: u32 = 6;
+pub const HELP_RECORD_TOPICS: u32 = 8;
+pub const HELP_RECORD_BYTES: usize = 12;
+/// cUIOHelp fields.
+pub const HELP_MODE_FIELD: u32 = 0x4c; // 0 grid, 1 pages, 2 pages with a picture (category 0), 0xff closed
+pub const HELP_CATEGORY: u32 = 0x50;
+pub const HELP_PANELS: u32 = 0x54; // 8 cUIOHelpPanel*
+pub const HELP_GRID_COLUMN: u32 = 0x90; // u8
+pub const HELP_GRID_ROW: u32 = 0x91; // u8
+pub const HELP_GRID_COLUMNS: u32 = 0x92; // u8, 2
+pub const HELP_GRID_ROWS: u32 = 0x93; // u8, 4
+pub const HELP_GRID_PAGE: u32 = 0x94; // u16
+pub const HELP_PAGE_INDEX: u32 = 0xb0; // u16, page of the open topic
+/// Page view instances: the topic title (part 2) and the body.
+pub const HELP_TITLE_INSTANCE: u32 = 0x11;
+pub const HELP_TITLE_PART: u32 = 2;
+pub const HELP_BODY_INSTANCE: u32 = 0x14;
+/// cUIOHelpPanel: instance +0x50, text part +0x8c, state +0x88 (0 shown, 1 locked "???", 2 hidden).
+pub const PANEL_INSTANCE: u32 = 0x50;
+pub const PANEL_STATE: u32 = 0x88;
+pub const PANEL_PART: u32 = 0x8c;
+pub const PANEL_HIDDEN: u32 = 2;
+pub const HELP_PAGE_VIEW: u32 = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Menu {

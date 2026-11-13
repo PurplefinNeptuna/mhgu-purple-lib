@@ -1,8 +1,8 @@
-# Testing Purple-lib r2
+# Testing Purple-lib r3
 
-r2 is the window scaffold of `work/mod-menus/PLAN.md` phase 1: the Options submenu, Mod Options
-with two built-in test sets, and a read-only probe that logs every help open. The tester's
-request is quoted in that plan.
+r3 adds phase 2 of `work/mod-menus/PLAN.md` to the phase 1 window: three built-in help topics, two
+in Village/Hub and one in the Smithy, one of which opens an ImGui window. The Options steps are
+unchanged from r2. The tester's request is quoted in that plan.
 
 ## Steps
 
@@ -21,8 +21,14 @@ included). After each run send that emulator's log: Eden `eden_log.txt`, Ryubing
    (3 rows), on page 1 row 1, with a cursor sound.
 5. Close with B and open Mod Options again: the values you kept should still show.
 6. Repeat steps 1 to 4 inside a quest.
-7. Open Help in the village (the Help shown at the bottom right), and the help of two or three
-   facilities (Smithy, Courier, Palico Board).
+7. Open Help in the village (the Help shown at the bottom right). The topic list should have a
+   second page holding "Purple-lib pages" and "Purple-lib window" after the game's 10 topics.
+   Open "Purple-lib pages": its title and three pages should read as Purple-lib's, page counter
+   1 / 3. Go back with B, then check two game topics still read as before ("Settings & Search").
+8. Choose "Purple-lib window": the help should close and a "Purple-lib test window" appear.
+   Close it with B or its Close button, then open Help again.
+9. Open the Smithy's help: "Purple-lib smithy test" should follow the game's 12 topics, with two
+   pages. Open another facility's help (Courier, Palico Board) and check it is unchanged.
 
 ## Log lines
 
@@ -30,8 +36,12 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r2 loaded: 8 hooks, Options submenu and 2 test option sets ready` | Every hook installed and the window copy built |
-| `help category table main+0x176fd0c: RW (Some(3))` | The help table can be written after start-up (needed for help topics). `R` means it cannot |
+| `r3 loaded: 11 hooks, Options submenu and 2 test option sets ready` | Every hook installed and the window copy built |
+| `help category 18 "Village/Hub": 10 game topics + 2 added` (and 5 "Smithy": 12 + 1) | The help topics went in |
+| `help topics not added: ...` | The help topics were refused; the rest works |
+| `help: topic 11 "Purple-lib pages" of category 18 "Village/Hub" opened` | An added topic's pages opened |
+| `help: topic 12 "Purple-lib window" ... handed to its window; help closed` / `help window closed` | The window hand-over |
+| `help category table main+0x176fd0c: RW (Some(3))` | The help table can be written after start-up |
 | `Options submenu shown (village/hub start menu)` | The two-row menu was sized for Options |
 | `game Options opened` / `Mod Options opened ... "Purple-lib test A"` | Which row opened the window |
 | `set "Purple-lib test A" row 3 "Sixteen labels" = "5" (value 4)` | A value change reached the mod at once |

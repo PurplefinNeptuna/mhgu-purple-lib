@@ -20,6 +20,13 @@ pub enum Event {
     Foreign { menu: u8 },
     /// cUIOHelp opened: category, topic argument (0xffff for the grid), topics in the record.
     Help { category: u8, topic: u16, topics: u8 },
+    /// The page view opened on an added topic: category, topic index in the category, and the
+    /// topic's number in the plugin's list.
+    HelpTopic { category: u8, topic: u8, number: u8 },
+    /// An added topic was handed to its window and the help closed.
+    HelpWindow { category: u8, topic: u8, number: u8 },
+    /// The window a help topic opened was closed.
+    WindowClosed,
 }
 
 impl Event {
@@ -35,6 +42,9 @@ impl Event {
             Event::Help { category, topic, topics } => {
                 (8, category as u32, topics as u32, topic as u32)
             }
+            Event::HelpTopic { category, topic, number } => (9, category as u32, topic as u32, number as u32),
+            Event::HelpWindow { category, topic, number } => (10, category as u32, topic as u32, number as u32),
+            Event::WindowClosed => (11, 0, 0, 0),
         };
         // kind 4 bits, a 8, b 8, c 12 (a help topic is 0xffff or a small index: 0xfff stands for it)
         let c = if c > 0xfff { 0xfff } else { c };
@@ -52,6 +62,9 @@ impl Event {
             6 => Event::Closed { set: a, forced: b != 0 },
             7 => Event::Foreign { menu: a },
             8 => Event::Help { category: a, topics: b, topic: if c == 0xfff { 0xffff } else { c } },
+            9 => Event::HelpTopic { category: a, topic: b, number: c as u8 },
+            10 => Event::HelpWindow { category: a, topic: b, number: c as u8 },
+            11 => Event::WindowClosed,
             _ => return None,
         })
     }

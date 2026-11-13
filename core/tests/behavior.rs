@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use purple_lib_core::events::*;
+use purple_lib_core::help::{self as help_topics, TEST_TOPICS};
 use purple_lib_core::install::*;
 use purple_lib_core::pages::*;
 use purple_lib_core::signatures::SIGNATURES;
@@ -11,9 +12,9 @@ fn word(window: &[u8; 64], index: usize) -> u32 {
 
 #[test]
 fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
-    let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab188];
+    let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab188, 0x5ab7c0, 0x5ababc, 0x5aa968];
     assert_eq!(SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(), targets);
-    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK] {
+    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK, TEXT_SET, BODY_SET, HELP_CLOSE] {
         assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
     }
     assert_eq!(SIGNATURES.last().unwrap().0, 0x172e52c, "build note last");
@@ -131,6 +132,9 @@ fn events_survive_packing() {
         Event::Foreign { menu: 0 },
         Event::Help { category: 18, topic: 0xffff, topics: 10 },
         Event::Help { category: 5, topic: 3, topics: 12 },
+        Event::HelpTopic { category: 18, topic: 10, number: 0 },
+        Event::HelpWindow { category: 18, topic: 11, number: 1 },
+        Event::WindowClosed,
     ];
     for event in all {
         assert_eq!(Event::unpack(event.pack()), Some(event));
@@ -306,4 +310,49 @@ fn a_foreign_entry_hook_passes_the_relocation_check_only_when_chaining() {
     assert_eq!(x.plants, 0);
     hs[0].chains = true;
     assert_eq!(install(&mut x, &hs), Ok(()));
+}
+
+#[test]
+fn an_added_topic_names_message_zero_of_the_body_table_and_its_page_count() {
+    let record = help_topics::topic_record(4, 3);
+    assert_eq!(u16::from_le_bytes([record[0], record[1]]), 4, "title table");
+    assert_eq!(u16::from_le_bytes([record[2], record[3]]), 0, "title id");
+    assert_eq!(u16::from_le_bytes([record[4], record[5]]), 4, "head table");
+    assert_eq!(u16::from_le_bytes([record[8], record[9]]), 0, "first page id");
+    assert_eq!(record[10], 3, "page count");
+    assert_eq!(u32::from_le_bytes(record[12..16].try_into().unwrap()), 0, "no lock");
+}
+
+#[test]
+fn the_grid_index_matches_the_games_arithmetic() {
+    // Village/Hub: 2 columns x 4 rows, so topic 10 (the first added) is page 1, row 1, column 0.
+    assert_eq!(help_topics::grid_topic(0, 0, 0, 2, 4), 0);
+    assert_eq!(help_topics::grid_topic(0, 1, 3, 2, 4), 7);
+    assert_eq!(help_topics::grid_topic(1, 0, 1, 2, 4), 10);
+    assert_eq!(help_topics::panel_topic(1, 2, 2, 4), 10);
+    assert_eq!(help_topics::panel_topic(1, 3, 2, 4), 11);
+}
+
+#[test]
+fn the_test_topics_avoid_category_0_and_fit_a_page() {
+    for topic in &TEST_TOPICS {
+        assert!(topic.valid(), "{:?}", topic.title);
+        assert_ne!(topic.category, 0);
+        for page in topic.pages {
+            let text = page.to_str().unwrap();
+            assert!(text.split("\r\n").count() <= 5, "{text}");
+            assert!(text.split("\r\n").all(|line| line.len() <= 40), "{text}");
+            assert!(!text.contains('\n') || text.contains("\r\n"), "lines join with \\r\\n");
+        }
+    }
+    assert_eq!(TEST_TOPICS.iter().filter(|t| t.opens_window).count(), 1);
+    let bad = help_topics::Topic { category: 0, title: c"x", pages: &[c"x"], opens_window: false };
+    assert!(!bad.valid(), "category 0 is refused");
+}
+
+#[test]
+fn the_help_layout_constants_match_the_research() {
+    assert_eq!(HELP_TABLE, 0x176fd0c);
+    assert_eq!((HELP_GRID_COLUMNS, HELP_GRID_ROWS, HELP_GRID_PAGE), (0x92, 0x93, 0x94));
+    assert_eq!((HELP_TITLE_INSTANCE, HELP_BODY_INSTANCE), (0x11, 0x14));
 }

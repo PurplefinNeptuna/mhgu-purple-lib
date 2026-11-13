@@ -42,3 +42,15 @@ pub fn help_line(text: &'static core::ffi::CStr) {
 pub fn shoulder_masks() -> (u32, u32) {
     unsafe { (native!(L_MASK, fn() -> u32)(), native!(R_MASK, fn() -> u32)()) }
 }
+/// Write a plain string into a UI part; the UI keeps the pointer, so `text` is static.
+pub fn text_set(object: u32, instance: u32, part: u32, text: &'static core::ffi::CStr) {
+    unsafe { native!(TEXT_SET, fn(u32, u32, u32, u32))(object, instance, part, text.as_ptr() as u32) }
+}
+/// Write a plain string into a message instance (the help page body).
+pub fn body_set(object: u32, instance: u32, text: &'static core::ffi::CStr) {
+    unsafe { native!(BODY_SET, fn(u32, u32, u32))(object, instance, text.as_ptr() as u32) }
+}
+/// Close the help as B on its topic grid does.
+pub fn help_close(help: u32) {
+    unsafe { native!(HELP_CLOSE, fn(u32, u32))(help, 0) }
+}
