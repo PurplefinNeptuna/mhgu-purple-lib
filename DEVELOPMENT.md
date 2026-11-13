@@ -1,12 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r4 DEVELOPMENT candidate at `build/purple-lib/candidates/r4/`, not run; r3 is
-the last accepted build (Eden, Ryubing and MHGURecomp). r4 is phase 3 of `work/mod-menus/PLAN.md`:
-the C API (`API.md`) replaces r3's built-in test pages, test topics and test window, and the probes
-and per-action log lines are gone. Mods register Mod Options sets and help topics in their
-`forge_onInit`; with none registered the game's menus stay as they are. Please do Better r30 is the
-first client (phase 4). [Install](README.md); [status](DISTRIBUTION.json); [tester
-steps](TESTING.md); [results](EVIDENCE.json).
+**Current state.** r4 DEVELOPMENT candidate at `build/purple-lib/candidates/r4/`, accepted on Eden,
+Ryubing and MHGURecomp with Please do Better r30 ("working perfectly for both mod."). It completes
+phases 1 to 3 of `work/mod-menus/PLAN.md`: the C API (`API.md`) through which mods register Mod
+Options sets and help topics in their `forge_onInit`; with none registered the game's menus stay as
+they are. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
+[results](EVIDENCE.json).
 
 ## Developing purple-lib
 

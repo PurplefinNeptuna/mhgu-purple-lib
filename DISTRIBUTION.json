@@ -13,7 +13,7 @@
   "package_name": "Purple-lib",
   "archive": "purple-lib-r4-candidate.zip",
   "candidate": "build/purple-lib/candidates/r4/delivery",
-  "runtime_test": "r4 NOT RUN. r3 (the same Options window and help code with built-in content) was accepted on Eden, Ryubing and MHGURecomp; see EVIDENCE.json.",
+  "runtime_test": "r4 accepted on Eden, Ryubing 1.3.3 and MHGURecomp: \"working perfectly for both mod.\" Installed NRO matches on all three; the Purple-lib-disabled case is logged on Eden and Ryubing and reported on MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -73,7 +73,6 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r4 has not run in game",
     "The forced close path (0x674e7c) never ran in a test",
     "Purple-lib's own two strings are English only"
   ],
@@ -91,7 +90,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r4: pinned toolchain build, 26 core host tests, verify (22 game windows, 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r3 accepted on Eden, Ryubing and MHGURecomp; r4 not run."
+    "manual_summary": "r4 accepted on Eden, Ryubing and MHGURecomp with Please do Better r30, and without Purple-lib on Eden and Ryubing (logged) and MHGURecomp (reported)."
   },
   "dependencies": [
     {
