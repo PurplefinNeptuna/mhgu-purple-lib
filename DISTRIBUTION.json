@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "r15: API version 2 only: rows up to 65535 values, up to 255 rows a set, action rows, the input hold, purplelib_options_shown/_row, and a help screen of each page's own (purplelib_add_set_help), opened with the game's help button in Mod Options.",
   "publication": {
     "published": false,
@@ -11,8 +11,8 @@
   "runtime_platform": "switch",
   "version": "r15",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r15-candidate.zip",
-  "runtime_test": "r15 works on Eden and MHGURecomp: page help screens opened from Mod Options (user report and logs). See EVIDENCE.json.",
+  "archive": "purple-lib-r15.zip",
+  "runtime_test": "r15 works on Eden and MHGURecomp: \"ok, tested in both eden and mhgurecomp, both work well for help inside options\". Both logs show \"[purple-lib] r15 loaded: 11 hooks; API version 2\" and \"Mod Options: 3 sets, 4 topics in their own help\"; installed NROs match. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -109,6 +109,8 @@
       "sha256": "10c73350f514a77626114c33ea70c9eaa3ef53c4322c73b2eaa13b636a6d667c"
     }
   },
-  "candidate": "build/purple-lib/candidates/r15/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-11-14",
+    "basis": "The user approved on 2026-11-14 after running it on Eden and MHGURecomp (\"ok, tested in both eden and mhgurecomp, both work well for help inside options\"), then: \"okay, do it and mark purple-lib ready to distribute\". The promoted bytes are the r15 candidate both hosts loaded (purple_lib.nro d2bc8e86c74de9ebb17d7325ad0ed15f2c03eb29e696f10b6f929ba776a45431, installed hashes match). Not shown by that run: Ryubing, the forced close's save, help grids longer than 13 topics; and a released Please do Better r31 (API version 1) does not register with r15."
+  }
 }

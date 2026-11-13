@@ -1,10 +1,10 @@
 # Purple-lib: development
 
-**Current state.** r15 DEVELOPMENT candidate at `build/purple-lib/candidates/r15/`, works on Eden and MHGURecomp: API
-version 2 only (rows up to 65535 values, up to 255 rows a set, a no-wrap flag, `value_text`, action
+**Current state.** r15 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r15/` and
+accepted on Eden and MHGURecomp: API version 2 only (rows up to 65535 values, up to 255 rows a set, a no-wrap flag, `value_text`, action
 rows, the input hold, `purplelib_options_shown`/`_row`, and r15's page help screens opened with the
-game's help button, `work/purple-lib-mod-help/PLAN.md` phase 2). Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. The last
-released build is r6; its ZIP is in `build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
+game's help button, `work/purple-lib-mod-help/PLAN.md` phase 2). Please do Better r32+ and Purple-lib Tester (`mods/purple-lib-tester`) use it; Please do
+Better r31 (API version 1) does not register with it. [Install](README.md); [status](DISTRIBUTION.json);
 [tester steps](TESTING.md); [results](EVIDENCE.json).
 
 ## Developing purple-lib
