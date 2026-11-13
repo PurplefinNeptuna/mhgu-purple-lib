@@ -10,7 +10,7 @@ def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def source_hashes():
     """Tie receipts to the exact owned executable recipe inputs."""
     files=['Cargo.toml','Cargo.lock','.cargo/config.toml','armv7a-none-eabi.json','build.rs','manifest.txt']
-    files+=[str(p.relative_to(MOD)) for folder in ['src','core/src','core/tests','link']
+    files+=[str(p.relative_to(MOD)) for folder in ['src','core/src','core/tests','link','examples']
             for p in sorted((MOD/folder).rglob('*')) if p.is_file()]
     return {n:digest(MOD/n) for n in files}
 def record(name,value):
@@ -61,6 +61,13 @@ def build():
         'source_sha256':source_hashes(),'runtime_test':'NOT RUN'})
 def test():
     env,rust=environment()
+    # The Rust example's symbol lookup runs on this build's own NRO against its nm listing.
+    staged=BUILD_ROOT/('package/romfs/nativeNX/plugins/'+NRO)
+    elf=CARGO_TARGET/'armv7a-none-eabi/release/libpurple_lib.so'
+    if not staged.exists() or not elf.exists(): raise ValueError('Build first: the example test reads the staged NRO')
+    symbols=WORK_ROOT/'symbols.txt'
+    symbols.write_text(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-n',elf],text=True))
+    env.update(PURPLE_NRO=str(staged),PURPLE_SYMBOLS=str(symbols))
     run([rust/'cargo','test','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/'core/Cargo.toml',
          '--target','x86_64-unknown-linux-gnu'],cwd=MOD.parent,env=env)
     verify()

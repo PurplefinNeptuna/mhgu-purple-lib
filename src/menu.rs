@@ -10,9 +10,11 @@ use core::sync::atomic::Ordering;
 use purple_lib_core::events::Event;
 use purple_lib_core::*;
 
-/// Submenu row 1's text and help line (the game shows them as plain strings).
-pub static MOD_OPTIONS: &core::ffi::CStr = c"Mod Options";
-pub static MOD_OPTIONS_HELP: &core::ffi::CStr = c"Change the settings of your installed mods.";
+use purple_lib_core::text::{self, MOD_OPTIONS, MOD_OPTIONS_HELP};
+
+fn language() -> usize {
+    text::language_index(crate::registry::language())
+}
 
 /// Hooks act once installed, and only when Mod Options has a set to show; otherwise Options opens
 /// the game's Options as without Purple-lib.
@@ -86,7 +88,7 @@ fn fill(hook: usize, menu: u32) {
         write_word(help + offset, word(top_help + top * 12 + offset));
     }
     write_byte(rows + 8, 1);
-    write_word(rows + 12, MOD_OPTIONS.as_ptr() as u32);
+    write_word(rows + 12, MOD_OPTIONS[language()].as_ptr() as u32);
     write_byte(help + 12 + 4, HELP_NONE);
 }
 pub extern "C" fn lobby_fill(menu: u32) {
@@ -104,7 +106,7 @@ pub extern "C" fn submenu_help(menu: u32) {
     }
     let index = submenu_index(byte(menu + SUB_CURSOR_ROW), byte(menu + SUB_CURSOR_PAGE), half(menu + SUB_CURSOR_PER_PAGE));
     if index == ROW_MOD_OPTIONS {
-        native::help_line(MOD_OPTIONS_HELP);
+        native::help_line(MOD_OPTIONS_HELP[language()]);
     }
 }
 
@@ -119,6 +121,7 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
     }
     let result = call_original!(OPTIONS_RUNNER, fn(u32) -> u32, menu);
     if result != 0 && ACTIVE.load(Ordering::Acquire) && window::restore(menu) {
+        window::guide_sync(&[]);
         EVENTS.push(Event::Closed { forced: false });
     }
     result
@@ -128,6 +131,7 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
 pub extern "C" fn options_close(menu: u32) {
     call_original!(OPTIONS_CLOSE, fn(u32), menu);
     if ACTIVE.load(Ordering::Acquire) && window::restore(menu) {
+        window::guide_sync(&[]);
         EVENTS.push(Event::Closed { forced: true });
     }
 }

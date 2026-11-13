@@ -1,16 +1,23 @@
-# Testing Purple-lib r4
+# Testing Purple-lib r5
 
-r4 is phase 3 of `work/mod-menus/PLAN.md`: the C API (`API.md`) replaces the built-in test pages
-and topics, and Please do Better r30 is its first client (phase 4). The Options window and the
-help code that ran in r3 are unchanged; what is new is that their content comes from registered
-mods. The tester's request is quoted in that plan.
+r5 adds the L/R hint to the button guide and translates Purple-lib's own text into the game's
+seven languages. The Mod Options window, the help topics and the API are unchanged since r4,
+which was accepted with Please do Better r30 on Eden, Ryubing and MHGURecomp. Install Please do
+Better r31 beside it.
+
+The L/R hint shows only while two or more mods have pages, because L and R do nothing with one.
+Please do Better is the only client so far, so the hint itself cannot be seen yet; step 1 checks
+that the guide stays as it was with one mod.
 
 ## Steps
 
-1. With Purple-lib r4 and Please do Better r30 installed, follow Please do Better's
-   `TESTING.md` (steps 1 to 5): its Mod Options page, the saved values and its help topic.
-2. With Purple-lib alone (Please do Better disabled), Options should open the game's Options
-   directly, with no two-row menu, and the help screens should show only the game's topics.
+1. Open Mod Options with only Please do Better registered: the guide should show no L/R entry,
+   and the game's own guide entries should be as before.
+2. Switch the game to French, German or Chinese (system language or the game's setting) and open
+   Options: the second row should read "Options de Mod", "Mod-Optionen" or "Mod選項"/"Mod选项",
+   with its help line in that language, and Please do Better's page, labels and help topic in
+   that language too.
+3. Back in English, check the texts read as before.
 
 Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing `portable/Logs/` (newest),
 MHGURecomp `recomplog.txt`.
@@ -21,7 +28,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r4 loaded: 10 hooks; API version 1` | Every hook installed and the window copy built |
+| `r5 loaded: 10 hooks; API version 1` | Every hook installed and the window copy built |
 | `Mod Options: 1 sets` | Mods registered pages that passed the check |
 | `no Mod Options registered; Options opens the game's Options` | Nothing registered (step 2) |
 | `help category 18 "Village/Hub": 10 game topics + 1 added` | Registered help topics went in |

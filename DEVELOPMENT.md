@@ -1,11 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r4 DEVELOPMENT candidate at `build/purple-lib/candidates/r4/`, accepted on Eden,
-Ryubing and MHGURecomp with Please do Better r30 ("working perfectly for both mod."). It completes
-phases 1 to 3 of `work/mod-menus/PLAN.md`: the C API (`API.md`) through which mods register Mod
-Options sets and help topics in their `forge_onInit`; with none registered the game's menus stay as
-they are. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
-[results](EVIDENCE.json).
+**Current state.** r5 DEVELOPMENT candidate at `build/purple-lib/candidates/r5/`, not run; r4 is
+the last accepted build (Eden, Ryubing and MHGURecomp, with Please do Better r30). r5 adds the L/R
+hint to the button guide while two or more mods have pages, translates Purple-lib's own text into
+the game's seven languages, and ships a C and a Rust example (`examples/`, tested). The API, the
+window and the help code are unchanged since r4. [Install](README.md); [status](DISTRIBUTION.json);
+[tester steps](TESTING.md); [results](EVIDENCE.json).
 
 ## Developing purple-lib
 
@@ -61,6 +61,19 @@ Rows are kind 8: the value shows as `label[value]` from the record (+0xe count, 
 and Left/Right only. A switch sets the cursor length (`0x54ee34(+0x4c, rows, 3)`), page +0x5c and
 row +0x59 to 0, the dirty bit +0x78, and plays tone 4.
 
+Button guide: with two or more sets on show, slot 0x94 keeps two extra guide entries,
+{L or ZL, "Prev. Mod"} and {R or ZR, "Next Mod"} in the game's language (`core/src/text.rs`),
+through `window::guide_sync`: WishFinder's method. The guide is UI object 5 of manager
+`0x55d2b4(*0x1899458, 0)`, with four extras at +0x228 {icon, label}. `0x65e8cc` adds one and
+lays the guide out again, and does nothing when the pair is already there. An unwanted
+Purple-lib entry, matched by label address, is freed by hand and the guide laid out with its
+preset through `0x6439ec`. Icons are `buttonName` ids 4/5, or 128/129 when `0x65f858` says L/R
+are swapped. The runner's close and the forced close call `guide_sync(&[])`.
+
+Text: `core/src/text.rs` holds the submenu row, its help line and the guide labels in English,
+French, Spanish, German, Italian and Traditional and Simplified Chinese, indexed from the session
+language byte; "Mod" stays "Mod", and "Options" follows the game's StartMenuMsg 23.
+
 A set has at most 22 rows: the base update opens game confirm popups by position for any subclass
 (page 2 rows 6/7 and page 3 row 0 in editing).
 
@@ -75,6 +88,16 @@ afterwards from the game's update hook. So registration closes at Purple-lib's f
 (`registry::freeze`), which calls every `title` and `row` once with the language then, records each
 row's label count, drops a set or topic whose callback fails, and then installs the help topics.
 The language passed to callbacks is session (`0x188ca48`) +0xa5, 0 before the session exists.
+
+## Examples
+
+`examples/c/` (header and plugin source) and `examples/rust/purple_lib_client.rs` find Purple-lib
+and register a two-row page and a two-page topic. `verify.py` compiles the C example with the
+workspace's C plugin flags under `-Werror` and refuses any undefined symbol (C plugins link no
+libnx code, so it carries its own svc 0x6 wrapper). The host tests include the Rust example as a
+module: its records pass `api::options_acceptable`/`help_acceptable` and a real `Registry`, its rows
+pass `row_acceptable` in English and French, and its `nro_symbol` finds the three exports in this
+build's NRO at the addresses `arm-none-eabi-nm` gives (`build.py test` writes the listing).
 
 ## Help topics
 
@@ -107,6 +130,5 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 
 - The forced close (`0x674e7c`) has not run: the start menu takes it when UI-manager entry 3's byte +0x370 is set; what sets it in play is unread (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`).
 - Whether tone 4 suits L/R.
-- The guide shows no L/R hint in the window yet.
-- Purple-lib's own two strings ("Mod Options" and its help line) are English only; mods get the language.
+- The L/R guide hint has not been seen in game: it needs two registered mods, and Please do Better is the only client.
 - An API to open a help topic directly (`0x65ed60(category, topic)`) is not offered: for a topic with `open` it would close the help inside `0x5ab188`, which then still runs its screen effect `0xdc1424` (unread whether that leaves the effect on).

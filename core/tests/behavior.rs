@@ -412,3 +412,96 @@ fn the_export_names_are_the_ones_api_md_documents() {
     }
     assert!(doc.contains(&format!("returns {}", api::API_VERSION)));
 }
+
+// ---- Text ----
+use purple_lib_core::text;
+
+#[test]
+fn every_language_maps_from_the_game_byte_and_unknown_is_english() {
+    let expected = [(2, 1), (3, 2), (4, 3), (5, 4), (7, 5), (8, 6), (0, 0), (1, 0), (6, 0), (99, 0)];
+    for (byte, index) in expected {
+        assert_eq!(text::language_index(byte), index, "{byte}");
+    }
+}
+
+#[test]
+fn mod_stays_mod_in_every_language_and_every_string_fits() {
+    for language in 0..text::LANGUAGES {
+        for word in [text::MOD_OPTIONS[language], text::GUIDE_PREVIOUS[language], text::GUIDE_NEXT[language], text::MOD_OPTIONS_HELP[language]] {
+            let word = word.to_str().unwrap();
+            assert!(word.contains("Mod"), "{word}");
+        }
+        assert!(text::columns(text::MOD_OPTIONS[language].to_str().unwrap()) <= 16, "submenu row width");
+        assert!(text::columns(text::GUIDE_PREVIOUS[language].to_str().unwrap()) <= 12, "guide label width");
+        assert!(text::columns(text::GUIDE_NEXT[language].to_str().unwrap()) <= 12, "guide label width");
+        assert!(text::columns(text::MOD_OPTIONS_HELP[language].to_str().unwrap()) <= 48, "help bar line");
+    }
+}
+
+// ---- The Rust client example (examples/rust), against the real registry and the real NRO ----
+#[path = "../../examples/rust/purple_lib_client.rs"]
+#[allow(dead_code)]
+mod client;
+
+/// The example's records, read as Purple-lib reads them (same layout, its own types).
+fn client_options() -> Options {
+    unsafe { *(&client::OPTIONS.0 as *const client::Options as *const Options) }
+}
+fn client_help() -> Help {
+    unsafe { *(&client::HELP.0 as *const client::Help as *const Help) }
+}
+
+#[test]
+fn the_rust_example_registers_through_the_real_checks() {
+    let (options, help) = (client_options(), client_help());
+    assert!(api::options_acceptable(&options) && api::help_acceptable(&help));
+    let registry: Registry<Options, 16> = Registry::new();
+    assert_eq!(registry.add(options, api::options_acceptable(&options)), Ok(0));
+    registry.freeze();
+    let set = registry.get(0).unwrap();
+    for language in [0, 2] {
+        for index in 0..set.row_count {
+            let mut out = Row { name: std::ptr::null(), help: std::ptr::null(), labels: std::ptr::null(), label_count: 0 };
+            assert!((set.row.unwrap())(set.context, language, index, &mut out));
+            assert!(api::row_acceptable(&out), "row {index}, language {language}");
+            let value = (set.get.unwrap())(set.context, index);
+            assert!(value < out.label_count, "get stays below the label count");
+        }
+    }
+    for page in 0..help.page_count {
+        assert!(!(help.page.unwrap())(help.context, 0, page).is_null());
+    }
+}
+
+struct Bytes(Vec<u8>);
+impl client::Memory for Bytes {
+    fn read(&mut self, address: u32, out: &mut [u8]) -> bool {
+        let start = address as usize;
+        match self.0.get(start..start + out.len()) {
+            Some(src) => {
+                out.copy_from_slice(src);
+                true
+            }
+            None => false,
+        }
+    }
+}
+
+/// The example's lookup on this build's own NRO, loaded at base 0 (Forge maps segments at their
+/// file offsets): it must find each API export where nm puts it.
+#[test]
+fn the_rust_example_finds_the_api_in_the_real_nro() {
+    let (Ok(nro), Ok(symbols)) = (std::env::var("PURPLE_NRO"), std::env::var("PURPLE_SYMBOLS")) else {
+        panic!("PURPLE_NRO not set: run ./build.sh test after a build");
+    };
+    let mut memory = Bytes(std::fs::read(nro).unwrap());
+    let listing = std::fs::read_to_string(symbols).unwrap();
+    for name in ["purplelib_api_version", "purplelib_add_options", "purplelib_add_help"] {
+        let nm = listing
+            .lines()
+            .find_map(|l| l.strip_suffix(&format!(" T {name}")).map(|a| u32::from_str_radix(a, 16).unwrap()))
+            .unwrap_or_else(|| panic!("{name} not in nm"));
+        assert_eq!(client::nro_symbol(&mut memory, 0, name.as_bytes()), Some(nm), "{name}");
+    }
+    assert_eq!(client::nro_symbol(&mut memory, 0, b"purplelib_missing"), None);
+}

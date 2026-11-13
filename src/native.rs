@@ -57,3 +57,19 @@ pub fn body_set(object: u32, instance: u32, text: *const core::ffi::c_char) {
 pub fn help_close(help: u32) {
     unsafe { native!(HELP_CLOSE, fn(u32, u32))(help, 0) }
 }
+/// `0x55d2b4(manager cell, index)` then `0x65cb3c(manager, slot)`: a UI object.
+pub fn ui_object(cell: u32, index: u32, slot: u32) -> u32 {
+    let manager = unsafe { native!(UI_MANAGER, fn(u32, u32) -> u32)(cell, index) };
+    if manager == 0 { 0 } else { unsafe { native!(UI_OBJECT, fn(u32, u32) -> u32)(manager, slot) } }
+}
+/// Add an extra button guide entry; the guide keeps the label pointer.
+pub fn guide_add(icon: u32, label: *const core::ffi::c_char) {
+    unsafe { native!(GUIDE_ADD, fn(u32, u32))(icon, label as u32) }
+}
+pub fn guide_layout(guide: u32, preset: u32, flags: u32) {
+    unsafe { native!(GUIDE_LAYOUT, fn(u32, u32, u32, u32))(guide, preset, flags, 1) }
+}
+/// The guide's L and R glyphs: ZL and ZR when the game's L/R setting swaps them.
+pub fn shoulder_icons() -> (u32, u32) {
+    if unsafe { native!(SHOULDER_SWAP, fn() -> u32)() } & 1 != 0 { (ICON_ZL, ICON_ZR) } else { (ICON_L, ICON_R) }
+}

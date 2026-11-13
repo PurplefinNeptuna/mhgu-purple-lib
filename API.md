@@ -126,7 +126,8 @@ Every string a callback returns must stay valid for as long as the game runs: th
 interface keeps the pointers. Use static strings, or strings you allocate once and never free.
 Strings are UTF-8.
 
-`language` is the game's language byte at the time of the call:
+`language` is the game's language byte at the time of the call. Return your English text for any
+language you do not translate; Purple-lib shows whatever string you return.
 
 | Value | Language |
 | --- | --- |
@@ -138,13 +139,18 @@ Strings are UTF-8.
 | 8 | Simplified Chinese |
 | anything else | English |
 
-## Rust
+## Examples
 
-The records as Purple-lib defines them are in `core/src/api.rs` (`Options`, `Help`, `Row`).
-Calling the looked-up functions:
+Two complete, built and tested examples add the same two-row page and two-page help topic:
 
-```rust
-let version: extern "C" fn() -> u32 = unsafe { core::mem::transmute(version_address as usize) };
-let add: extern "C" fn(*const Options) -> bool = unsafe { core::mem::transmute(add_options_address as usize) };
-if version() == 1 && add(&MY_OPTIONS) { /* registered */ }
-```
+- C: [`examples/c/example.c`](examples/c/example.c) with the header
+  [`examples/c/purplelib.h`](examples/c/purplelib.h). Call `example_register()` from your
+  `forge_onInit` and poll `example_take_save()` from your `forge_onUpdate`. Purple-lib's `verify`
+  builds it for the Switch with the workspace's C plugin flags and checks it imports nothing.
+- Rust with forge-rs: [`examples/rust/purple_lib_client.rs`](examples/rust/purple_lib_client.rs).
+  Copy it into your plugin's `src/`; its header comment shows the `forge_onInit` and
+  `forge_onUpdate` that use it. Purple-lib's host tests register its records through the real
+  checks and run its symbol lookup on Purple-lib's own built NRO.
+
+Both carry their own `svcQueryMemory` wrapper, because Forge exports no memory query and a C
+plugin built from the workspace template links no libnx library code.

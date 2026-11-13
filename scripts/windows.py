@@ -27,6 +27,11 @@ WINDOWS = [
     (0x56e808, 'call: UI text setter (object, instance, part, char*)'),
     (0x56fac8, 'call: UI message setter (object, instance, char*)'),
     (0x5aaa7c, 'call: cUIOHelp close (help, 0)'),
+    (0x55d2b4, 'call: UI manager object (manager, index)'),
+    (0x65cb3c, 'call: UI object of a manager (manager, slot)'),
+    (0x65e8cc, 'call: button guide, add an extra entry (icon, label)'),
+    (0x6439ec, 'call: button guide layout (guide, preset, flags, 1)'),
+    (0x65f858, 'call: L/R swapped for ZL/ZR'),
     (0x172e52c, 'GNU note with the build ID'),
 ]
 

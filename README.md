@@ -12,7 +12,7 @@ supports it, such as Please do Better.
 ## Installation
 
 1. Close the emulator.
-2. Extract `purple-lib-r4-candidate.zip`.
+2. Extract `purple-lib-r5-candidate.zip`.
 3. Copy the whole `Purple-lib` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -37,8 +37,13 @@ small menu with two rows:
 | Put the setting back as it was | B while changing it |
 | Close the window | B |
 
-A setting takes effect as soon as you change it with Left or Right. If you swapped L and R with
-ZL and ZR in the game's settings, use ZL and ZR instead.
+A setting takes effect as soon as you change it with Left or Right. With two or more mods, the
+button guide shows L and R for the previous and next mod. If you swapped L and R with ZL and ZR in
+the game's settings, use ZL and ZR instead.
+
+Purple-lib's own text follows the game's language: English, French, Spanish, German, Italian,
+and Traditional and Simplified Chinese. Each mod's pages and topics are in the languages that mod
+supports.
 
 Mods can also add topics to a help screen. They appear after the game's own topics and read like
 them. Some topics open the mod's own window instead and close the help.

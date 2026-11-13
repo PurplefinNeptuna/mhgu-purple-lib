@@ -118,5 +118,12 @@
     "without_purple_lib": "Second launch in the same session on Eden (from 902 s) and Ryubing (log line 6652): no Purple-lib plugin loaded, [please-do-better] r30 loaded; forcing and highlights ready, and on Eden a Plugin UI save. MHGURecomp: reported working, no log (one log per start).",
     "accepted": true,
     "installed_nro_sha256": "caacfe0442a93f194e5926b9ed6b19d6699a563ce45ad6badcbe1621d3ec192f"
+  },
+  "static_r5": {
+    "date": "2026-11-13",
+    "nro_sha256": "a14256826b89be97f14db18cba51d9eab7badcf10a09938699e4a47571fd4f5a",
+    "core_host_tests": 30,
+    "verify": "C example built with -Werror and no undefined symbols, 27 game windows and 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory",
+    "runtime_test": "NOT RUN"
   }
 }
