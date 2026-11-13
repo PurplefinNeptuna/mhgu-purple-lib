@@ -13,7 +13,7 @@
   "package_name": "Purple-lib",
   "archive": "purple-lib-r2-candidate.zip",
   "candidate": "build/purple-lib/candidates/r2/delivery",
-  "runtime_test": "r2 NOT RUN. r1 ran on Eden and stayed inactive: \"Inactive: Options window vtable differs\" (see EVIDENCE.json).",
+  "runtime_test": "r2 ran on Eden, Ryubing 1.3.3 and MHGURecomp (installed NRO matches on all three): \"looks working from the gameplay\". Logs show the submenu, game and Mod Options, value changes, L/R and B in the village/hub and in quests on all three; the forced close was not reachable. See EVIDENCE.json runtime_r2_2026_11_13.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -73,7 +73,8 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r2 has not run in game",
+    "The forced close path (0x674e7c) never ran in a test",
+    "One Ryubing crash during that run is unattributed (EVIDENCE.json)",
     "Built-in test settings only; no API for other mods yet",
     "Text is English only"
   ],
@@ -91,7 +92,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r2: pinned toolchain build, 20 core host tests, verify (17 game windows, 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory).",
-    "manual_summary": "r1 ran on Eden and refused to activate (wrong ForGame slot 0x4c in its identity check); r2 not run."
+    "manual_summary": "r2 reported working on Eden, Ryubing and MHGURecomp, village/hub and quest; one unattributed Ryubing crash in a plugin's call into Forge (not a Purple-lib return address)."
   },
   "dependencies": [
     {

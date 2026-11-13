@@ -24,5 +24,48 @@
     "core_host_tests": 20,
     "verify": "17 game windows and 9 vtable slots against the pinned main, imports, exports, GE audit, payload inventory",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r2_2026_11_13": {
+    "emulators": [
+      "Eden",
+      "Ryubing 1.3.3",
+      "MHGURecomp"
+    ],
+    "installed_nro_sha256": "459383eb7b311f7c4681dc76e6c0f91667bf85b98238871d1a32bed4d2019376",
+    "installed_matches": true,
+    "tester": [
+      "\"ran the mod on all 3 platforms, looks working from the gameplay, sadly no 8 is impossible to do\"",
+      "\"i mean all platform test opening options in quest\""
+    ],
+    "log_counts": {
+      "Eden": "Mod Options opened: 4 village/hub, 2 quest; closed (B): 6; game Options opened: 2 village/hub, 1 quest; 104 set, 42 R, 38 L",
+      "Ryubing 14-48-53": "Mod Options opened: 2 village/hub, 2 quest; closed (B): 4; game Options opened: 2 village/hub, 2 quest; 48 set, 14 R, 30 L",
+      "Ryubing 14-45-28": "Mod Options opened: 3 village/hub; closed (B): 3; game Options opened: 1; 55 set, 4 R, 4 L; ended in a crash (below)",
+      "MHGURecomp": "Mod Options opened: 2 village/hub, 1 quest; closed (B): 3; game Options opened: 1 village/hub; 48 set, 7 R, 6 L"
+    },
+    "menu_labels": "MHGURecomp: village/hub opens at KatSmithy frames 3260-3441 after GUI\\\\04_lobby layouts and before any 01_quest layout; the quest open after GUI\\\\01_quest\\\\hud\\\\hud0 at frame 13844.",
+    "help_table": "RW (Some(3)) for the table and the Village/Hub record on all three",
+    "help_categories_seen": [
+      3,
+      5,
+      7,
+      10,
+      11,
+      12,
+      13,
+      17,
+      18
+    ],
+    "absent": "no forced close, no unknown vtable, no submenu-not-added, no dropped events",
+    "ryubing_crash_14_45_28": {
+      "log": [
+        "00:02:10.255 WishFinder weapon table built from the loaded smithy tables: 16698 rows",
+        "00:02:11.623 Guest stack trace: 0xcd35be30, 0xcd3ca154, 0x129ba844, Rabbit...nss:0xc07780",
+        "PC: 0x2f5b448 (mhguForge:0x142448) => forge_mem_getMainTextAddr",
+        "InvalidAccessHandler: Invalid memory access at virtual address 0x000000003F800000"
+      ],
+      "registers": "r4 = r7 = 0x3f800000, r12 = 0xcd8c6a24, r13 = 0x306838, r14 = 0xcd365eb4",
+      "analysis": "mhguForge:0x142448 is the first instruction of Forge's forge_mem_getMainTextAddr (push {fp}), which cannot fault there, so PC is the last function entered. The caller r14 0xcd365eb4 is a plugin. purple_lib.nro has no call at any file offset = 0xeb0 mod 0x1000 (NROs load page-aligned), so the return address is not in Purple-lib; such calls exist in my_weapon_tree, wishfinder (0x5eb0, 0x32eb0, 0x3eeb0), better_inputs, village_quests_in_hub, world_sharpness_gauge and lock_on_target (forge_log_getLevel). Every workspace plugin calls getMainTextAddr only at start-up. Unattributed; one occurrence; the next Ryubing run passed the same screens."
+    }
   }
 }

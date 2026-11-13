@@ -1,11 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r2 DEVELOPMENT candidate at `build/purple-lib/candidates/r2/`, not run in game,
-no accepted build. r1 ran on Eden and stayed inactive (wrong ForGame slot in its identity check).
-It is phase 1 of `work/mod-menus/PLAN.md`: Options becomes a two-row submenu {Options, Mod Options}
-in the village/hub and quest start menus, and Mod Options opens the game's Options window with two
-built-in test sets, switched with L/R. A read-only probe logs every help open with its category;
-Eden showed the help category table and Village/Hub record writable (RW). The C API (phase 3) and
+**Current state.** r2 DEVELOPMENT candidate at `build/purple-lib/candidates/r2/`, reported working on
+Eden, Ryubing and MHGURecomp ("looks working from the gameplay"), in the village/hub and in quests;
+no build is accepted yet. It is phase 1 of `work/mod-menus/PLAN.md`: Options becomes a two-row
+submenu {Options, Mod Options} in both start menus, and Mod Options opens the game's Options window
+with two built-in test sets, switched with L/R. A read-only probe logs every help open; the help
+category table is RW on all three emulators. The forced close never ran. The C API (phase 3) and
 help topics (phase 2) are not written. [Install](README.md); [status](DISTRIBUTION.json); [tester
 steps](TESTING.md); [results](EVIDENCE.json).
 
@@ -71,6 +71,7 @@ them. Log lines are listed in TESTING.md.
 
 ## Open items
 
-- Where the two-row submenu lands beside Options (top page 2, row 6), and whether tone 4 suits L/R.
+- The forced close (`0x674e7c`) has not run: the start menu takes it when UI-manager entry 3's byte +0x370 is set; what sets it in play is unread (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`).
+- Whether tone 4 suits L/R.
 - The guide shows no L/R hint in the window yet.
 - Text is English only; the game language (session +0xa5) is not read yet.

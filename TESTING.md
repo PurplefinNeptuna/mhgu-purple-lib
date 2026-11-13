@@ -23,7 +23,6 @@ included). After each run send that emulator's log: Eden `eden_log.txt`, Ryubing
 6. Repeat steps 1 to 4 inside a quest.
 7. Open Help in the village (the Help shown at the bottom right), and the help of two or three
    facilities (Smithy, Courier, Palico Board).
-8. With Mod Options open in a quest, let the quest end or abandon it, if that is easy to reach.
 
 ## Log lines
 
