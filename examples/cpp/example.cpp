@@ -301,6 +301,8 @@ extern "C" void forge_onImGuiFreeRender() {
     if (purple::g_window_open) {
         // Keep the game from reacting to the buttons while the window is open.
         if (purple::g_hold_input) purple::g_hold_input();
-        // Draw the window here with ImGui; set purple::g_window_open = false when it closes.
+        // Draw the window here with ImGui, reading its buttons with forge_input_isDown
+        // (forge/input.h): ImGui's controller navigation gets no input on MHGURecomp with its
+        // overlay closed. Set purple::g_window_open = false when it closes.
     }
 }

@@ -149,6 +149,13 @@ the game. Because the calls are the only signal, a window that stops drawing giv
 back by itself. `purplelib_hold_input` works for any window of yours, not only one an action row
 opened, and may be called from any thread.
 
+Read your window's buttons with Forge's input (`forge_input_isDown` in `forge/input.h`, Rust
+`forge::input::Input`), not with ImGui's controller navigation. On MHGURecomp, ImGui gets no
+controller input while its overlay (its settings or the Forge menu) is closed, so a window that
+relies on ImGui's navigation cannot be used there with a controller; Forge's input works on every
+host. Keep your own previous-frame state for presses, so a press is neither repeated nor missed
+when updates and frames do not line up.
+
 ## Help topics
 
 Each topic appears after the game's own topics in one help screen. Its pages turn with Left

@@ -38,7 +38,9 @@
 //!     if purple_lib_client::window_open() {
 //!         // Keep the game from reacting to the buttons while the window is open.
 //!         purple_lib_client::hold_input();
-//!         // Draw the window here; call `purple_lib_client::close_window()` when it closes.
+//!         // Draw the window here, reading its buttons with `forge::input::Input` (ImGui's
+//!         // controller navigation gets no input on MHGURecomp with its overlay closed); call
+//!         // `purple_lib_client::close_window()` when it closes.
 //!     }
 //! }
 //! ```
@@ -73,6 +75,9 @@
 //! - While your own window is open, call `purplelib_hold_input` every frame: the game then gets no
 //!   controller input, and your window, which reads Forge's input, still does. When the calls stop,
 //!   the game gets its input back once every button is up.
+//! - Read your own window's buttons with Forge's input (`forge::input::Input`), not with ImGui's
+//!   controller navigation: on MHGURecomp, ImGui gets no controller input while its overlay (its
+//!   settings or the Forge menu) is closed, and Forge's input works on every host.
 //!
 //! Limits:
 //!

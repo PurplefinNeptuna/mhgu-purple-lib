@@ -25,6 +25,9 @@
  * - While your own window is open, call purplelib_hold_input every frame: the game then gets no
  *   controller input, and your window, which reads Forge's input, still does. When the calls stop,
  *   the game gets its input back once every button is up.
+ * - Read your own window's buttons with Forge's input (forge_input_isDown in forge/input.h), not
+ *   with ImGui's controller navigation: on MHGURecomp, ImGui gets no controller input while its
+ *   overlay (its settings or the Forge menu) is closed, and Forge's input works on every host.
  *
  * Limits:
  *
