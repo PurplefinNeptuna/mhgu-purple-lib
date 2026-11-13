@@ -94,9 +94,10 @@ start. Please do Better's `core/src/purple_lib.rs` (`nro_symbol`) and `src/purpl
 ## Mod Options
 
 Purple-lib adds Mod Options beside the game's Options once at least one set is registered.
-Mod Options opens the game's own Options window with your rows, eight to a page. L and R
-switch between the registered mods. A row's value is shown as `labels[value]` and changes with
-A, then Left and Right, wrapping at both ends.
+Mod Options opens the game's own Options window with your rows, eight to a page. Left and Right
+turn the pages, and Right on the last page goes back to the first. L and R switch between the
+registered mods. A row's value changes with A, then Left and Right; it wraps at both ends unless
+the row has `PURPLELIB_ROW_NO_WRAP`.
 
 Every index the callbacks receive counts from 0: row `index` 0 is the first row of the first
 page, row 8 the first of the second page, and help page `index` 0 is a topic's first page.
@@ -166,7 +167,7 @@ with its overlay closed, so Y does nothing there.
 ## Help topics
 
 Each topic appears after the game's own topics in one help screen. Its pages turn with Left
-and Right like the game's. A page holds up to five lines joined with `"\r\n"`, about 40
+and Right like the game's, and stop at the first and last page. A page holds up to five lines joined with `"\r\n"`, about 40
 characters each.
 
 When `open` is set, choosing the topic closes the help and calls `open` instead of showing

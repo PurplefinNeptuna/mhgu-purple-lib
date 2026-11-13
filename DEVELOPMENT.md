@@ -51,7 +51,8 @@ memory and replaces slots 0x60 (row count), 0x64 (title), 0x68 (describe row), 0
 cancel snapshot and the hold). The
 shared base update `0x5e5840` drives input: rows 8 a page, A to edit, Left/Right call slot 0x74
 at once, A keeps, B restores the value from when A was pressed, B in browsing sets +0x80 = 2 and
-the runner closes the window.
+the runner closes the window. Page turning wraps (Right on the last page shows the first); the
+help's page view does not (seen on Eden and MHGURecomp).
 
 The slots call the set on screen (`registry`): 0x60 its `row_count`, 0x64 `title`, 0x68 `row`
 (left blank when the row's shape, its kind, value count and wrap, differs from the start-up
