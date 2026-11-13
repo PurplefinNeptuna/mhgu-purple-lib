@@ -77,13 +77,9 @@ pub fn help_button() -> u32 {
 pub fn no_help(on: bool) {
     unsafe { native!(if on { NO_HELP_SET } else { NO_HELP_CLEAR }, fn())() }
 }
-/// The quest start menu object, or 0 outside a quest.
-pub fn quest_menu() -> u32 {
-    unsafe { native!(QUEST_MENU, fn() -> u32)() }
-}
-/// ForGame's update of the Options window.
-pub fn forgame_update(window: u32) {
-    unsafe { native!(FORGAME_UPDATE, fn(u32))(window) }
+/// The caption bar's text; it keeps the pointer.
+pub fn caption(text: *const core::ffi::c_char) {
+    unsafe { native!(CAPTION, fn(u32, *const core::ffi::c_char, u32, u32))(1, text, 0, 55) }
 }
 /// Add an extra button guide entry; the guide keeps the label pointer.
 pub fn guide_add(icon: u32, label: *const core::ffi::c_char) {
@@ -93,6 +89,10 @@ pub fn guide_layout(guide: u32, preset: u32, flags: u32) {
     unsafe { native!(GUIDE_LAYOUT, fn(u32, u32, u32, u32))(guide, preset, flags, 1) }
 }
 /// The guide's L and R glyphs: ZL and ZR when the game's L/R setting swaps them.
+/// The help button's guide icon: (−) or, when the game's setting swaps it, (+).
+pub fn help_icon() -> u32 {
+    if help_button() == HELP_BUTTON_START { ICON_PLUS } else { ICON_MINUS }
+}
 pub fn shoulder_icons() -> (u32, u32) {
     if unsafe { native!(SHOULDER_SWAP, fn() -> u32)() } & 1 != 0 { (ICON_ZL, ICON_ZR) } else { (ICON_L, ICON_R) }
 }

@@ -16,7 +16,7 @@ fn word(window: &[u8; 64], index: usize) -> u32 {
 fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
     let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab7c0, 0x5ababc, 0x5aa968, 0xbaade4];
     assert_eq!(SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(), targets);
-    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, CURSOR_MODE, HELP_OPEN, HELP_BUTTON, QUEST_MENU, NO_HELP_SET, NO_HELP_CLEAR, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK, TEXT_SET, BODY_SET, HELP_CLOSE] {
+    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, CURSOR_MODE, HELP_OPEN, HELP_BUTTON, CAPTION, NO_HELP_SET, NO_HELP_CLEAR, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK, TEXT_SET, BODY_SET, HELP_CLOSE] {
         assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
     }
     assert_eq!(SIGNATURES.last().unwrap().0, 0x172e52c, "build note last");
@@ -117,7 +117,8 @@ fn events_survive_packing() {
         Event::Closed { forced: false },
         Event::HelpOpen { number: 31 },
         Event::Action { set: 127, row: 21 },
-        Event::HelpDiagnostic { stage: 2 },
+        Event::SetHelpOpen { number: 127 },
+        Event::SetHelpRefused,
     ];
     for event in all {
         assert_eq!(Event::unpack(event.pack()), Some(event));
@@ -520,6 +521,19 @@ fn labels_rows_on_the_popup_rows_use_the_three_label_window() {
 }
 
 #[test]
+fn a_set_help_topic_has_category_0_and_1_to_16_pages() {
+    let mut topic = help(0, 3);
+    assert!(api::set_help_acceptable(&topic));
+    topic.category = 18;
+    assert!(!api::set_help_acceptable(&topic), "a set's own help takes no category");
+    assert!(!api::set_help_acceptable(&help(0, 0)) && !api::set_help_acceptable(&help(0, 17)));
+    let mut no_page = help(0, 1);
+    no_page.page = None;
+    assert!(!api::set_help_acceptable(&no_page));
+    assert!(api::MAX_TOPICS_A_SET <= 255 && api::MAX_TOPICS_A_SET <= api::MAX_SET_TOPICS, "the grid's count is a byte");
+}
+
+#[test]
 fn holding_left_or_right_steps_on_the_game_s_repeat_bits_but_not_on_the_press() {
     use purple_lib_core::values::*;
     let range = Range { count: 100, wraps: false };
@@ -572,7 +586,7 @@ fn registration_closes_at_the_freeze_and_holds_every_set() {
 #[test]
 fn the_export_names_are_the_ones_api_md_documents() {
     let doc = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../API.md")).unwrap();
-    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP, api::EXPORT_HOLD_INPUT, api::EXPORT_OPTIONS_SHOWN, api::EXPORT_OPTIONS_ROW] {
+    for name in [api::EXPORT_VERSION, api::EXPORT_ADD_OPTIONS, api::EXPORT_ADD_HELP, api::EXPORT_HOLD_INPUT, api::EXPORT_OPTIONS_SHOWN, api::EXPORT_OPTIONS_ROW, api::EXPORT_ADD_SET_HELP] {
         assert!(doc.contains(std::str::from_utf8(name).unwrap()));
     }
     assert!(doc.contains(&format!("returns {}", api::API_VERSION)));
@@ -592,13 +606,14 @@ fn every_language_maps_from_the_game_byte_and_unknown_is_english() {
 #[test]
 fn mod_stays_mod_in_every_language_and_every_string_fits() {
     for language in 0..text::LANGUAGES {
-        for word in [text::MOD_OPTIONS[language], text::GUIDE_PREVIOUS[language], text::GUIDE_NEXT[language], text::MOD_OPTIONS_HELP[language]] {
+        for word in [text::MOD_OPTIONS[language], text::GUIDE_PREVIOUS[language], text::GUIDE_NEXT[language], text::MOD_OPTIONS_HELP[language], text::GUIDE_HELP[language]] {
             let word = word.to_str().unwrap();
             assert!(word.contains("Mod"), "{word}");
         }
         assert!(text::columns(text::MOD_OPTIONS[language].to_str().unwrap()) <= 16, "submenu row width");
         assert!(text::columns(text::GUIDE_PREVIOUS[language].to_str().unwrap()) <= 12, "guide label width");
         assert!(text::columns(text::GUIDE_NEXT[language].to_str().unwrap()) <= 12, "guide label width");
+        assert!(text::columns(text::GUIDE_HELP[language].to_str().unwrap()) <= 12, "guide label width");
         assert!(text::columns(text::MOD_OPTIONS_HELP[language].to_str().unwrap()) <= 48, "help bar line");
     }
 }
@@ -620,6 +635,8 @@ fn client_help() -> Help {
 fn the_rust_example_registers_through_the_real_checks() {
     let (options, help) = (client_options(), client_help());
     assert!(api::options_acceptable(&options) && api::help_acceptable(&help));
+    let set_help = unsafe { *(&client::SET_HELP.0 as *const client::Help as *const Help) };
+    assert!(api::set_help_acceptable(&set_help), "the page's own help topic");
     let registry: Registry<Options, 16> = Registry::new();
     assert_eq!(registry.add(options, api::options_acceptable(&options)), Ok(0));
     registry.freeze();
@@ -666,7 +683,7 @@ fn the_rust_example_finds_the_api_in_the_real_nro() {
     };
     let mut memory = Bytes(std::fs::read(nro).unwrap());
     let listing = std::fs::read_to_string(symbols).unwrap();
-    for name in ["purplelib_api_version", "purplelib_add_options", "purplelib_add_help", "purplelib_hold_input", "purplelib_options_shown", "purplelib_options_row"] {
+    for name in ["purplelib_api_version", "purplelib_add_options", "purplelib_add_help", "purplelib_hold_input", "purplelib_options_shown", "purplelib_options_row", "purplelib_add_set_help"] {
         let nm = listing
             .lines()
             .find_map(|l| l.strip_suffix(&format!(" T {name}")).map(|a| u32::from_str_radix(a, 16).unwrap()))

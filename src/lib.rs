@@ -91,17 +91,18 @@ fn freeze() {
     if summary.refused_calls != 0 {
         log::warn!("{TAG} {} registration calls refused (malformed record or registry full)", summary.refused_calls);
     }
-    if summary.refused_sets + summary.refused_topics != 0 {
+    if summary.refused_sets + summary.refused_topics + summary.refused_set_topics != 0 {
         log::warn!(
-            "{TAG} refused at the check: {} Mod Options sets, {} help topics (a callback returned null or a row was malformed)",
+            "{TAG} refused at the check: {} Mod Options sets, {} help topics, {} set help topics (a callback returned null or a row was malformed)",
             summary.refused_sets,
-            summary.refused_topics
+            summary.refused_topics,
+            summary.refused_set_topics
         );
     }
     if summary.sets == 0 {
         log::info!("{TAG} no Mod Options registered; Options opens the game's Options");
     } else {
-        log::info!("{TAG} Mod Options: {} sets", summary.sets);
+        log::info!("{TAG} Mod Options: {} sets, {} topics in their own help", summary.sets, summary.set_topics);
     }
     if summary.topics == 0 {
         return;
@@ -131,34 +132,6 @@ fn freeze() {
     }
 }
 
-/// Phase 1 of the mod-help plan: what (−) in Mod Options found, and what the help left behind.
-fn log_help_diagnostic(stage: u8) {
-    use window::*;
-    let d = |i: usize| DIAG[i].load(Ordering::Relaxed);
-    if stage == 1 {
-        log::info!(
-            "{TAG} diagnostic: (-) in Mod Options: help opened {}; no-help flag {} (cleared for the call), quest menu state {}, cell +0x200 {}, cell +0x1a4 {}; guide preset {:#x} flags {:#x}",
-            d(DIAG_OPENED) != 0,
-            d(DIAG_NO_HELP),
-            d(DIAG_QUEST_STATE) as i32,
-            d(DIAG_BLOCK),
-            d(DIAG_OPEN_BLOCK),
-            d(DIAG_PRESET),
-            d(DIAG_FLAGS)
-        );
-    } else {
-        log::info!(
-            "{TAG} diagnostic: the help closed after {} frames; no-help flag {}; guide preset {:#x} flags {:#x} (before opening {:#x} {:#x})",
-            d(DIAG_FRAMES),
-            d(DIAG_NO_HELP_AFTER),
-            d(DIAG_PRESET_AFTER),
-            d(DIAG_FLAGS_AFTER),
-            d(DIAG_PRESET),
-            d(DIAG_FLAGS)
-        );
-    }
-}
-
 /// Registration closes here; afterwards the mods' `closed` and `open` callbacks run here, outside
 /// the game's hooks.
 #[unsafe(no_mangle)]
@@ -169,6 +142,7 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     if !FROZEN.swap(true, Ordering::AcqRel) {
         freeze();
     }
+    help::set_help_closed();
     while let Some(event) = EVENTS.pop() {
         match event {
             Event::NoRoom { menu, rows, help } => log::warn!(
@@ -182,7 +156,8 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
             Event::Closed { .. } => window::notify_closed(),
             Event::HelpOpen { number } => help::open(number),
             Event::Action { set, row } => window::action(set as usize, row as u32),
-            Event::HelpDiagnostic { stage } => log_help_diagnostic(stage),
+            Event::SetHelpOpen { number } => help::open_set(number),
+            Event::SetHelpRefused => log::warn!("{TAG} the game refused to open a Mod Options help screen"),
         }
     }
     let dropped = EVENTS.take_dropped();

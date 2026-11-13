@@ -73,18 +73,15 @@ pub const NO_HELP: u32 = 0x176fdf8;
 /// The game's setters of `NO_HELP`: 1 and 0.
 pub const NO_HELP_SET: u32 = 0x65efc8;
 pub const NO_HELP_CLEAR: u32 = 0x65efcc;
-/// In a quest (`0x3f8678` on the session is 1) the start menu object, else 0. The help's own update
-/// (`0x5aa9fc`, slot 0x4c) closes the help and sets `NO_HELP` while that object's +0xb0c is neither
-/// 0 nor 19.
-pub const QUEST_MENU: u32 = 0x677880;
-pub const QUEST_MENU_STATE: u32 = 0xb0c;
+/// The caption bar (UI-manager object 6): `0x65ebf0(1, char*, 0, 55)` sets its text, as the help's
+/// mode switch does with the category name (`0x5ab3bc`..`0x5ab3cc`).
+pub const CAPTION: u32 = 0x65ebf0;
 pub const UI_CELL_HELP_BLOCK: u32 = 0x200;
 pub const UI_CELL_OPEN_BLOCK: u32 = 0x1a4;
-/// The help category the diagnostic opens: Village/Hub.
-pub const DIAGNOSTIC_CATEGORY: u32 = 18;
-/// ForGame's update, slot 0x4c, which the copy wraps.
-pub const SLOT_UPDATE: u32 = 0x4c;
-pub const FORGAME_UPDATE: u32 = 0x5e7000;
+/// The help category whose table word a set's own help borrows while it is open: Village/Hub,
+/// which opens only from the start menu's top level, never from a page. Its body table (4) holds
+/// more than 16 messages, so every borrowed topic's page ids are valid.
+pub const SET_HELP_CATEGORY: u32 = 18;
 pub const GUIDE_EXTRAS: u32 = 0x228;
 pub const GUIDE_PRESET: u32 = 0x4c;
 pub const GUIDE_FLAGS: u32 = 0x50;
@@ -96,6 +93,11 @@ pub const ICON_L: u32 = 4;
 pub const ICON_R: u32 = 5;
 pub const ICON_ZL: u32 = 128;
 pub const ICON_ZR: u32 = 129;
+/// `buttonName` 14 `PAD_START` and 15 `PAD_SELECT`, for the help button's guide entry.
+pub const ICON_PLUS: u32 = 14;
+pub const ICON_MINUS: u32 = 15;
+/// `HELP_BUTTON`'s answer when the game's setting makes (+) the help button.
+pub const HELP_BUTTON_START: u32 = 8;
 pub const R_MASK: u32 = 0x65f914;
 
 /// Start menu (`uUIStartMenu`): instance vtables of the village/hub and in-quest classes.

@@ -39,6 +39,10 @@ pub static GUIDE_PREVIOUS: [&CStr; LANGUAGES] =
 pub static GUIDE_NEXT: [&CStr; LANGUAGES] =
     [c"Next Mod", c"Mod suiv.", c"Mod sig.", c"Nächst. Mod", c"Mod succ.", c"下一個Mod", c"下一个Mod"];
 
+/// Button guide label while the set on screen has its own help: the help button opens it.
+pub static GUIDE_HELP: [&CStr; LANGUAGES] =
+    [c"Mod Help", c"Aide Mod", c"Ayuda Mod", c"Mod-Hilfe", c"Guida Mod", c"Mod說明", c"Mod说明"];
+
 /// Display width as the help bar counts it, roughly: a CJK character is two columns.
 pub fn columns(text: &str) -> usize {
     text.chars().map(|c| if (c as u32) >= 0x2e80 { 2 } else { 1 }).sum()

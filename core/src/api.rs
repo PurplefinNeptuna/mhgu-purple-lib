@@ -14,6 +14,7 @@ pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
 pub const EXPORT_HOLD_INPUT: &[u8] = b"purplelib_hold_input";
 pub const EXPORT_OPTIONS_SHOWN: &[u8] = b"purplelib_options_shown";
 pub const EXPORT_OPTIONS_ROW: &[u8] = b"purplelib_options_row";
+pub const EXPORT_ADD_SET_HELP: &[u8] = b"purplelib_add_set_help";
 pub const EXPORT_ADD_OPTIONS: &[u8] = b"purplelib_add_options";
 pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
 
@@ -136,6 +137,9 @@ const _: () = assert!(
 
 /// Option sets and help topics in all, from every mod: the registry's fixed size.
 pub const MAX_SETS: usize = 128;
+/// Topics of all sets' own help screens together, and of one set's.
+pub const MAX_SET_TOPICS: usize = 128;
+pub const MAX_TOPICS_A_SET: usize = 64;
 pub const MAX_TOPICS: usize = 128;
 
 /// A record's own fields; its rows are checked at the first update.
@@ -153,6 +157,23 @@ pub fn help_acceptable(h: &Help) -> bool {
         && h.title.is_some()
         && h.page.is_some()
         && (crate::help::FIRST_CATEGORY as u32..crate::help::CATEGORIES as u32).contains(&h.category)
+        && (1..=crate::help::MAX_PAGES as u32).contains(&h.page_count)
+}
+
+/// A topic of a set's own help screen (`purplelib_add_set_help`): the `Help` record, whose
+/// `category` must be 0, and the registry index of the set it belongs to.
+#[derive(Clone, Copy)]
+pub struct SetHelp {
+    pub set: u32,
+    pub help: Help,
+}
+
+/// A set help topic's own fields; the set is checked by the caller.
+pub fn set_help_acceptable(h: &Help) -> bool {
+    h.size as usize == core::mem::size_of::<Help>()
+        && h.title.is_some()
+        && h.page.is_some()
+        && h.category == 0
         && (1..=crate::help::MAX_PAGES as u32).contains(&h.page_count)
 }
 

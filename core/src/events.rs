@@ -15,9 +15,11 @@ pub enum Event {
     HelpOpen { number: u8 },
     /// A was pressed on an action row: registry index of the set, and the row.
     Action { set: u8, row: u8 },
-    /// Diagnostic: (−) in Mod Options tried to open the help (stage 1) or the help closed
-    /// (stage 2); the values are in `window`'s diagnostic statics.
-    HelpDiagnostic { stage: u8 },
+    /// A topic with an `open` callback was chosen in a set's own help; the help closed. `number`
+    /// is its index in the set help registry.
+    SetHelpOpen { number: u8 },
+    /// The help button in Mod Options found the help refused by the game.
+    SetHelpRefused,
 }
 
 impl Event {
@@ -28,7 +30,8 @@ impl Event {
             Event::Closed { forced } => (3, forced as u32, 0, 0),
             Event::HelpOpen { number } => (4, number as u32, 0, 0),
             Event::Action { set, row } => (5, set as u32, row as u32, 0),
-            Event::HelpDiagnostic { stage } => (6, stage as u32, 0, 0),
+            Event::SetHelpOpen { number } => (6, number as u32, 0, 0),
+            Event::SetHelpRefused => (7, 0, 0, 0),
         };
         kind << 28 | a << 20 | b << 12 | c
     }
@@ -41,7 +44,8 @@ impl Event {
             3 => Event::Closed { forced: a != 0 },
             4 => Event::HelpOpen { number: a },
             5 => Event::Action { set: a, row: b },
-            6 => Event::HelpDiagnostic { stage: a },
+            6 => Event::SetHelpOpen { number: a },
+            7 => Event::SetHelpRefused,
             _ => return None,
         })
     }

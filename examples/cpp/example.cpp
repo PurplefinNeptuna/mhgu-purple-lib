@@ -1,7 +1,8 @@
 // Purple-lib example for a C++ Forge plugin.
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //
-// This file adds one Mod Options page (five rows) and one help topic (two pages) through
+// This file adds one Mod Options page (five rows, with a help topic of its own) and one help topic
+// (two pages) through
 // Purple-lib, and the plugin still loads when Purple-lib is not installed. It is written as the
 // workspace's C++ plugin template is: g++ -std=c++17, no exceptions, no RTTI, no standard
 // library. Copy the `purple` namespace into your plugin.cpp and call it from your Forge callbacks,
@@ -12,7 +13,7 @@
 // 1. forge_onInit calls register_with_purple_lib().
 // 2. That finds Purple-lib's NRO in memory and looks up its exported functions by name
 //    (find_purple_lib, nro_symbol).
-// 3. It checks the API version, then passes OPTIONS and HELP, which Purple-lib copies.
+// 3. It checks the API version, then passes OPTIONS, HELP and SET_HELP, which Purple-lib copies.
 // 4. Purple-lib's first update checks the rows once, then shows them. From then on it calls the
 //    callbacks below: `title`, `row` and `value_text` to draw, `get` and `set` as the player
 //    changes values, `closed` when the window closes after a change, `action` when the player
@@ -248,6 +249,14 @@ void action(void *, uint32_t index) {
 // here; this example flags its own forge_onUpdate instead, to keep file access in one place.
 void closed(void *) { g_save_pending = true; }
 
+// The page's own help topic: its title and pages.
+const char *const ROW_PAGES[] = {
+    "Volume runs from 0% to 100% in steps\r\nof 5; hold Left or Right to run it.",
+    "Letter picks one of the 24 Greek\r\nletters; it wraps around.",
+};
+const char *row_help_title(void *, uint32_t) { return "About the rows"; }
+const char *row_help_page(void *, uint32_t, uint32_t index) { return index < 2 ? ROW_PAGES[index] : nullptr; }
+
 // One help page, or nullptr past the end.
 const char *help_page(void *, uint32_t, uint32_t index) { return index < 2 ? PAGES[index] : nullptr; }
 
@@ -256,6 +265,8 @@ const char *help_page(void *, uint32_t, uint32_t index) { return index < 2 ? PAG
 // count, title, page, open (nullptr: show the pages).
 const PurpleLibOptions OPTIONS = {sizeof(PurpleLibOptions), nullptr, title, 5, row, get, set, closed, value_text, action};
 const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18, 2, title, help_page, nullptr};
+// A topic of the page's own help screen, which the help button opens: category 0.
+const PurpleLibHelp SET_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, row_help_title, row_help_page, nullptr};
 
 // ---- Registration, from forge_onInit -----------------------------------------------------------
 
@@ -276,7 +287,10 @@ Registered register_with_purple_lib() {
     g_options_shown = reinterpret_cast<PurpleLibOptionsShownFn>(nro_symbol(base, "purplelib_options_shown"));
     g_options_row = reinterpret_cast<PurpleLibOptionsRowFn>(nro_symbol(base, "purplelib_options_row"));
     const bool options = add_options(&OPTIONS);
-    const bool help = add_help(&HELP);
+    bool help = add_help(&HELP);
+    // Optional: a Purple-lib before r15 has no page help screens. Add its topics after the page.
+    auto add_set_help = reinterpret_cast<PurpleLibAddSetHelpFn>(nro_symbol(base, "purplelib_add_set_help"));
+    if (options && add_set_help && !add_set_help(&OPTIONS, &SET_HELP)) help = false;
     return options && help ? Registered::Done : Registered::Refused;
 }
 

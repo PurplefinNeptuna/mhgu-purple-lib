@@ -227,5 +227,11 @@
       "In a quest the quest menu state is 0, so the help's own update does not close it.",
       "In a quest the game's Village/Hub topic titles (message table 4) come back null from 0x55bac0 and the grid fill skips the setter (0x5aba14), so their cells stay empty or keep the last text written, Purple-lib's added titles included (inference for why the table returns null: it is not loaded in a quest)."
     ]
+  },
+  "static_r15": {
+    "date": "2026-11-14",
+    "nro_sha256": "d2bc8e86c74de9ebb17d7325ad0ed15f2c03eb29e696f10b6f929ba776a45431",
+    "host_tests": 39,
+    "runtime_test": "NOT RUN"
   }
 }

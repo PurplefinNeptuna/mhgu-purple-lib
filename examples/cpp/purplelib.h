@@ -31,6 +31,10 @@
  *   beside the page, such as a preview; it goes away by itself when the player switches to another
  *   mod's page or closes the window. Purple-lib r12 and later export them; look them up like the
  *   others and treat a missing one as "not shown".
+ * - purplelib_add_set_help(&OPTIONS, &topic) gives your page its own help screen: while the page is
+ *   on screen, the game's help button, (−) (or (+) if the player swapped them), opens a help titled
+ *   with your page's title that holds only your topics. Call it after purplelib_add_options, with
+ *   category 0. Purple-lib r15 and later export it.
  * - Read your own window's buttons with Forge's input (forge_input_isDown in forge/input.h), not
  *   with ImGui's controller navigation: on MHGURecomp, ImGui gets no controller input while its
  *   overlay (its settings or the Forge menu) is closed, and Forge's input works on every host.
@@ -153,7 +157,8 @@ typedef struct {
     /* Passed back unchanged to every callback. */
     void *context;
     /* The help screen, 1..18: 18 is the Help in the village and the hub, 5 the Smithy's, 16 the
-     * Courier's (API.md lists all). 0, the touch panels' own help, is refused. */
+     * Courier's (API.md lists all). 0, the touch panels' own help, is refused; for
+     * purplelib_add_set_help it must be 0. */
     uint32_t category;
     /* 1..16 pages. */
     uint32_t page_count;
@@ -179,11 +184,12 @@ _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 2 record size");
 
 /* The exports, looked up by these names in Purple-lib's NRO: purplelib_api_version,
  * purplelib_add_options, purplelib_add_help and purplelib_hold_input, and from Purple-lib r12
- * purplelib_options_shown and purplelib_options_row. */
+ * purplelib_options_shown and purplelib_options_row, and from r15 purplelib_add_set_help. */
 typedef uint32_t (*PurpleLibVersionFn)(void);
 typedef void (*PurpleLibHoldInputFn)(void);
 typedef bool (*PurpleLibOptionsShownFn)(const PurpleLibOptions *options);
 typedef int32_t (*PurpleLibOptionsRowFn)(const PurpleLibOptions *options);
+typedef bool (*PurpleLibAddSetHelpFn)(const PurpleLibOptions *options, const PurpleLibHelp *help);
 typedef bool (*PurpleLibAddOptionsFn)(const PurpleLibOptions *options);
 typedef bool (*PurpleLibAddHelpFn)(const PurpleLibHelp *help);
 

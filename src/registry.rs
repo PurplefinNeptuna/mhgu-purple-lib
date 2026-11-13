@@ -3,13 +3,18 @@
 use crate::native::base;
 use crate::platform::{byte, word};
 use core::sync::atomic::{AtomicU8, AtomicU32, Ordering};
-use purple_lib_core::api::{self, Help, Options, Registry, OptionRow};
+use purple_lib_core::api::{self, Help, Options, OptionRow, Registry, SetHelp};
 use purple_lib_core::pages::MAX_ROWS;
 use purple_lib_core::values::Shape;
 use purple_lib_core::*;
 
 pub static OPTIONS: Registry<Options, { api::MAX_SETS }> = Registry::new();
 pub static HELP: Registry<Help, { api::MAX_TOPICS }> = Registry::new();
+pub static SET_HELP: Registry<SetHelp, { api::MAX_SET_TOPICS }> = Registry::new();
+/// Per set help topic: 1 when it passed the check.
+static SET_TOPIC_OK: [AtomicU8; api::MAX_SET_TOPICS] = [const { AtomicU8::new(0) }; api::MAX_SET_TOPICS];
+/// Per registered set: its help topics so far, for the per-set limit at registration.
+static SET_TOPIC_COUNT: [AtomicU8; api::MAX_SETS] = [const { AtomicU8::new(0) }; api::MAX_SETS];
 /// Per registered set and row: the row's packed `Shape` from the check, 0 for none (rows past the
 /// set's count stay 0).
 static SHAPES: [[AtomicU32; MAX_ROWS]; api::MAX_SETS] = [const { [const { AtomicU32::new(0) }; MAX_ROWS] }; api::MAX_SETS];
@@ -44,6 +49,7 @@ pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {
     let added = OPTIONS.add(options, api::options_acceptable(&options));
     if let Ok(index) = added {
         ADDRESSES[index].store(address, Ordering::Release);
+        OPTIONS_ADDED.fetch_max(index as u32 + 1, Ordering::AcqRel);
     }
     counted(added.is_ok())
 }
@@ -51,6 +57,8 @@ pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {
 /// Per registered set: the address of the record its mod passed, which `purplelib_options_shown`
 /// and `purplelib_options_row` are asked about.
 static ADDRESSES: [AtomicU32; api::MAX_SETS] = [const { AtomicU32::new(0) }; api::MAX_SETS];
+/// Sets added so far: the registry's slots below this hold an address.
+static OPTIONS_ADDED: AtomicU32 = AtomicU32::new(0);
 pub fn address(index: usize) -> u32 {
     ADDRESSES.get(index).map_or(0, |a| a.load(Ordering::Acquire))
 }
@@ -78,6 +86,35 @@ pub extern "C" fn purplelib_add_help(help: *const Help) -> bool {
     counted(HELP.add(help, api::help_acceptable(&help)).is_ok())
 }
 
+/// Copies the record as a topic of the help screen of the set registered with `options` (the record
+/// passed to `purplelib_add_options`), which the help button opens in Mod Options. False when
+/// registration has closed, `options` is not a registered set, the set already has 64 topics, the
+/// registry is full (128) or the record is malformed (`category` must be 0).
+#[unsafe(no_mangle)]
+pub extern "C" fn purplelib_add_set_help(options: *const Options, help: *const Help) -> bool {
+    if help.is_null() || help as usize % 4 != 0 || options.is_null() {
+        return counted(false);
+    }
+    // SAFETY: as in `purplelib_add_help`.
+    let size = unsafe { (*help).size };
+    if size as usize != core::mem::size_of::<Help>() {
+        return counted(false);
+    }
+    // SAFETY: as above.
+    let help = unsafe { *help };
+    let Some(set) = (0..OPTIONS_ADDED.load(Ordering::Acquire) as usize).find(|&i| address(i) == options as u32) else {
+        return counted(false);
+    };
+    if SET_TOPIC_COUNT[set].load(Ordering::Relaxed) as usize >= api::MAX_TOPICS_A_SET {
+        return counted(false);
+    }
+    let added = SET_HELP.add(SetHelp { set: set as u32, help }, api::set_help_acceptable(&help)).is_ok();
+    if added {
+        SET_TOPIC_COUNT[set].fetch_add(1, Ordering::Relaxed);
+    }
+    counted(added)
+}
+
 /// The game's language byte as the session holds it; 0 (English) before the session exists.
 pub fn language() -> u32 {
     let session = word(base() + SESSION_CELL);
@@ -103,6 +140,8 @@ pub struct Summary {
     pub refused_sets: usize,
     pub topics: usize,
     pub refused_topics: usize,
+    pub set_topics: usize,
+    pub refused_set_topics: usize,
 }
 
 /// Close registration and check every row and topic once, with the language at that moment. A row
@@ -111,7 +150,16 @@ pub struct Summary {
 pub fn freeze() -> Summary {
     OPTIONS.freeze();
     HELP.freeze();
-    let mut summary = Summary { refused_calls: REFUSED_AT_ADD.load(Ordering::Relaxed), sets: 0, refused_sets: 0, topics: 0, refused_topics: 0 };
+    SET_HELP.freeze();
+    let mut summary = Summary {
+        refused_calls: REFUSED_AT_ADD.load(Ordering::Relaxed),
+        sets: 0,
+        refused_sets: 0,
+        topics: 0,
+        refused_topics: 0,
+        set_topics: 0,
+        refused_set_topics: 0,
+    };
     for i in 0..OPTIONS.len() {
         let Some(set) = OPTIONS.get(i) else { continue };
         let mut ok = !(set.title.unwrap())(set.context, language()).is_null();
@@ -149,7 +197,25 @@ pub fn freeze() -> Summary {
         TOPIC_OK[i].store(ok as u8, Ordering::Release);
         if ok { summary.topics += 1 } else { summary.refused_topics += 1 }
     }
+    for i in 0..SET_HELP.len() {
+        let Some(SetHelp { help: topic, .. }) = SET_HELP.get(i) else { continue };
+        let language = language();
+        let ok = !(topic.title.unwrap())(topic.context, language).is_null()
+            && (0..topic.page_count).all(|p| !(topic.page.unwrap())(topic.context, language, p).is_null());
+        SET_TOPIC_OK[i].store(ok as u8, Ordering::Release);
+        if ok { summary.set_topics += 1 } else { summary.refused_set_topics += 1 }
+    }
     summary
+}
+
+/// The help topics of the set with registry index `set` that passed the check, in registration
+/// order, with their set help registry index.
+pub fn set_topics(set: usize) -> impl Iterator<Item = (usize, Help)> {
+    (0..SET_HELP.len())
+        .filter(|&i| SET_TOPIC_OK[i].load(Ordering::Acquire) != 0)
+        .filter_map(|i| SET_HELP.get(i).map(|t| (i, t)))
+        .filter(move |(_, t)| t.set as usize == set)
+        .map(|(i, t)| (i, t.help))
 }
 
 /// Sets on show, in registration order.

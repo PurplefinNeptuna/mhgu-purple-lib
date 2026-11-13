@@ -62,9 +62,11 @@ bool purplelib_add_help(const PurpleLibHelp *help);
 void purplelib_hold_input(void);                              // every frame your own window is open
 bool purplelib_options_shown(const PurpleLibOptions *options); // Purple-lib r12 and later
 int32_t purplelib_options_row(const PurpleLibOptions *options);  // Purple-lib r12 and later
+bool purplelib_add_set_help(const PurpleLibOptions *options,   // Purple-lib r15 and later
+                            const PurpleLibHelp *help);
 ```
 
-Both `add` functions copy the record and return false when they refuse it: a wrong `size`, a
+The `add` functions copy the record and return false when they refuse it: a wrong `size`, a
 missing required callback, a value outside its range, a full registry (128 option sets, 128 help
 topics), or a call after registration closed. A help screen holds 64 topics, the game's own
 included: topics past that are left out at the first update, the first registered kept, with a
@@ -179,6 +181,17 @@ as a preview of your settings: it closes by itself, and `set` has already applie
 the next frame. A preview that only draws takes no input, so do not hold the input for it. Purple-lib
 r12 added these two exports; look them up like the others and treat a missing one as "not shown",
 so your mod still registers with r11.
+
+### Your page's own help
+
+`purplelib_add_set_help(options, help)` adds a topic to your page's own help screen. Pass the
+`PurpleLibOptions` you gave `purplelib_add_options` (call that first) and a `PurpleLibHelp` whose
+`category` is 0. While your page is on screen, the button guide shows the game's help button,
+(−), or (+) if the player swapped them in the game's settings, with "Mod Help", and pressing it
+opens a help screen titled with your page's `title` and holding only your topics, in registration
+order. Pages, `open` and the rules are those of any help topic (below). Closing it returns to your
+page as it was. Up to 64 topics a page; 128 in all. Purple-lib r15 added the export; look it up
+like the others and treat a missing one as "no help screen".
 
 ## Help topics
 

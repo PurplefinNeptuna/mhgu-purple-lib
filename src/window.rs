@@ -7,7 +7,7 @@
 //! labels, are shown as three labels around the mod's value (`values`).
 use crate::native::{self, base};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
-use crate::registry;
+use crate::{help, registry};
 use crate::EVENTS;
 use purple_lib_core::events::Event;
 use core::cell::UnsafeCell;
@@ -16,7 +16,7 @@ use purple_lib_core::api::{self, OptionRow, Options};
 use purple_lib_core::pages;
 use purple_lib_core::values::{self, Shape, Step, TEXT_BYTES};
 use core::ffi::CStr;
-use purple_lib_core::text::{self, GUIDE_NEXT, GUIDE_PREVIOUS};
+use purple_lib_core::text::{self, GUIDE_HELP, GUIDE_NEXT, GUIDE_PREVIOUS};
 use purple_lib_core::*;
 use core::ffi::c_char;
 
@@ -116,8 +116,7 @@ pub fn build() -> Result<(), &'static str> {
     for (i, slot) in table.iter_mut().enumerate() {
         *slot = word(source + i as u32 * 4);
     }
-    let replace: [(u32, u32); 9] = [
-        (SLOT_UPDATE, v_update as *const () as u32),
+    let replace: [(u32, u32); 8] = [
         (SLOT_COUNT, v_count as *const () as u32),
         (SLOT_TITLE, v_title as *const () as u32),
         (SLOT_DESCRIBE, v_describe as *const () as u32),
@@ -349,11 +348,21 @@ extern "C" fn v_redraw(this: u32) {
 /// Left or Right steps the row, which the base update does only on a press.
 extern "C" fn v_frame(this: u32) {
     let count = registry::shown_sets();
+    let language = text::language_index(registry::language());
+    let has_help = current().is_some_and(|(set, _)| help::set_has_help(set));
+    let (l, r) = native::shoulder_icons();
+    let mut want = [(0u32, core::ptr::null::<c_char>()); 3];
+    let mut n = 0;
     if count >= 2 {
-        let language = text::language_index(registry::language());
-        let (l, r) = native::shoulder_icons();
-        guide_sync(&[(l, GUIDE_PREVIOUS[language].as_ptr()), (r, GUIDE_NEXT[language].as_ptr())]);
+        want[0] = (l, GUIDE_PREVIOUS[language].as_ptr());
+        want[1] = (r, GUIDE_NEXT[language].as_ptr());
+        n = 2;
     }
+    if has_help {
+        want[n] = (native::help_icon(), GUIDE_HELP[language].as_ptr());
+        n += 1;
+    }
+    guide_sync(&want[..n]);
     let pad = word(base() + PAD_CELL);
     let (page, row) = (half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
     CURSOR.store(pages::row_index(page, row) as u32, Ordering::Release);
@@ -368,8 +377,12 @@ extern "C" fn v_frame(this: u32) {
         return;
     }
     remember(page, row);
-    if pad != 0 && word(pad + PAD_PRESSED) & native::help_button() != 0 {
-        press_help();
+    if has_help && pad != 0 && word(pad + PAD_PRESSED) & native::help_button() != 0 {
+        if let Some((set, _)) = current() {
+            if !help::open_set_help(set) {
+                EVENTS.push(Event::SetHelpRefused);
+            }
+        }
         return;
     }
     if count < 2 || pad == 0 {
@@ -389,89 +402,6 @@ extern "C" fn v_frame(this: u32) {
     write_byte(this + WINDOW_ROW, 0);
     write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
     native::sound(TONE_MOVE);
-}
-
-// ---- Diagnostic: (−) in Mod Options opens the game's Village/Hub help ----
-//
-// What phase 1 of `work/purple-lib-mod-help/PLAN.md` measures: whether `0x65ed60` opens the help
-// from the Options page, whether the window keeps still while the copy's update waits, and what
-// the help leaves in the button guide. `forge_onUpdate` logs the values (`log_help_diagnostic`).
-
-/// The help opened from Mod Options is open: the copy's update waits.
-static HELP_OPEN_FROM_OPTIONS: AtomicBool = AtomicBool::new(false);
-/// At the press: `NO_HELP`, manager-cell +0x200 and +0x1a4, whether the help opened; the guide's
-/// preset and flags before opening and after the close.
-pub static DIAG: [AtomicU32; 11] = [const { AtomicU32::new(0) }; 11];
-pub const DIAG_NO_HELP: usize = 0;
-pub const DIAG_BLOCK: usize = 1;
-pub const DIAG_OPEN_BLOCK: usize = 2;
-pub const DIAG_OPENED: usize = 3;
-pub const DIAG_PRESET: usize = 4;
-pub const DIAG_FLAGS: usize = 5;
-pub const DIAG_PRESET_AFTER: usize = 6;
-pub const DIAG_FLAGS_AFTER: usize = 7;
-/// The quest start menu's +0xb0c at the press (0xffffffff outside a quest), and the frames the help
-/// stayed open.
-pub const DIAG_QUEST_STATE: usize = 8;
-pub const DIAG_FRAMES: usize = 9;
-/// `NO_HELP` after the help closed.
-pub const DIAG_NO_HELP_AFTER: usize = 10;
-
-/// The help screen object, or 0.
-fn help_object() -> u32 {
-    let cell = word(base() + GUIDE_CELL);
-    if cell == 0 { 0 } else { native::ui_object(cell, 0, HELP_OBJECT) }
-}
-fn help_is_open() -> bool {
-    let help = help_object();
-    help != 0 && word(help + HELP_MODE_FIELD) != 0xff
-}
-
-/// The help button while browsing: open the game's Village/Hub help over the window.
-fn press_help() {
-    let cell = word(base() + GUIDE_CELL);
-    DIAG[DIAG_NO_HELP].store(word(base() + NO_HELP), Ordering::Relaxed);
-    DIAG[DIAG_BLOCK].store(if cell == 0 { 0xffff } else { byte(cell + UI_CELL_HELP_BLOCK) as u32 }, Ordering::Relaxed);
-    DIAG[DIAG_OPEN_BLOCK].store(if cell == 0 { 0xffff } else { word(cell + UI_CELL_OPEN_BLOCK) }, Ordering::Relaxed);
-    if let Some(guide) = guide() {
-        DIAG[DIAG_PRESET].store(word(guide + GUIDE_PRESET), Ordering::Relaxed);
-        DIAG[DIAG_FLAGS].store(word(guide + GUIDE_FLAGS), Ordering::Relaxed);
-    }
-    let quest = native::quest_menu();
-    DIAG[DIAG_QUEST_STATE].store(if quest == 0 { u32::MAX } else { word(quest + QUEST_MENU_STATE) }, Ordering::Relaxed);
-    DIAG[DIAG_FRAMES].store(0, Ordering::Relaxed);
-    // The page sets `NO_HELP`; only the opener reads it during this call, so clear it through the
-    // game's setter for the call and set it again after, as the page had it.
-    let no_help = word(base() + NO_HELP) != 0;
-    native::no_help(false);
-    native::help_open(DIAGNOSTIC_CATEGORY, 0xffff);
-    if no_help {
-        native::no_help(true);
-    }
-    let opened = help_is_open();
-    DIAG[DIAG_OPENED].store(opened as u32, Ordering::Relaxed);
-    HELP_OPEN_FROM_OPTIONS.store(opened, Ordering::Release);
-    EVENTS.push(Event::HelpDiagnostic { stage: 1 });
-}
-
-/// The copy's slot 0x4c: ForGame's update, except while the help opened from Mod Options is open,
-/// when the window takes no input; once that help has closed, the window redraws and goes on.
-extern "C" fn v_update(this: u32) {
-    if HELP_OPEN_FROM_OPTIONS.load(Ordering::Acquire) {
-        if help_is_open() {
-            DIAG[DIAG_FRAMES].fetch_add(1, Ordering::Relaxed);
-            return;
-        }
-        HELP_OPEN_FROM_OPTIONS.store(false, Ordering::Release);
-        DIAG[DIAG_NO_HELP_AFTER].store(word(base() + NO_HELP), Ordering::Relaxed);
-        if let Some(guide) = guide() {
-            DIAG[DIAG_PRESET_AFTER].store(word(guide + GUIDE_PRESET), Ordering::Relaxed);
-            DIAG[DIAG_FLAGS_AFTER].store(word(guide + GUIDE_FLAGS), Ordering::Relaxed);
-        }
-        write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
-        EVENTS.push(Event::HelpDiagnostic { stage: 2 });
-    }
-    native::forgame_update(this);
 }
 
 /// Record a long cursor row's value while browsing: the last one before A is the value a cancel
@@ -508,7 +438,7 @@ fn guide() -> Option<u32> {
     (guide != 0).then_some(guide)
 }
 fn our_label(text: u32) -> bool {
-    GUIDE_PREVIOUS.iter().chain(GUIDE_NEXT.iter()).any(|l| l.as_ptr() as u32 == text)
+    GUIDE_PREVIOUS.iter().chain(GUIDE_NEXT.iter()).chain(GUIDE_HELP.iter()).any(|l| l.as_ptr() as u32 == text)
 }
 
 /// Leave exactly `want` ({icon, label}) among the guide's extra entries that carry a Purple-lib

@@ -1,12 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r14 DEVELOPMENT diagnostic at `build/purple-lib/candidates/r14/`, not run: r12
-plus phase 1 of `work/purple-lib-mod-help/PLAN.md` ((−) in Mod Options opens the Village/Hub help;
-the copy's slot 0x4c waits while it is open). r12 ran on MHGURecomp and r11 on Eden too. API
-version 2 only: rows up to 65535 values, up to 255 rows a set, a no-wrap flag, `value_text`, action
-rows, the input hold, `purplelib_options_shown`/`_row`. Please do Better and Purple-lib Tester
-(`mods/purple-lib-tester`) use it. The last released build is r6; its ZIP is in
-`build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
+**Current state.** r15 DEVELOPMENT candidate at `build/purple-lib/candidates/r15/`, not run: API
+version 2 only (rows up to 65535 values, up to 255 rows a set, a no-wrap flag, `value_text`, action
+rows, the input hold, `purplelib_options_shown`/`_row`, and r15's page help screens opened with the
+game's help button, `work/purple-lib-mod-help/PLAN.md` phase 2). r12 ran on MHGURecomp and r11 on
+Eden too. Please do Better and Purple-lib Tester (`mods/purple-lib-tester`) use it. The last
+released build is r6; its ZIP is in `build/purple-lib/candidates/r6/`. [Install](README.md); [status](DISTRIBUTION.json);
 [tester steps](TESTING.md); [results](EVIDENCE.json).
 
 ## Developing purple-lib
@@ -144,6 +143,24 @@ its code, so it carries its own svc 0x6 wrapper). The host tests include the Rus
 module: its records pass `api::options_acceptable`/`help_acceptable` and a real `Registry`, its rows
 pass `row_acceptable` in English and French, and its `nro_symbol` finds the three exports in this
 build's NRO at the addresses `arm-none-eabi-nm` gives (`build.py test` writes the listing).
+
+## A page's own help
+
+`purplelib_add_set_help(options, help)` (registry `SET_HELP`, 128 topics, 64 a set, category 0)
+adds a topic to the help screen of the set registered with `options`. In Mod Options, slot 0x94
+tests the game's help button (`0x65f830`: menu bit 0x1, or 0x8 when `sUserInfo` +0x446d swaps
+it) while browsing a set with topics, and the guide shows it ({`buttonName` 15 or 14, "Mod
+Help"}). `help::open_set_help` copies category 18's record, sets its count and topic array to the
+set's topics, points table word 18 at the copy, and opens the grid with `0x65ed60(18, 0xffff)`.
+The Options page sets the game's no-help flag `0x176fdf8`, on which that opener refuses; only the
+opener and `0x65ee6c` read it, so it is cleared with the game's setter `0x65efcc` for the call and
+set again with `0x65efc8`. The help is UI-manager object 7, drawn over the start menu, and the
+start menu does not update its page while it is open (seen on Eden and MHGURecomp). The
+mode-switch hook writes the set's `title` over the caption the switch set from the category name
+(`0x65ebf0(1, title, 0, 55)`); the grid, page and `open` hooks take the set's topics while it is
+open, so every cell's title is written (the game skips cells whose message is missing, as its
+Village/Hub titles are in a quest). `forge_onUpdate` puts table word 18 back once object 7 is
+closed (+0x4c 0xff), whatever closed it.
 
 ## Help topics
 
