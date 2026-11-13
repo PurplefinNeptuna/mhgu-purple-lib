@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 use purple_lib_core::events::*;
-use purple_lib_core::api::{self, Help, Options, Refusal, Registry, Row};
+use purple_lib_core::api::{self, Help, Options, Refusal, Registry, OptionRow};
 use purple_lib_core::help as help_topics;
 use std::ffi::{c_char, c_void};
 use purple_lib_core::install::*;
@@ -331,7 +331,7 @@ unsafe impl Sync for Ptr {}
 extern "C" fn title(_: *mut c_void, _: u32) -> *const c_char {
     c"Test mod".as_ptr()
 }
-extern "C" fn row(_: *mut c_void, _: u32, index: u32, out: *mut Row) -> bool {
+extern "C" fn row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -> bool {
     unsafe {
         (*out).name = c"Row".as_ptr();
         (*out).labels = LABEL_PTRS.as_ptr().cast();
@@ -379,13 +379,13 @@ fn a_record_must_carry_its_size_callbacks_and_limits() {
 
 #[test]
 fn a_row_needs_a_name_and_two_to_sixteen_non_null_labels() {
-    let mut out = Row { name: std::ptr::null(), help: std::ptr::null(), labels: std::ptr::null(), label_count: 0 };
+    let mut out = OptionRow { name: std::ptr::null(), help: std::ptr::null(), labels: std::ptr::null(), label_count: 0 };
     row(std::ptr::null_mut(), 0, 0, &mut out);
     assert!(api::row_acceptable(&out));
     row(std::ptr::null_mut(), 0, 9, &mut out);
     assert!(!api::row_acceptable(&out), "one label");
     let nulls = [std::ptr::null::<c_char>(); 2];
-    let with_null = Row { name: c"Row".as_ptr(), help: std::ptr::null(), labels: nulls.as_ptr(), label_count: 2 };
+    let with_null = OptionRow { name: c"Row".as_ptr(), help: std::ptr::null(), labels: nulls.as_ptr(), label_count: 2 };
     assert!(!api::row_acceptable(&with_null), "a null label");
 }
 
@@ -461,7 +461,7 @@ fn the_rust_example_registers_through_the_real_checks() {
     let set = registry.get(0).unwrap();
     for language in [0, 2] {
         for index in 0..set.row_count {
-            let mut out = Row { name: std::ptr::null(), help: std::ptr::null(), labels: std::ptr::null(), label_count: 0 };
+            let mut out = OptionRow { name: std::ptr::null(), help: std::ptr::null(), labels: std::ptr::null(), label_count: 0 };
             assert!((set.row.unwrap())(set.context, language, index, &mut out));
             assert!(api::row_acceptable(&out), "row {index}, language {language}");
             let value = (set.get.unwrap())(set.context, index);

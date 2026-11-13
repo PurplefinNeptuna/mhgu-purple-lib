@@ -16,14 +16,14 @@ typedef struct {
     const char *help;            // help-bar line while the cursor is on the row, or NULL
     const char *const *labels;   // label_count strings: the row's value is an index into them
     uint32_t label_count;        // 2..16
-} PurpleLibRow;
+} PurpleLibOptionRow;
 
 typedef struct {
     uint32_t size;               // sizeof(PurpleLibOptions): 32
     void *context;               // passed back to every callback
     const char *(*title)(void *context, uint32_t language);   // window title, usually your mod's name
     uint32_t row_count;          // 1..22, fixed
-    bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibRow *out);
+    bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibOptionRow *out);
     uint32_t (*get)(void *context, uint32_t index);
     void (*set)(void *context, uint32_t index, uint32_t value);
     void (*closed)(void *context);                            // optional

@@ -13,7 +13,7 @@ pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
 
 /// One Mod Options row, filled by the mod's `row` callback.
 #[repr(C)]
-pub struct Row {
+pub struct OptionRow {
     pub name: *const c_char,
     /// Help-bar line while the cursor is on the row, or null.
     pub help: *const c_char,
@@ -34,7 +34,7 @@ pub struct Options {
     pub title: Option<extern "C" fn(context: *mut c_void, language: u32) -> *const c_char>,
     /// Rows, 1..=22, fixed at registration; the window pages them in eights.
     pub row_count: u32,
-    pub row: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, out: *mut Row) -> bool>,
+    pub row: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -> bool>,
     /// The row's current value, below its label count. Called inside the game's update.
     pub get: Option<extern "C" fn(context: *mut c_void, index: u32) -> u32>,
     /// Apply a value at once: called for every Left/Right while the row is edited, and with the
@@ -88,7 +88,7 @@ pub fn help_acceptable(h: &Help) -> bool {
 }
 
 /// A row as the mod described it, checked: a name, 2..=16 non-null labels.
-pub fn row_acceptable(row: &Row) -> bool {
+pub fn row_acceptable(row: &OptionRow) -> bool {
     if row.name.is_null() || row.labels.is_null() || !(2..=crate::pages::MAX_LABELS as u32).contains(&row.label_count) {
         return false;
     }

@@ -28,14 +28,14 @@ typedef struct {
     const char *help;          /* or NULL */
     const char *const *labels;
     uint32_t label_count;      /* 2..16 */
-} PurpleLibRow;
+} PurpleLibOptionRow;
 
 typedef struct {
     uint32_t size;             /* sizeof(PurpleLibOptions) */
     void *context;
     const char *(*title)(void *context, uint32_t language);
     uint32_t row_count;        /* 1..22 */
-    bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibRow *out);
+    bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibOptionRow *out);
     uint32_t (*get)(void *context, uint32_t index);
     void (*set)(void *context, uint32_t index, uint32_t value);
     void (*closed)(void *context);   /* optional */

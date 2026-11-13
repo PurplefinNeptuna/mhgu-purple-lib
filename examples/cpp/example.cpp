@@ -121,7 +121,7 @@ const char *const PAGES[] = {
 
 const char *title(void *, uint32_t) { return "Example Mod"; }
 
-bool row(void *, uint32_t language, uint32_t index, PurpleLibRow *out) {
+bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
     const bool french = language == PURPLELIB_FRENCH;  // untranslated text falls back to English
     switch (index) {
     case 0:

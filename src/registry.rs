@@ -3,7 +3,7 @@
 use crate::native::base;
 use crate::platform::{byte, word};
 use core::sync::atomic::{AtomicU8, AtomicU32, Ordering};
-use purple_lib_core::api::{self, Help, Options, Registry, Row};
+use purple_lib_core::api::{self, Help, Options, Registry, OptionRow};
 use purple_lib_core::pages::MAX_ROWS;
 use purple_lib_core::*;
 
@@ -72,8 +72,8 @@ pub fn language() -> u32 {
 }
 
 /// One row as the set's mod describes it now, checked.
-pub fn row(set: &Options, index: u32) -> Option<Row> {
-    let mut out = Row { name: core::ptr::null(), help: core::ptr::null(), labels: core::ptr::null(), label_count: 0 };
+pub fn row(set: &Options, index: u32) -> Option<OptionRow> {
+    let mut out = OptionRow { name: core::ptr::null(), help: core::ptr::null(), labels: core::ptr::null(), label_count: 0 };
     let described = (set.row?)(set.context, language(), index, &mut out);
     (described && api::row_acceptable(&out)).then_some(out)
 }

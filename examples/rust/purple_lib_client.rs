@@ -33,7 +33,7 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 pub const API_VERSION: u32 = 1;
 
 #[repr(C)]
-pub struct Row {
+pub struct OptionRow {
     pub name: *const c_char,
     pub help: *const c_char,
     pub labels: *const *const c_char,
@@ -46,7 +46,7 @@ pub struct Options {
     pub context: *mut c_void,
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
     pub row_count: u32,
-    pub row: Option<extern "C" fn(*mut c_void, u32, u32, *mut Row) -> bool>,
+    pub row: Option<extern "C" fn(*mut c_void, u32, u32, *mut OptionRow) -> bool>,
     pub get: Option<extern "C" fn(*mut c_void, u32) -> u32>,
     pub set: Option<extern "C" fn(*mut c_void, u32, u32)>,
     pub closed: Option<extern "C" fn(*mut c_void)>,
@@ -85,7 +85,7 @@ extern "C" fn title(_: *mut c_void, _: u32) -> *const c_char {
     c"Example Mod".as_ptr()
 }
 
-extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Row) -> bool {
+extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -> bool {
     let french = language == FRENCH;
     let (name, help, labels, count): (&CStr, Option<&CStr>, &Labels, u32) = match index {
         0 if french => (c"Activer", Some(c"Active ou désactive l'exemple."), &OFF_ON_FR, 2),
@@ -96,7 +96,7 @@ extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Row) -> b
     if out.is_null() {
         return false;
     }
-    // SAFETY: Purple-lib passes a writable Row.
+    // SAFETY: Purple-lib passes a writable OptionRow.
     unsafe {
         (*out).name = name.as_ptr();
         (*out).help = help.map_or(core::ptr::null(), CStr::as_ptr);
