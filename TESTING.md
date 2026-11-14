@@ -2,14 +2,15 @@
 
 r20 replaces L/R switching with a list: Mod Options opens on one row per mod, A opens a mod's
 page and B on a page goes back to the list. The API is unchanged (version 4), so mods built for
-r19 work as before. Install Purple-lib Tester r12, Please do Better r37 and Damage Numbers r47
-beside it.
+r19 work as before. Install Purple-lib Tester r13, Please do Better r37 and Damage Numbers r47
+beside it, with the tester last in MHGURecomp's `mods/load_order.txt`.
 
 ## Steps
 
-1. Check the log for `purplelib_on_register called in 3 mods` and `Mod Options: 4 sets`.
-2. Open **Options > Mod Options**. The window is titled "Mod Options" and lists Purple-lib Test,
-   Purple-lib Test 2, Please do Better and Damage Numbers, with "Change the settings of your
+1. Check the log for `purplelib_on_register called in 3 mods` and `Mod Options: 128 sets` (the
+   tester fills the rest of the 128 with its extra sets).
+2. Open **Options > Mod Options**. The window is titled "Mod Options" and lists Damage Numbers,
+   Please do Better, Purple-lib Test, Purple-lib Test 2 and the extra sets on 16 pages, with "Change the settings of your
    installed Mods." in the help bar. The button guide shows no L or R, and neither the tester's
    preview nor the Damage Numbers frame is on screen.
 3. Move to Please do Better and press A: its page opens on its first row. Press B: the list is
@@ -22,7 +23,7 @@ beside it.
 6. Change a Please do Better setting, go back to the list, open another mod, then close the
    window: Please do Better logs its `Saved:` line once, at the close.
 7. Run Purple-lib Tester's TESTING.md (`mods/purple-lib-tester/TESTING.md`), reaching each set
-   from the list instead of with L and R (its steps 1 and 10 still describe L and R).
+   from the list.
 8. With French or Chinese as the game's language, the list's title, its help line and the
    guide's "Mod Help" follow it.
 
@@ -37,9 +38,10 @@ All start with `[purple-lib]`.
 | --- | --- |
 | `r20 loaded: 11 hooks; API version 4` | Every hook installed and the window copy built |
 | `purplelib_on_register called in 3 mods` | Mods that asked for the API were called: the tester, Please do Better r37 and Damage Numbers |
-| `Mod Options: 4 sets, 13 topics in their own help` | Pages and page help topics that passed the check (the tester 2 sets and 4 topics, Please do Better 1 and 2, Damage Numbers 1 and 7) |
+| `Mod Options: 128 sets, 13 topics in their own help` | Pages and page help topics that passed the check (the tester 2 sets, 124 extra sets and 4 topics, Please do Better 1 and 2, Damage Numbers 1 and 7) |
+| `6 registration calls refused (malformed record or registry full)` | With the tester r13: its 6 extra sets past the 128 |
 | `no Mod Options registered; Options opens the game's Options` | Nothing registered |
-| `help category 18 "Village/Hub": 10 game topics + 2 added` | Registered help topics went in (also category 5, Smithy) |
+| `help category 18 "Village/Hub": 10 game topics + 1 added` | Registered help topics went in (also category 5, Smithy) |
 | `registration calls refused`, `refused at the check`, `help topics not added`, `topics left out` | A mod's registration was refused: send the log |
 | `Options submenu not added`, `unknown vtable`, `events dropped` | Problems: send the log |
 | `the game refused to open a Mod Options help screen` | (−) on a page with help, but the game did not open it: send the log |
