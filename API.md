@@ -84,10 +84,11 @@ and `api->add_set_help` is `purplelib_add_set_help`. `api->version` is what
 
 The `add` functions copy the record and return false when they refuse it: a `size` below
 this header's, a missing required callback, a value outside its range, a full registry (128 option
-sets, 128 help topics), a call after registration closed, or a second set from the same
-`PurpleLibOptions`. A help screen holds 64 topics, the game's own
+sets, 255 help topics, 255 page help topics), a call after registration closed, or a second set
+from the same `PurpleLibOptions`. A help screen holds 255 topics, the game's own
 included: topics past that are left out at the first update, the first registered kept, with a
-warning in the log.
+warning in the log. Purple-lib r17 holds only 128 help topics, 128 page help topics, 64 a page and
+64 a help screen.
 
 ## When to call
 
@@ -211,7 +212,7 @@ has already applied each change by the next frame. A preview that only draws tak
 `category` is 0. While your page is on screen, the button guide shows "Mod Help" on the game's help
 button: (−), or (+) if the player swapped the two in the game's settings. Pressing it opens a help
 screen titled with your page's `title` that holds only your topics, in registration order. Pages, `open` and the rules are those of any help topic (below). Closing it returns to your
-page as it was. Up to 64 topics a page; 128 in all.
+page as it was. Up to 255 topics a page, and 255 across every mod's pages.
 
 ## Help topics
 

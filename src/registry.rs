@@ -83,7 +83,7 @@ pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {
     counted(OPTIONS.add(record, options as u32, api::options_acceptable(&record)).is_ok())
 }
 
-/// Copies the record. False when registration has closed, the registry is full (128 topics) or the
+/// Copies the record. False when registration has closed, the registry is full (255 topics) or the
 /// record is malformed.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_add_help(help: *const Help) -> bool {
@@ -96,8 +96,8 @@ pub extern "C" fn purplelib_add_help(help: *const Help) -> bool {
 
 /// Copies the record as a topic of the help screen of the set registered with `options` (the record
 /// passed to `purplelib_add_options`), which the help button opens in Mod Options. False when
-/// registration has closed, `options` is not a registered set, the set already has 64 topics, the
-/// registry is full (128) or the record is malformed (`category` must be 0).
+/// registration has closed, `options` is not a registered set, the set already has 255 topics, the
+/// registry is full (255) or the record is malformed (`category` must be 0).
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_add_set_help(options: *const Options, help: *const Help) -> bool {
     // SAFETY: as in `purplelib_add_options`.

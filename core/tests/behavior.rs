@@ -533,7 +533,8 @@ fn a_set_help_topic_has_category_0_and_1_to_16_pages() {
     let mut no_page = help(0, 1);
     no_page.page = None;
     assert!(!api::set_help_acceptable(&no_page));
-    assert!(api::MAX_TOPICS_A_SET <= 255 && api::MAX_TOPICS_A_SET <= api::MAX_SET_TOPICS, "the grid's count is a byte");
+    assert!(api::MAX_TOPICS_A_SET <= api::MAX_SET_TOPICS && api::MAX_SET_TOPICS <= 255 && api::MAX_TOPICS <= 255, "indices are bytes with 0xff for none");
+    assert!(purple_lib_core::help::MAX_TOPICS <= 255, "the game's count is a byte");
 }
 
 #[test]
@@ -573,7 +574,7 @@ fn value_texts_fit_the_buffer_without_splitting_a_character() {
 #[test]
 fn registration_closes_at_the_freeze_and_holds_every_set() {
     let registry: Registry<Options, { api::MAX_SETS }> = Registry::new();
-    assert_eq!((api::MAX_SETS, api::MAX_TOPICS), (128, 128));
+    assert_eq!((api::MAX_SETS, api::MAX_TOPICS, api::MAX_SET_TOPICS, api::MAX_TOPICS_A_SET), (128, 255, 255, 255));
     assert_eq!(registry.get(0).map(|o| o.row_count), None, "nothing is read before the freeze");
     for i in 0..api::MAX_SETS {
         assert_eq!(registry.add(options(2), 0, true), Ok(i));

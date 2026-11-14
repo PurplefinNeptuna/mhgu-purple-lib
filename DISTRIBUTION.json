@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "READY_TO_DISTRIBUTE",
-  "reason": "r17: API version 3. At its first update Purple-lib finds purplelib_on_register in every loaded plugin's symbol table and calls it with a table of its functions, so a mod no longer walks memory to find Purple-lib. The seven exports stay, so a version 2 mod that finds them itself still registers.",
+  "status": "DEVELOPMENT",
+  "reason": "r18: help topics raised to 255 in all, 255 a page's own help and 255 a help screen with the game's (r17: 128, 128, 64 and 64), as many as the game's count byte holds. Option sets stay 128. API version 3 and the records are unchanged, so mods built for r17 work unchanged.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r17",
+  "version": "r18",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r17.zip",
-  "runtime_test": "r17 works on Eden and MHGURecomp with Purple-lib Tester r10 and Please do Better r36, and on MHGURecomp with Please do Better r37 (user reports and logs); not run on Ryubing. See EVIDENCE.json.",
+  "archive": "purple-lib-r18-candidate.zip",
+  "runtime_test": "r18 not run. r17, the release, works on Eden and MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,11 +72,11 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r17 ran on Eden and MHGURecomp; not on Ryubing or a Switch",
+    "r18 has not run on any emulator",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
-    "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen"
+    "A help screen holds 255 topics with the game's; grids longer than 13 topics are unseen"
   ],
   "readme": "mods/purple-lib/README.md",
   "support": {
@@ -85,7 +85,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r17.zip": {
+    "purple-lib-api-r18.zip": {
       "API.md": "mods/purple-lib/API.md",
       "examples/cpp/example.cpp": "mods/purple-lib/examples/cpp/example.cpp",
       "examples/cpp/purplelib.h": "mods/purple-lib/examples/cpp/purplelib.h",
@@ -99,8 +99,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r17: pinned toolchain build, 42 core host tests (API version 3: the table's entry order in API.md and the C++ header against api::Api, the Rust example's purplelib_on_register called with that table through the real record reader and checks and with an older version, the symbol reader on this build's NRO and on memory that is no NRO, the export list against the linker list and API.md, records read by size, page help topics, action rows, the input hold, the long-row window, value texts), verify (C++ example built for the Switch defining purplelib_on_register with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
-    "manual_summary": "r17 works on Eden and MHGURecomp with Purple-lib Tester r10 (registered through purplelib_on_register) and Please do Better r36 (found the exports itself), and on MHGURecomp with Please do Better r37 (registered through purplelib_on_register)."
+    "static_summary": "r18: pinned toolchain build, 42 core host tests (the topic limits at 255 and bytes wide; API version 3: the table's entry order in API.md and the C++ header against api::Api, the Rust example's purplelib_on_register called with that table through the real record reader and checks and with an older version, the symbol reader on this build's NRO and on memory that is no NRO, the export list against the linker list and API.md, records read by size, page help topics, action rows, the input hold, the long-row window, value texts), verify (C++ example built for the Switch defining purplelib_on_register with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
+    "manual_summary": "r18 not run. r17 works on Eden and MHGURecomp with Purple-lib Tester r10 (registered through purplelib_on_register) and Please do Better r36 (found the exports itself), and on MHGURecomp with Please do Better r37 (registered through purplelib_on_register)."
   },
   "dependencies": [
     {
@@ -111,16 +111,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r17/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "54d3cbe7d5d7815cbe4c98a527eeb936f8846f9bd6bcf45b73594ef534f7399d"
+      "source": "build/purple-lib/candidates/r18/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "833272efd02783fd679b797de17525e13596099dfbe7a1d2a18e95a4d5617d78"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r17/package/manifest.txt",
-      "sha256": "311653de3a74b1c352a75f749f6c5dc92598d2aa45ba73005ef6344cbec1c6bd"
+      "source": "build/purple-lib/candidates/r18/package/manifest.txt",
+      "sha256": "1d32a241f0032e9070d66053428551f8f7186d37b8b8c9e1a42d8df7a7ddc279"
     }
   },
-  "approval": {
-    "date": "2026-11-14",
-    "basis": "The user reported \"ok, this works well on eden and mhgurecomp.\" and, asked whether to promote Purple-lib r17 as well as Please do Better r37, approved: \"promote it too, i forgot\". The promoted bytes are the r17 candidate Eden and MHGURecomp loaded (purple_lib.nro 54d3cbe7d5d7815cbe4c98a527eeb936f8846f9bd6bcf45b73594ef534f7399d, installed hashes match, with Purple-lib Tester r10 and Please do Better r36, then r37 on MHGURecomp). Not shown by those runs: Ryubing or a Switch, a mod built for a later table or a longer record (host tests only), the forced close's save, help grids longer than 13 topics."
-  }
+  "candidate": "build/purple-lib/candidates/r18/delivery",
+  "candidate_builder": "scripts/build.py"
 }

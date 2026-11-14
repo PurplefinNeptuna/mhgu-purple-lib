@@ -1,13 +1,13 @@
 # Purple-lib: development
 
-**Current state.** r17 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r17/` and
-working on Eden and MHGURecomp. It is API version 3: Purple-lib calls each mod's
-`purplelib_on_register` with a table of its functions. The tested candidate stays in
-`build/purple-lib/candidates/r17/`; the release before it is
-`build/purple-lib/candidates/r16/purple-lib-r16.zip`. Purple-lib Tester
-(`mods/purple-lib-tester`) and Please do Better (`mods/please-do-better`) are the clients and the
-examples to copy from. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
-[results](EVIDENCE.json).
+**Current state.** r18 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r18/`, not run
+in game. It raises the help topic limits to 255 (all mods together, a page's own help, and a help
+screen with the game's topics), as many as the game's count byte holds. API version 3 and the
+records are unchanged, so mods built for r17 run unchanged. The last release is r17, accepted on
+Eden and MHGURecomp; its ZIP is `build/purple-lib/candidates/r17/purple-lib-r17.zip`. Purple-lib
+Tester (`mods/purple-lib-tester`) and Please do Better (`mods/please-do-better`) are the clients
+and the examples to copy from. [Install](README.md); [status](DISTRIBUTION.json); [tester
+steps](TESTING.md); [results](EVIDENCE.json).
 
 ## Developing purple-lib
 
@@ -148,8 +148,8 @@ line). Please do Better r32 to r36 are version 2 mods: they find the exports the
 register, r36 beside the tester on both hosts. Please do Better r37 uses the call. Please do Better
 r31 (API version 1) does not register.
 
-The add calls copy the record into a fixed registry (`core/src/api.rs` `Registry`: 128 sets, 128
-topics, 128 set topics) and do not depend on Purple-lib's own `forge_onInit`, so a version 2 mod
+The add calls copy the record into a fixed registry (`core/src/api.rs` `Registry`: 128 sets, 255
+topics, 255 set topics; a topic's index is a byte, 0xff for none) and do not depend on Purple-lib's own `forge_onInit`, so a version 2 mod
 that found the exports itself may call them from its `forge_onInit`. `api::read_record`
 reads a record by its `size`: at least version 2's (40-byte options, 28-byte help) is accepted, and
 the first `size` bytes, at most this build's record, are copied over zeroes. A later version may
@@ -181,7 +181,7 @@ version. `nro_symbol` finds the seven exports in this build's NRO at the address
 
 ## A page's own help
 
-`purplelib_add_set_help(options, help)` (registry `SET_HELP`, 128 topics, 64 a set, category 0)
+`purplelib_add_set_help(options, help)` (registry `SET_HELP`, 255 topics, 255 a set, category 0)
 adds a topic to the help screen of the set registered with `options`. In Mod Options, slot 0x94
 tests the game's help button (`0x65f830`: menu bit 0x1, or 0x8 when `sUserInfo` +0x446d swaps
 it) while browsing a set with topics, and the guide shows it ({`buttonName` 15 or 14, "Mod
@@ -210,8 +210,9 @@ its size from the count at open, so topics go in before any help opens.
 
 Category 0 is refused: its page view (mode 2) also sets a per-topic picture from a table clamped at
 24 entries. Pages are at most 16, so ids 0..15 of the body table (LbHelp or CommonHelpMsg, both
-longer) stay valid. Page text uses `\r\n`, five lines at most. A screen holds 64 topics with the
-game's (`help::MAX_TOPICS`, storage; the game's count is a byte): past that the later-registered
+longer) stay valid. Page text uses `\r\n`, five lines at most. A screen holds 255 topics with the
+game's (`help::MAX_TOPICS`, the most the game's count byte holds; cUIOHelp reads it with `ldrb` and
+compares unsigned, `0x5ab550`, `0x5abb04`, `0x5abbd0`, `0x5abcdc`): past that the later-registered
 topics are left out and logged. The topic grid has been seen with at most 12 topics plus one added
 (Smithy's 12 is the most in categories 1..18); longer grids are unseen.
 

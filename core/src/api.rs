@@ -199,10 +199,11 @@ pub unsafe fn read_record<T: Copy>(record: *const T, minimum: usize) -> Option<T
 
 /// Option sets and help topics in all, from every mod: the registry's fixed size.
 pub const MAX_SETS: usize = 128;
-/// Topics of all sets' own help screens together, and of one set's.
-pub const MAX_SET_TOPICS: usize = 128;
-pub const MAX_TOPICS_A_SET: usize = 64;
-pub const MAX_TOPICS: usize = 128;
+/// Topics of all sets' own help screens together, and of one set's. 255 at most: a topic's registry
+/// index is stored in a byte, 0xff for none, and the game's topic count is a byte.
+pub const MAX_SET_TOPICS: usize = 255;
+pub const MAX_TOPICS_A_SET: usize = 255;
+pub const MAX_TOPICS: usize = 255;
 
 /// A record's own fields; its rows are checked at the first update.
 pub fn options_acceptable(o: &Options) -> bool {

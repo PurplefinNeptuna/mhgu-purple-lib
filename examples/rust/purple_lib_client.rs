@@ -75,8 +75,9 @@
 //! - Each table entry is the Purple-lib function `purplelib_` plus the entry's name: `add_options`
 //!   is `purplelib_add_options`, which is the name the rules below and API.md use.
 //! - The add functions return false when they refuse a record: a `size` below this version's, a
-//!   missing required callback, a value out of range, a full registry (128 option sets, 128 help
-//!   topics), a call after registration closed, or a second set from the same `Options`.
+//!   missing required callback, a value out of range, a full registry (128 option sets, 255 help
+//!   topics, 255 page help topics), a call after registration closed, or a second set from the
+//!   same `Options`.
 //! - Give each Mod Options page its own `Options` static: its address is how
 //!   `purplelib_options_shown`, `purplelib_options_row` and `purplelib_add_set_help` know the page.
 //! - Every string a callback returns, except `value_text`'s, stays valid for as long as the game
@@ -111,8 +112,9 @@
 //!   that wide. A value's text is cut at 63 bytes.
 //! - Help topics go in help screens 1 to 18 (API.md lists them), up to 16 pages each, five lines a
 //!   page and about 40 columns a line.
-//! - 128 option sets and 128 help topics from all mods together, and 64 topics a help screen with
-//!   the game's own. Topics past that are left out, the first registered kept.
+//! - 128 option sets, 255 help topics and 255 page help topics from all mods together, and 255
+//!   topics a help screen with the game's own. Topics past that are left out, the first registered
+//!   kept. Purple-lib r17 holds 128 of each kind of topic and 64 a screen or page.
 //!
 //! The module needs only `core`.
 use core::ffi::{CStr, c_char, c_void};

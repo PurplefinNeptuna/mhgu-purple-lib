@@ -1,9 +1,9 @@
-# Testing Purple-lib r17
+# Testing Purple-lib r18
 
-r17 should look exactly as r16 did in game. What changed is how a mod reaches Purple-lib: r17
-calls each mod's `purplelib_on_register` at start-up. Purple-lib Tester r10 registers that way,
-and so does Please do Better from r37 on (r36 still finds Purple-lib itself). Install Purple-lib
-Tester r10 and Please do Better r37 beside it. Purple-lib Tester r9 does not work with r17.
+r18 should look exactly as r17 did in game. The only change is how many help topics it holds: 255
+in all, 255 on a page's own help and 255 on a help screen with the game's (r17 held 128, 128, 64
+and 64). No mod registers that many, so this is a check that nothing else changed. Install
+Purple-lib Tester r10 and Please do Better r37 beside it.
 
 ## Steps
 
@@ -30,7 +30,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r17 loaded: 11 hooks; API version 3` | Every hook installed and the window copy built |
+| `r18 loaded: 11 hooks; API version 3` | Every hook installed and the window copy built |
 | `purplelib_on_register called in 2 mods` | Mods that asked for the API were called: the tester and Please do Better r37 (1 with Please do Better r36, which does not ask) |
 | `Mod Options: 3 sets, 6 topics in their own help` | Pages and page help topics that passed the check (Please do Better 1 set and 2 topics, the tester 2 sets and 4 topics) |
 | `no Mod Options registered; Options opens the game's Options` | Nothing registered |
