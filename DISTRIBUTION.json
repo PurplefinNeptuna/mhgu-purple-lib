@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "r19: API version 4 adds purplelib_help_shown(options), true while a page's own help screen is open, at the end of the table, so a preview can hide behind the help. Version 3 mods are unaffected: the table only grows at its end.",
   "publication": {
     "published": false,
@@ -11,7 +11,7 @@
   "runtime_platform": "switch",
   "version": "r19",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r19-candidate.zip",
+  "archive": "purple-lib-r19.zip",
   "runtime_test": "r19 works on MHGURecomp with Purple-lib Tester r12 and Damage Numbers r44, the tester's preview hiding behind its page help (user report and log); not run on Eden or Ryubing. r18, the release, works on Eden and MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
@@ -72,8 +72,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r19 ran on MHGURecomp only",
-    "r18 ran on Eden and MHGURecomp; not on Ryubing or a Switch",
+    "r19 ran on MHGURecomp only; not on Eden, Ryubing or a Switch (r18, whose behaviour r19 keeps apart from help_shown, ran on Eden and MHGURecomp)",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -120,6 +119,8 @@
       "sha256": "7c4cfae1748844f4697491260e7243847928b71232d56a077345b64971fabce6"
     }
   },
-  "candidate": "build/purple-lib/candidates/r19/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-11-14",
+    "basis": "After the MHGURecomp run with Purple-lib Tester r12 and Damage Numbers r44 (\"worked, so commit\"), the user approved: \"promote purple-lib\". The promoted bytes are the r19 candidate MHGURecomp loaded (purple_lib.nro ee4de20c9263d292b1471c539a035d4635e7fea8549b4a905c9f464c305399f5, installed hash matches). Not shown by that run: Eden, Ryubing or a Switch with r19 (r18, the same apart from help_shown at the table's end, works on Eden and MHGURecomp), a full 255-topic screen, the forced close's save."
+  }
 }

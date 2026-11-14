@@ -1,9 +1,10 @@
 # Purple-lib: development
 
-**Current state.** r19 is DEVELOPMENT, working on MHGURecomp (not run on Eden): API version 4 adds `purplelib_help_shown` at the
-table's end, true while a page's own help screen is open, so a preview can hide behind it. Version
-3 mods are unaffected. r18 is the release and the last accepted build (Eden and MHGURecomp): its
-ZIP and SHA256SUMS are in `build/purple-lib/candidates/r18/`. Purple-lib Tester
+**Current state.** r19 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r19/` and
+working on MHGURecomp (not run on Eden). API version 4 adds `purplelib_help_shown` at the table's
+end, true while a page's own help screen is open, so a preview can hide behind it; version 3 mods
+are unaffected. The tested candidate stays in `build/purple-lib/candidates/r19/`; the release
+before it is `build/purple-lib/candidates/r18/purple-lib-r18.zip`. Purple-lib Tester
 (`mods/purple-lib-tester`), Please do Better (`mods/please-do-better`) and Damage Numbers
 (`mods/damage-numbers`, the only version 4 user) are the clients and the examples to copy from.
 [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
