@@ -12,7 +12,7 @@
   "version": "r17",
   "package_name": "Purple-lib",
   "archive": "purple-lib-r17-candidate.zip",
-  "runtime_test": "r17 not run. r16, the last release, works on MHGURecomp; r15 works on Eden and MHGURecomp. See EVIDENCE.json.",
+  "runtime_test": "r17 works on Eden and MHGURecomp with Purple-lib Tester r10 and Please do Better r36 (user report and both logs); not run on Ryubing. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +72,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r17 has not run on any emulator",
+    "r17 ran on Eden and MHGURecomp; not on Ryubing or a Switch",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -92,7 +92,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r17: pinned toolchain build, 42 core host tests (API version 3: the table's entry order in API.md and the C++ header against api::Api, the Rust example's purplelib_on_register called with that table through the real record reader and checks and with an older version, the symbol reader on this build's NRO and on memory that is no NRO, the export list against the linker list and API.md, records read by size, page help topics, action rows, the input hold, the long-row window, value texts), verify (C++ example built for the Switch defining purplelib_on_register with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
-    "manual_summary": "r17 not run. r16 works on MHGURecomp with Please do Better r35. r15 works on Eden and MHGURecomp (page help inside Mod Options)."
+    "manual_summary": "r17 works on Eden and MHGURecomp with Purple-lib Tester r10 (registered through purplelib_on_register) and Please do Better r36 (found the exports itself)."
   },
   "dependencies": [
     {

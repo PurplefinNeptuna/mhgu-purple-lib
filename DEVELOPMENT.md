@@ -1,10 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r17 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r17/`, not run.
-It is API version 3: Purple-lib calls each mod's `purplelib_on_register` with a table of its
-functions. The last accepted build is r16 (`build/purple-lib/candidates/r16/purple-lib-r16.zip`,
-MHGURecomp); r15 was accepted on Eden too. Purple-lib Tester r10 (`mods/purple-lib-tester`)
-registers through the call. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
+**Current state.** r17 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r17/` that
+works on Eden and MHGURecomp, not yet approved for release. It is API version 3: Purple-lib calls
+each mod's `purplelib_on_register` with a table of its functions. The last release is r16
+(`build/purple-lib/candidates/r16/purple-lib-r16.zip`). Purple-lib Tester
+(`mods/purple-lib-tester`) and Please do Better (`mods/please-do-better`) are the clients and the
+examples to copy from. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
 [results](EVIDENCE.json).
 
 ## Developing purple-lib
@@ -137,10 +138,10 @@ update, before `registry::freeze`, `registry::call_mods` walks the process's map
 starts with an NRO header, reads the name from its dynamic symbol table (`core/src/nro.rs`
 `nro_symbol`, every read checked readable first) and calls it. An entry that is not a multiple
 of 4 or not in executable memory is not called. Purple-lib does not export the name, so it never
-calls itself. The walk is the one version 2 mods run to find Purple-lib (Please do Better on Eden
-and MHGURecomp); run from Purple-lib it is unseen in game. Please do Better r32 to r36 are
-version 2 mods: they find the exports themselves and still register. Please do Better r31 (API
-version 1) does not.
+calls itself. The call runs on Eden and MHGURecomp (the tester's `purplelib_on_register: ... added`
+line). Please do Better r32 to r36 are version 2 mods: they find the exports themselves and still
+register, r36 beside the tester on both hosts. Please do Better r37 uses the call. Please do Better
+r31 (API version 1) does not register.
 
 The add calls copy the record into a fixed registry (`core/src/api.rs` `Registry`: 128 sets, 128
 topics, 128 set topics) and do not depend on Purple-lib's own `forge_onInit`, so a version 2 mod
@@ -225,7 +226,6 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 
 ## Open items
 
-- `purplelib_on_register` has not been called in game on any host: the tester's `purplelib_on_register: ... added` line shows it.
 - The forced close (`0x674e7c`) has not run in a test: the start menu takes it when UI-manager entry 3's byte +0x370 is set (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`; which object entry 3 is is unread). Being hit, stunned or carted leaves the start menu and the Options window open (MHGURecomp run with r12); a failed quest closes them, and Purple-lib's `restore` ran then (the tester's preview closed), through which of the two closing paths is unread. TESTING.md step 4 checks the `closed` call there through Please do Better's `Saved:` line.
 - Whether tone 4 suits L/R.
 - The L/R guide hint has not been seen in game: it needs two registered mods; Purple-lib Tester registers two sets.

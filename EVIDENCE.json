@@ -262,5 +262,11 @@
     "verify": "C++ example defines purplelib_on_register and imports nothing, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, exports against link/exported.txt",
     "change": "API version 3: at the first update Purple-lib reads purplelib_on_register from every loaded NRO's symbol table and calls it with a table of its seven functions. The exports are unchanged.",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r17_2026_11_14": {
+    "emulators": "Eden (eden_log.txt 2026-11-14 07:20) and MHGURecomp (recomplog.txt 2026-11-14 07:17)",
+    "user": "\"ok, this works well on eden and mhgurecomp.\"",
+    "installed": "On both: purple_lib.nro 54d3cbe7d5d7815c (Purple-lib r17), purple_lib_tester.nro f517c26dee853fd1 (Tester r10), please_do_better.nro a8865074e6ee26a4 (Please do Better r36); each matches its candidate",
+    "log": "On both: \"[purple-lib] r17 loaded: 11 hooks; API version 3\", \"[purple-lib-tester] purplelib_on_register: 2 option sets, 2 help topics and 4 page help topics added\", \"[purple-lib] purplelib_on_register called in 1 mods\", \"[please-do-better] settings and help added to Purple-lib\", \"[purple-lib] Mod Options: 3 sets, 6 topics in their own help\", \"help category 5 \\\"Smithy\\\": 12 game topics + 1 added\", \"help category 18 \\\"Village/Hub\\\": 10 game topics + 1 added\"; then tester action, window, page help open and close-report lines. No [purple-lib] warning or error in either log."
   }
 }

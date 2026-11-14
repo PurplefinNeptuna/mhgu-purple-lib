@@ -273,6 +273,17 @@ wrapping), and a two-page topic:
   library) and ends with the `purplelib_on_register` that registers and the `forge_onUpdate`
   that saves. Purple-lib's `verify` builds it for the Switch with the template's flags and checks
   that it defines `purplelib_on_register` and imports nothing.
+Two mods use the API and run in game:
+
+- [Purple-lib Tester](../purple-lib-tester/) uses all of it: every row kind, action rows that
+  open its own window with and without the input hold, a preview beside its pages, page help and
+  help topics with `open`. Its records are in `core/src/rows.rs`, the calls in `src/lib.rs`.
+- [Please do Better](../please-do-better/) is a small real page: two rows in seven languages, a
+  help topic for each, and a save when the window closes (`src/purple_lib.rs`,
+  `core/src/purple_lib.rs`).
+
+The two single-file examples:
+
 - Rust with forge-rs: [`examples/rust/purple_lib_client.rs`](examples/rust/purple_lib_client.rs).
   Copy it into your plugin's `src/`; its header comment shows the Forge callbacks that use it.
   Purple-lib's host tests register its records through the real checks and call its

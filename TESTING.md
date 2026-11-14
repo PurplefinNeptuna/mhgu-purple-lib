@@ -2,12 +2,12 @@
 
 r17 should look exactly as r16 did in game. What changed is how a mod reaches Purple-lib: r17
 calls each mod's `purplelib_on_register` at start-up. Purple-lib Tester r10 registers that way,
-and Please do Better r36 still finds Purple-lib itself, so the run checks both. Install Purple-lib
-Tester r10 and Please do Better r36 beside it. Purple-lib Tester r9 does not work with r17.
+and so does Please do Better from r37 on (r36 still finds Purple-lib itself). Install Purple-lib
+Tester r10 and Please do Better r37 beside it. Purple-lib Tester r9 does not work with r17.
 
 ## Steps
 
-1. Before anything else, check the log for `purplelib_on_register called in 1 mods`, the tester's
+1. Before anything else, check the log for `purplelib_on_register called in 2 mods`, the tester's
    `purplelib_on_register: 2 option sets, 2 help topics and 4 page help topics added` and
    `Mod Options: 3 sets`. Mod Options then lists Purple-lib Test,
    Purple-lib Test 2 and Please do Better.
@@ -31,7 +31,7 @@ All start with `[purple-lib]`.
 | Line | Meaning |
 | --- | --- |
 | `r17 loaded: 11 hooks; API version 3` | Every hook installed and the window copy built |
-| `purplelib_on_register called in 1 mods` | Mods that asked for the API were called: the tester (Please do Better r36 does not ask) |
+| `purplelib_on_register called in 2 mods` | Mods that asked for the API were called: the tester and Please do Better r37 (1 with Please do Better r36, which does not ask) |
 | `Mod Options: 3 sets, 6 topics in their own help` | Pages and page help topics that passed the check (Please do Better 1 set and 2 topics, the tester 2 sets and 4 topics) |
 | `no Mod Options registered; Options opens the game's Options` | Nothing registered |
 | `help category 18 "Village/Hub": 10 game topics + 2 added` | Registered help topics went in (also category 5, Smithy) |
