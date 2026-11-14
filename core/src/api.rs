@@ -1,16 +1,20 @@
-//! The C API other plugins call (see `API.md`): the records they pass, their checks, and the
-//! registry that holds them. Registration is open until Purple-lib's first `forge_onUpdate`;
-//! Forge runs every plugin's `forge_onInit` before any update, so a mod registers in its own
-//! `forge_onInit`, whatever order the plugins load in.
+//! The C API other plugins use (see `API.md`): the records they pass, their checks, and the
+//! registry that holds them. Registration is open until Purple-lib's first `forge_onUpdate`, which
+//! first calls every loaded plugin's `purplelib_on_register` with the `Api` table. Forge runs every
+//! plugin's `forge_onInit` before any update, so a mod built for version 2, which finds the exports
+//! itself, registers in its own `forge_onInit`. Neither way depends on the plugins' load order.
 use core::cell::UnsafeCell;
 use core::ffi::{c_char, c_void};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-/// A mod registers when `purplelib_api_version` returns at least the version it was built for. A
-/// later version only adds exports and fields at the end of a record, and a record is read by its
-/// `size` (`read_record`), so a mod built for an earlier header keeps working. Version 2: rows with
-/// up to 65535 values, action rows and the input hold.
-pub const API_VERSION: u32 = 2;
+/// A mod registers when the version is at least the one it was built for. A later version only
+/// adds exports, entries at the end of `Api` and fields at the end of a record, and a record is
+/// read by its `size` (`read_record`), so a mod built for an earlier header keeps working.
+/// Version 2: rows with up to 65535 values, action rows and the input hold. Version 3: Purple-lib
+/// calls `purplelib_on_register` with the `Api` table.
+pub const API_VERSION: u32 = 3;
+/// What a mod exports to be handed the `Api` table.
+pub const CLIENT_EXPORT: &[u8] = b"purplelib_on_register";
 pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
 pub const EXPORT_HOLD_INPUT: &[u8] = b"purplelib_hold_input";
 pub const EXPORT_OPTIONS_SHOWN: &[u8] = b"purplelib_options_shown";
@@ -18,8 +22,7 @@ pub const EXPORT_OPTIONS_ROW: &[u8] = b"purplelib_options_row";
 pub const EXPORT_ADD_SET_HELP: &[u8] = b"purplelib_add_set_help";
 pub const EXPORT_ADD_OPTIONS: &[u8] = b"purplelib_add_options";
 pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
-/// Every API export. `link/exported.txt`, `API.md` and `examples/cpp/purplelib.h` name the same
-/// seven (host test).
+/// Every API export. `link/exported.txt` and `API.md` name the same seven (host test).
 pub const EXPORTS: [&[u8]; 7] = [
     EXPORT_VERSION,
     EXPORT_ADD_OPTIONS,
@@ -29,6 +32,22 @@ pub const EXPORTS: [&[u8]; 7] = [
     EXPORT_OPTIONS_ROW,
     EXPORT_ADD_SET_HELP,
 ];
+
+/// The functions as a table, passed to each mod's `purplelib_on_register`: every entry is the
+/// export of that name with `purplelib_` before it. It stays valid for the whole process.
+#[repr(C)]
+pub struct Api {
+    /// `API_VERSION`.
+    pub version: u32,
+    pub add_options: extern "C" fn(options: *const Options) -> bool,
+    pub add_help: extern "C" fn(help: *const Help) -> bool,
+    pub hold_input: extern "C" fn(),
+    pub options_shown: extern "C" fn(options: *const Options) -> bool,
+    pub options_row: extern "C" fn(options: *const Options) -> i32,
+    pub add_set_help: extern "C" fn(options: *const Options, help: *const Help) -> bool,
+}
+#[cfg(target_pointer_width = "32")]
+const _: () = assert!(core::mem::size_of::<Api>() == 28);
 
 /// Row kinds (`OptionRow::kind`). A value is 0-based in every kind.
 pub const ROW_LABELS: u32 = 0;

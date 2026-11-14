@@ -85,9 +85,12 @@ pub extern "C" fn forge_onInit() {
     }
 }
 
-/// Close registration, check what was registered and publish the help topics. Runs at the first
-/// update: every plugin's `forge_onInit` has run by then, and no menu is open yet.
+/// Hand the API to the mods that ask for it, close registration, check what was registered and
+/// publish the help topics. Runs at the first update: every plugin's `forge_onInit` has run by
+/// then, and no menu is open yet.
 fn freeze() {
+    let called = registry::call_mods();
+    log::info!("{TAG} purplelib_on_register called in {called} mods");
     let summary = registry::freeze();
     if summary.refused_calls != 0 {
         log::warn!("{TAG} {} registration calls refused (malformed record or registry full)", summary.refused_calls);

@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "READY_TO_DISTRIBUTE",
-  "reason": "r16: API version 2 with records read by their size (a size of at least version 2's is accepted, so a later version can add fields at the end), and a second set from one record address refused. Source reorganised with no other change in behaviour: per-set state in the registry, native constants in one module per game object, hook indices generated with the signature table.",
+  "status": "DEVELOPMENT",
+  "reason": "r17: API version 3. At its first update Purple-lib finds purplelib_on_register in every loaded plugin's symbol table and calls it with a table of its functions, so a mod no longer walks memory to find Purple-lib. The seven exports stay, so a version 2 mod that finds them itself still registers.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r16",
+  "version": "r17",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r16.zip",
-  "runtime_test": "r16 works on MHGURecomp with Please do Better r35 and Purple-lib Tester r9 (user report and log); not run on Eden or Ryubing. r15, the release, works on Eden and MHGURecomp. See EVIDENCE.json.",
+  "archive": "purple-lib-r17-candidate.zip",
+  "runtime_test": "r17 not run. r16, the last release, works on MHGURecomp; r15 works on Eden and MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,8 +72,8 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r16 ran on MHGURecomp only",
-    "A longer record and a repeated record address are covered by host tests only: no released mod sends either",
+    "r17 has not run on any emulator",
+    "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
     "A help screen holds 64 topics with the game's; grids longer than 13 topics are unseen"
@@ -91,8 +91,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r16: pinned toolchain build, 41 core host tests (API version 2 records read by size, one set per record address, the export list against the linker list, API.md, the C++ header and both examples, page help topics, action rows, the input hold, the long-row window, value texts, the Rust example against the real registry and this build's NRO), verify (C++ example built for the Switch with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
-    "manual_summary": "r16 works on MHGURecomp with Please do Better r35. r15 works on Eden and MHGURecomp (page help inside Mod Options)."
+    "static_summary": "r17: pinned toolchain build, 42 core host tests (API version 3: the table's entry order in API.md and the C++ header against api::Api, the Rust example's purplelib_on_register called with that table through the real record reader and checks and with an older version, the symbol reader on this build's NRO and on memory that is no NRO, the export list against the linker list and API.md, records read by size, page help topics, action rows, the input hold, the long-row window, value texts), verify (C++ example built for the Switch defining purplelib_on_register with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
+    "manual_summary": "r17 not run. r16 works on MHGURecomp with Please do Better r35. r15 works on Eden and MHGURecomp (page help inside Mod Options)."
   },
   "dependencies": [
     {
@@ -103,16 +103,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r16/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "48ad904a5a3f456dcd46a4f03b351dfb30f68022fc42e159491b7e9bd87d8507"
+      "source": "build/purple-lib/candidates/r17/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "54d3cbe7d5d7815cbe4c98a527eeb936f8846f9bd6bcf45b73594ef534f7399d"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r16/package/manifest.txt",
-      "sha256": "d675061a9efa59c7a9e81f0d094d1bc604ccb53c18660620e8ed36b417f92e60"
+      "source": "build/purple-lib/candidates/r17/package/manifest.txt",
+      "sha256": "311653de3a74b1c352a75f749f6c5dc92598d2aa45ba73005ef6344cbec1c6bd"
     }
   },
-  "approval": {
-    "date": "2026-11-14",
-    "basis": "The user reported \"newer purple-lib, the tester, and please do better works wonderfully, please save the log\" and then approved: \"no, promote latest purple-lib\". The promoted bytes are the r16 candidate MHGURecomp loaded (purple_lib.nro 48ad904a5a3f456dcd46a4f03b351dfb30f68022fc42e159491b7e9bd87d8507, installed hash matches, with Please do Better r35 and Purple-lib Tester r9). Not shown by that run: Eden and Ryubing with r16 (r15, whose behaviour r16 keeps apart from record reading by size and one set per record address, worked on Eden and MHGURecomp), a longer record or a repeated record address (host tests only), the forced close's save, help grids longer than 13 topics."
-  }
+  "candidate": "build/purple-lib/candidates/r17/delivery",
+  "candidate_builder": "scripts/build.py"
 }

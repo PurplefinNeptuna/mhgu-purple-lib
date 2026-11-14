@@ -1,9 +1,11 @@
-//! What other mods registered through the C API, and the exports they call (see `API.md`).
+//! What other mods registered through the C API (see `API.md`): the exports, the table of them
+//! handed to each mod's `purplelib_on_register`, and the call that hands it over.
 //! The exports only store a copy: they work before Purple-lib's own `forge_onInit` has run.
 use crate::native::base;
 use crate::platform::{byte, word};
 use core::sync::atomic::{AtomicU8, AtomicU32, Ordering};
 use purple_lib_core::api::{self, Help, Options, OptionRow, Registry, SetHelp};
+use purple_lib_core::nro::nro_symbol;
 use purple_lib_core::pages::MAX_ROWS;
 use purple_lib_core::values::Shape;
 use purple_lib_core::{menu::*};
@@ -24,6 +26,38 @@ static SHOWN_COUNT: AtomicU8 = AtomicU8::new(0);
 /// Calls refused at registration (closed, full, malformed or a record address used twice), for the
 /// start-up log.
 static REFUSED_AT_ADD: AtomicU32 = AtomicU32::new(0);
+
+/// The table handed to each mod's `purplelib_on_register`.
+static API: api::Api = api::Api {
+    version: api::API_VERSION,
+    add_options: purplelib_add_options,
+    add_help: purplelib_add_help,
+    hold_input: crate::input::purplelib_hold_input,
+    options_shown: crate::window::purplelib_options_shown,
+    options_row: crate::window::purplelib_options_row,
+    add_set_help: purplelib_add_set_help,
+};
+
+/// Calls `purplelib_on_register(&API)` in every loaded NRO that exports it and returns how many
+/// were called. For Purple-lib's first update, before `freeze`: every plugin is loaded and has run
+/// its `forge_onInit` by then, in any load order.
+pub fn call_mods() -> u32 {
+    let mut called = 0;
+    crate::platform::code_mappings(|base| {
+        let Some(entry) = nro_symbol(&mut crate::platform::Process, base, api::CLIENT_EXPORT) else {
+            return;
+        };
+        // An ARM function inside mapped code; anything else is not called.
+        if entry & 3 != 0 || !crate::platform::executable(entry, 4) {
+            return;
+        }
+        // SAFETY: the plugin exports this name for this call, with this C signature (`API.md`).
+        let register = unsafe { core::mem::transmute::<usize, extern "C" fn(*const api::Api)>(entry as usize) };
+        register(&API);
+        called += 1;
+    });
+    called
+}
 
 fn counted(added: bool) -> bool {
     if !added {

@@ -253,5 +253,14 @@
     "user": "newer purple-lib, the tester, and please do better works wonderfully, please save the log",
     "installed": "purple_lib.nro 48ad904a5a3f456d (Purple-lib r16), please_do_better.nro 2f1664d17c1bc402 (Please do Better r35), purple_lib_tester.nro 43036a1a754daffd (Tester r9); each matches its candidate",
     "log": "\"[purple-lib] r16 loaded: 11 hooks; API version 2\", \"Mod Options: 3 sets, 5 topics in their own help\", \"help category 18 \\\"Village/Hub\\\": 10 game topics + 1 added\" (Please do Better's topic no longer there), \"help category 5 \\\"Smithy\\\": 12 game topics + 1 added\"."
+  },
+  "tester_requirement_2026_11_14_v3": "\"okay, try to make it instead, so v3, and the tester too, dont forget to update api.md and examples\"; \"dont make huge backward compatibility for please do better, it will be updated to use V3 api in other session\"",
+  "static_r17": {
+    "date": "2026-11-14",
+    "nro_sha256": "54d3cbe7d5d7815cbe4c98a527eeb936f8846f9bd6bcf45b73594ef534f7399d",
+    "host_tests": 42,
+    "verify": "C++ example defines purplelib_on_register and imports nothing, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, exports against link/exported.txt",
+    "change": "API version 3: at the first update Purple-lib reads purplelib_on_register from every loaded NRO's symbol table and calls it with a table of its seven functions. The exports are unchanged.",
+    "runtime_test": "NOT RUN"
   }
 }

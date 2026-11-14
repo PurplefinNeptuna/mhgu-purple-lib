@@ -1,13 +1,13 @@
 # Purple-lib API for other mods
 
-Purple-lib exports C functions that a Forge plugin uses to put its settings in the game's
-Options window, under **Options > Mod Options**, and its help in the game's help screens. Your
-mod does not link against Purple-lib. Look each function up by name at run time, so your mod
-still loads and works when Purple-lib is missing.
+Purple-lib gives a Forge plugin C functions that put its settings in the game's Options window,
+under **Options > Mod Options**, and its help in the game's help screens. Your mod does not link
+against Purple-lib. It exports one function, `purplelib_on_register`, and Purple-lib calls it with
+a table of its functions. When Purple-lib is missing nothing calls it, and your mod loads and
+works as before.
 
-This is API version 2, which Purple-lib r15 and later provide: up to 255 rows a set, rows of up to 65535 values,
-action rows that open a mod's own window, and an input hold for that window. A mod built
-for version 1 does not register, because its records are shorter.
+This is API version 3, which Purple-lib r17 and later provide. Purple-lib r16 and earlier never
+call `purplelib_on_register`, so a mod built for this header adds nothing with them.
 
 ## Header
 
@@ -32,7 +32,7 @@ typedef struct {
 } PurpleLibOptionRow;
 
 typedef struct {
-    uint32_t size;               // sizeof(PurpleLibOptions): 40 in version 2
+    uint32_t size;               // sizeof(PurpleLibOptions): 40
     void *context;               // passed back to every callback
     const char *(*title)(void *context, uint32_t language);   // window title, usually your mod's name
     uint32_t row_count;          // 1..255, fixed
@@ -47,7 +47,7 @@ typedef struct {
 } PurpleLibOptions;
 
 typedef struct {
-    uint32_t size;               // sizeof(PurpleLibHelp): 28 in version 2
+    uint32_t size;               // sizeof(PurpleLibHelp): 28
     void *context;
     uint32_t category;           // 1..18, see "Help categories"
     uint32_t page_count;         // 1..16
@@ -56,18 +56,29 @@ typedef struct {
     void (*open)(void *context);                              // optional
 } PurpleLibHelp;
 
-uint32_t purplelib_api_version(void);                         // returns 2
-bool purplelib_add_options(const PurpleLibOptions *options);
-bool purplelib_add_help(const PurpleLibHelp *help);
-void purplelib_hold_input(void);                              // every frame your own window is open
-bool purplelib_options_shown(const PurpleLibOptions *options);
-int32_t purplelib_options_row(const PurpleLibOptions *options);
-bool purplelib_add_set_help(const PurpleLibOptions *options,
-                            const PurpleLibHelp *help);
+typedef struct {
+    uint32_t version;            // the installed Purple-lib's API version: 3 or more
+    bool (*add_options)(const PurpleLibOptions *options);
+    bool (*add_help)(const PurpleLibHelp *help);
+    void (*hold_input)(void);                                 // every frame your own window is open
+    bool (*options_shown)(const PurpleLibOptions *options);
+    int32_t (*options_row)(const PurpleLibOptions *options);
+    bool (*add_set_help)(const PurpleLibOptions *options, const PurpleLibHelp *help);
+} PurpleLibApi;
+
+// Your plugin defines and exports this. Purple-lib calls it.
+void purplelib_on_register(const PurpleLibApi *api);
 ```
 
+Each table entry is the Purple-lib function named `purplelib_` plus the entry's name, and the
+rest of this page uses those names: `api->add_options` is `purplelib_add_options`,
+`api->add_help` is `purplelib_add_help`, `api->hold_input` is `purplelib_hold_input`,
+`api->options_shown` is `purplelib_options_shown`, `api->options_row` is `purplelib_options_row`
+and `api->add_set_help` is `purplelib_add_set_help`. `api->version` is what
+`purplelib_api_version` returns.
+
 The `add` functions copy the record and return false when they refuse it: a `size` below
-version 2's, a missing required callback, a value outside its range, a full registry (128 option
+this header's, a missing required callback, a value outside its range, a full registry (128 option
 sets, 128 help topics), a call after registration closed, or a second set from the same
 `PurpleLibOptions`. A help screen holds 64 topics, the game's own
 included: topics past that are left out at the first update, the first registered kept, with a
@@ -75,35 +86,33 @@ warning in the log.
 
 ## When to call
 
-Call `purplelib_api_version` first and register when it returns at least the version you were
-built for, 2 for this header. A later version only adds functions and adds fields at the end of a
-record. Purple-lib reads a record by its `size`: the fields your header lacks count as 0 or
-`NULL`, and all of those are optional. So a mod built for this header keeps working with a later
-Purple-lib. Purple-lib r15 accepts only a `size` of exactly 40 and 28, which this header's
-records have.
+Define `purplelib_on_register` in your plugin and export it, as you export `forge_onInit`: add
+the name to the list of symbols your linker script keeps global, the one that already holds
+`forge_onInit`. Purple-lib reads the name from your plugin's symbol table, so a function that is
+not exported is never called.
 
-Register in your `forge_onInit`. Forge runs every plugin's `forge_onInit` before any
-`forge_onUpdate`, and Purple-lib closes registration at its first update. The plugins' load
-order does not matter: the exports work before Purple-lib's own `forge_onInit` has run.
+Purple-lib calls it once, from its first `forge_onUpdate`. Forge runs every plugin's
+`forge_onInit` before any `forge_onUpdate`, so what your `forge_onInit` set up is ready, and the
+plugins' load order does not matter. Register inside the call: registration closes when the
+calls return. Keep the `api` pointer for the functions you call later. The table stays valid
+for as long as the game runs.
+
+Register when `api->version` is at least the version you were built for, 3 for this header. A
+later version only adds entries at the end of the table and fields at the end of a record.
+Purple-lib reads a record by its `size`: the fields your header lacks count as 0 or `NULL`, and
+all of those are optional. So a mod built for this header keeps working with a later Purple-lib.
+
+When `purplelib_on_register` has not been called by your second `forge_onUpdate`, Purple-lib is
+not installed, is older than r17, or refused to start (its log says why).
 
 Give each Mod Options page its own `PurpleLibOptions`, at an address that does not change (a
 static, for example). Purple-lib copies the record, and its address is how
 `purplelib_options_shown`, `purplelib_options_row` and `purplelib_add_set_help` know which page
 you mean. A second `purplelib_add_options` call with the same address is refused.
 
-At its first update Purple-lib calls `title` and every `row` once. A set whose callback returns
+After the `purplelib_on_register` calls Purple-lib calls `title` and every `row` once. A set whose callback returns
 null or false, or whose row is malformed, is dropped with a warning in the log. A row's kind and
 its label or value count must stay as they were at that check.
-
-## Finding the functions
-
-`nn::ro::LookupSymbol` resolves only the game's own modules, and Forge has no plugin symbol
-lookup. Read the names from Purple-lib's NRO symbol table instead. Walk the process's memory
-with `svcQueryMemory` for a readable and executable mapping that starts with an NRO header
-(`NRO0` at +0x10) and whose dynamic symbol table holds `purplelib_api_version`. Forge maps an
-NRO's segments at their file offsets, so a symbol's value is an offset from that mapping's
-start. Please do Better's `core/src/purple_lib.rs` (`nro_symbol`) and `src/purple_lib.rs`
-(`find`) do this in Rust.
 
 ## Mod Options
 
@@ -261,14 +270,10 @@ wrapping), and a two-page topic:
 - C++: [`examples/cpp/example.cpp`](examples/cpp/example.cpp) with the header
   [`examples/cpp/purplelib.h`](examples/cpp/purplelib.h) (also usable from C). It is written as the
   workspace's C++ plugin template is (`g++ -std=c++17`, no exceptions, no RTTI, no standard
-  library) and ends with the `forge_onInit` that registers and the `forge_onUpdate` that saves.
-  Purple-lib's `verify` builds it for the Switch with the template's flags and checks it imports
-  nothing.
+  library) and ends with the `purplelib_on_register` that registers and the `forge_onUpdate`
+  that saves. Purple-lib's `verify` builds it for the Switch with the template's flags and checks
+  that it defines `purplelib_on_register` and imports nothing.
 - Rust with forge-rs: [`examples/rust/purple_lib_client.rs`](examples/rust/purple_lib_client.rs).
-  Copy it into your plugin's `src/`; its header comment shows the `forge_onInit` and
-  `forge_onUpdate` that use it. Purple-lib's host tests register its records through the real
-  checks and run its symbol lookup on Purple-lib's own built NRO.
-
-Both carry their own `svcQueryMemory` wrapper, because Forge exports no memory query and a C++
-plugin built from the workspace template compiles against libnx's headers but links none of its
-code.
+  Copy it into your plugin's `src/`; its header comment shows the Forge callbacks that use it.
+  Purple-lib's host tests register its records through the real checks and call its
+  `purplelib_on_register` with the table as Purple-lib builds it.

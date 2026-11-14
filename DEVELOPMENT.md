@@ -1,11 +1,10 @@
 # Purple-lib: development
 
-**Current state.** r16 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r16/` and
-accepted on MHGURecomp. It is API version 2 with records read by their `size` and one set per
-record address; the rest matches r15, accepted on Eden and MHGURecomp
-(`build/purple-lib/candidates/r15/`). Please do Better r32+
-and Purple-lib Tester (`mods/purple-lib-tester`) use the API; Please do Better r31 (API version 1)
-does not register. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
+**Current state.** r17 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r17/`, not run.
+It is API version 3: Purple-lib calls each mod's `purplelib_on_register` with a table of its
+functions. The last accepted build is r16 (`build/purple-lib/candidates/r16/purple-lib-r16.zip`,
+MHGURecomp); r15 was accepted on Eden too. Purple-lib Tester r10 (`mods/purple-lib-tester`)
+registers through the call. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
 [results](EVIDENCE.json).
 
 ## Developing purple-lib
@@ -124,14 +123,28 @@ numbers, text and action rows never reach the checks with a changed value.
 
 ## API and registry
 
-The plugin has seven API exports (`api::EXPORTS`, `API.md`): `registry.rs` holds
-`purplelib_api_version` (2) and the three add calls, `window.rs` `purplelib_options_shown` and
-`_row`, `input.rs` `purplelib_hold_input`. `link/exported.txt` is the linker's list; a host test
-holds it, `api::EXPORTS`, `API.md`'s header, the C++ header and both examples to the same names,
-and `verify.py` holds the NRO to it.
+The plugin has seven API exports (`api::EXPORTS`): `registry.rs` holds `purplelib_api_version`
+(3) and the three add calls, `window.rs` `purplelib_options_shown` and `_row`, `input.rs`
+`purplelib_hold_input`. `registry::API` is the same seven as a table (`api::Api`: the version
+word, then six function pointers, 28 bytes), which is what `API.md` documents. `link/exported.txt`
+is the linker's list; a host test holds it and `api::EXPORTS` to the same names, `API.md`, the
+C++ header and both examples to those plus `purplelib_on_register`, and the table's entry order
+in `API.md` and the C++ header to `api::Api`'s; `verify.py` holds the NRO to the linker's list.
+
+A mod gets the table by exporting `purplelib_on_register(const PurpleLibApi *)`. At the first
+update, before `registry::freeze`, `registry::call_mods` walks the process's mappings
+(`platform::code_mappings`, `svcQueryMemory`) and, for each readable and executable one that
+starts with an NRO header, reads the name from its dynamic symbol table (`core/src/nro.rs`
+`nro_symbol`, every read checked readable first) and calls it. An entry that is not a multiple
+of 4 or not in executable memory is not called. Purple-lib does not export the name, so it never
+calls itself. The walk is the one version 2 mods run to find Purple-lib (Please do Better on Eden
+and MHGURecomp); run from Purple-lib it is unseen in game. Please do Better r32 to r36 are
+version 2 mods: they find the exports themselves and still register. Please do Better r31 (API
+version 1) does not.
 
 The add calls copy the record into a fixed registry (`core/src/api.rs` `Registry`: 128 sets, 128
-topics, 128 set topics) and do not depend on Purple-lib's own `forge_onInit`. `api::read_record`
+topics, 128 set topics) and do not depend on Purple-lib's own `forge_onInit`, so a version 2 mod
+that found the exports itself may call them from its `forge_onInit`. `api::read_record`
 reads a record by its `size`: at least version 2's (40-byte options, 28-byte help) is accepted, and
 the first `size` bytes, at most this build's record, are copied over zeroes. A later version may
 therefore only add fields at the end of a record, each optional when 0. Then the required callbacks
@@ -148,14 +161,17 @@ The language passed to callbacks is session (`0x188ca48`) +0xa5, 0 before the se
 
 ## Examples
 
-`examples/cpp/` (header and plugin source) and `examples/rust/purple_lib_client.rs` find Purple-lib
-and register a four-row page (two labels rows, a numbers row, a text row) and a two-page topic. `verify.py` compiles the C++ example with the
-workspace's C++ plugin template flags under `-Werror` and refuses any undefined symbol but the
-linker's `_GLOBAL_OFFSET_TABLE_` (template plugins compile against libnx's headers and link none of
-its code, so it carries its own svc 0x6 wrapper). The host tests include the Rust example as a
-module: its records pass `api::options_acceptable`/`help_acceptable` and a real `Registry`, its rows
-pass `row_acceptable` in English and French, and its `nro_symbol` finds the seven exports in this
-build's NRO at the addresses `arm-none-eabi-nm` gives (`build.py test` writes the listing).
+`examples/cpp/` (header and plugin source) and `examples/rust/purple_lib_client.rs` define
+`purplelib_on_register` and register a five-row page (two labels rows, a numbers row, a text row,
+an action row), a page help topic and a two-page topic. `verify.py` compiles the C++ example with
+the workspace's C++ plugin template flags under `-Werror`, requires it to define
+`purplelib_on_register` as a global function and refuses any undefined symbol but the linker's
+`_GLOBAL_OFFSET_TABLE_`. The host tests include the Rust example as a module: its records pass
+`api::options_acceptable`/`help_acceptable` and a real `Registry`, its rows pass `row_acceptable`
+in English and French, and its `purplelib_on_register`, called with an `api::Api` whose add
+functions use the real record reader and checks, registers all three records and refuses an older
+version. `nro_symbol` finds the seven exports in this build's NRO at the addresses
+`arm-none-eabi-nm` gives (`build.py test` writes the listing).
 
 ## A page's own help
 
@@ -204,11 +220,13 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 - Write the help category table without checking its page is RW first.
 - Name a vtable slot from the base class's table: check each slot constant against the subclass's own vtable in the pinned main (`scripts/verify.py` does).
 - Add a field anywhere but the end of an API record, or make a new field required: a mod built for an earlier header sends a shorter record.
+- Add an entry anywhere but the end of `api::Api`, or remove an export: a mod built for an earlier header reads the table by position, and version 2 mods find the exports by name.
 - Give a labels row on set rows 22..24 the window's own value: a confirm there opens the game's popups (see above).
 
 ## Open items
 
-- The forced close (`0x674e7c`) has not run in a test: the start menu takes it when UI-manager entry 3's byte +0x370 is set (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`; which object entry 3 is is unread). Being hit, stunned or carted leaves the start menu and the Options window open (MHGURecomp run with r12); a failed quest closes them, and Purple-lib's `restore` ran then (the tester's preview closed), through which of the two closing paths is unread. TESTING.md step 3 checks the `closed` call there through Please do Better's `Saved:` line.
+- `purplelib_on_register` has not been called in game on any host: the tester's `purplelib_on_register: ... added` line shows it.
+- The forced close (`0x674e7c`) has not run in a test: the start menu takes it when UI-manager entry 3's byte +0x370 is set (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`; which object entry 3 is is unread). Being hit, stunned or carted leaves the start menu and the Options window open (MHGURecomp run with r12); a failed quest closes them, and Purple-lib's `restore` ran then (the tester's preview closed), through which of the two closing paths is unread. TESTING.md step 4 checks the `closed` call there through Please do Better's `Saved:` line.
 - Whether tone 4 suits L/R.
 - The L/R guide hint has not been seen in game: it needs two registered mods; Purple-lib Tester registers two sets.
 - Whether the game's repeat word steps at a comfortable speed for long rows (unseen).

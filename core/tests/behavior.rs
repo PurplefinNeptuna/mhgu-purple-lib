@@ -6,7 +6,6 @@ use std::ffi::{c_char, c_void};
 use purple_lib_core::install::*;
 use purple_lib_core::pages::*;
 use purple_lib_core::signatures::SIGNATURES;
-use purple_lib_core::*;
 use purple_lib_core::{help::*, menu::*, pad::*, signatures::*, window::*};
 
 fn word(window: &[u8; 64], index: usize) -> u32 {
@@ -643,8 +642,9 @@ fn a_record_is_read_by_its_size() {
     assert_eq!((read.size, read.known, read.newer), (8, 7, [0; 3]));
 }
 
-/// One list of exports in five places: `api::EXPORTS`, the linker's list, `API.md`'s header, the
-/// C++ header and both examples' lookups.
+/// One list of names in every copy: `api::EXPORTS` is the linker's list; `API.md` names those and
+/// `purplelib_on_register`; the C++ header and both examples define `purplelib_on_register` and
+/// name nothing else.
 #[test]
 fn every_copy_of_the_export_list_names_the_same_functions() {
     let file = |path: &str| std::fs::read_to_string(format!("{}/../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap();
@@ -652,7 +652,10 @@ fn every_copy_of_the_export_list_names_the_same_functions() {
         let mut found = std::collections::BTreeSet::new();
         for (at, _) in text.match_indices("purplelib_") {
             let name: String = text[at..].chars().take_while(|c| c.is_ascii_lowercase() || *c == '_').collect();
-            found.insert(name);
+            // The prefix alone, as the rule about the table's entry names writes it.
+            if name != "purplelib_" {
+                found.insert(name);
+            }
         }
         found
     };
@@ -660,12 +663,27 @@ fn every_copy_of_the_export_list_names_the_same_functions() {
         api::EXPORTS.iter().map(|name| String::from_utf8(name.to_vec()).unwrap()).collect();
     assert_eq!(exports.len(), api::EXPORTS.len(), "no name twice");
     assert_eq!(names(&file("link/exported.txt")), exports, "link/exported.txt");
+    let client = String::from_utf8(api::CLIENT_EXPORT.to_vec()).unwrap();
+    let mut all = exports.clone();
+    all.insert(client.clone());
     let doc = file("API.md");
+    assert_eq!(names(&doc), all, "API.md");
     let header = &doc[doc.find("```c").unwrap()..];
-    assert_eq!(names(&header[..header.find("```\n").unwrap()]), exports, "API.md header");
-    assert!(doc.contains(&format!("returns {}", api::API_VERSION)));
+    let header = &header[..header.find("```\n").unwrap()];
+    assert!(header.contains(&format!("void {client}(const PurpleLibApi *api);")), "API.md header");
+    assert!(doc.contains(&format!("API version {}", api::API_VERSION)));
     for path in ["examples/cpp/purplelib.h", "examples/cpp/example.cpp", "examples/rust/purple_lib_client.rs"] {
-        assert_eq!(names(&file(path)), exports, "{path}");
+        let found = names(&file(path));
+        assert!(found.contains(&client) && found.is_subset(&all), "{path}: {found:?}");
+    }
+    // The table's entries, in `api::Api`'s order, in the header and in `API.md`'s copy of it.
+    let entries = ["version;", "(*add_options)(", "(*add_help)(", "(*hold_input)(", "(*options_shown)(", "(*options_row)(", "(*add_set_help)("];
+    for (path, text) in [("examples/cpp/purplelib.h", file("examples/cpp/purplelib.h")), ("API.md", header.to_string())] {
+        let table = &text[..text.find("} PurpleLibApi;").unwrap()];
+        let table = &table[table.rfind("typedef struct {").unwrap()..];
+        let places: Vec<usize> = entries.iter().map(|e| table.find(e).unwrap_or_else(|| panic!("{path}: {e}"))).collect();
+        assert!(places.is_sorted(), "{path}: table order");
+        assert_eq!(table.matches("(*").count(), entries.len() - 1, "{path}: table entries");
     }
     let header = file("examples/cpp/purplelib.h");
     assert!(header.contains(&format!("#define PURPLELIB_API_VERSION {}u", api::API_VERSION)));
@@ -739,8 +757,60 @@ fn the_rust_example_registers_through_the_real_checks() {
     }
 }
 
+/// What the example's `purplelib_on_register` added, through the table as Purple-lib builds it
+/// (`api::Api`) and the real record reader and checks.
+static TABLE_SETS: Registry<Options, 4> = Registry::new();
+static TABLE_TOPICS: Registry<Help, 4> = Registry::new();
+extern "C" fn table_add_options(options: *const Options) -> bool {
+    let Some(record) = (unsafe { api::read_record(options, api::OPTIONS_MIN_SIZE) }) else { return false };
+    TABLE_SETS.add(record, options as usize as u32, api::options_acceptable(&record)).is_ok()
+}
+extern "C" fn table_add_help(help: *const Help) -> bool {
+    let Some(record) = (unsafe { api::read_record(help, api::HELP_MIN_SIZE) }) else { return false };
+    TABLE_TOPICS.add(record, 0, api::help_acceptable(&record)).is_ok()
+}
+extern "C" fn table_add_set_help(options: *const Options, help: *const Help) -> bool {
+    let Some(record) = (unsafe { api::read_record(help, api::HELP_MIN_SIZE) }) else { return false };
+    TABLE_SETS.find(options as usize as u32).is_some()
+        && TABLE_TOPICS.add(record, 0, api::set_help_acceptable(&record)).is_ok()
+}
+extern "C" fn table_hold_input() {}
+extern "C" fn table_options_shown(options: *const Options) -> bool {
+    TABLE_SETS.find(options as usize as u32).is_some()
+}
+extern "C" fn table_options_row(_: *const Options) -> i32 {
+    4
+}
+
+#[test]
+fn the_rust_example_registers_when_called_with_the_table() {
+    let table = |version| api::Api {
+        version,
+        add_options: table_add_options,
+        add_help: table_add_help,
+        hold_input: table_hold_input,
+        options_shown: table_options_shown,
+        options_row: table_options_row,
+        add_set_help: table_add_set_help,
+    };
+    assert_eq!(client::registered(), client::Registered::Waiting);
+    assert!(!client::page_shown() && client::page_row() == -1, "nothing before the call");
+    // An older Purple-lib: nothing registered, nothing kept.
+    let (older, current) = (Box::leak(Box::new(table(api::API_VERSION - 1))), Box::leak(Box::new(table(api::API_VERSION))));
+    unsafe { client::purplelib_on_register(older as *const api::Api as *const client::Api) };
+    assert_eq!(client::registered(), client::Registered::OlderVersion);
+    assert_eq!((TABLE_SETS.len(), client::page_shown()), (0, false));
+    unsafe { client::purplelib_on_register(current as *const api::Api as *const client::Api) };
+    assert_eq!(client::registered(), client::Registered::Done);
+    assert_eq!((TABLE_SETS.len(), TABLE_TOPICS.len()), (1, 2), "one page, a help topic and a page help topic");
+    assert!(client::page_shown() && client::page_row() == 4, "the kept table answers");
+    client::hold_input();
+    assert_eq!(client::API_VERSION, api::API_VERSION);
+    assert_eq!(core::mem::size_of::<client::Api>(), core::mem::size_of::<api::Api>());
+}
+
 struct Bytes(Vec<u8>);
-impl client::Memory for Bytes {
+impl purple_lib_core::nro::Memory for Bytes {
     fn read(&mut self, address: u32, out: &mut [u8]) -> bool {
         let start = address as usize;
         match self.0.get(start..start + out.len()) {
@@ -753,21 +823,31 @@ impl client::Memory for Bytes {
     }
 }
 
-/// The example's lookup on this build's own NRO, loaded at base 0 (Forge maps segments at their
-/// file offsets): it must find each API export where nm puts it.
+/// The symbol reader on this build's own NRO, loaded at base 0 (Forge maps segments at their file
+/// offsets): it must find each export where nm puts it, as it must find a mod's
+/// `purplelib_on_register`.
 #[test]
-fn the_rust_example_finds_the_api_in_the_real_nro() {
+fn the_symbol_reader_finds_exports_in_the_real_nro() {
+    use purple_lib_core::nro::nro_symbol;
     let (Ok(nro), Ok(symbols)) = (std::env::var("PURPLE_NRO"), std::env::var("PURPLE_SYMBOLS")) else {
         panic!("PURPLE_NRO not set: run ./build.sh test after a build");
     };
     let mut memory = Bytes(std::fs::read(nro).unwrap());
     let listing = std::fs::read_to_string(symbols).unwrap();
-    for name in ["purplelib_api_version", "purplelib_add_options", "purplelib_add_help", "purplelib_hold_input", "purplelib_options_shown", "purplelib_options_row", "purplelib_add_set_help"] {
+    for name in api::EXPORTS.iter().map(|name| std::str::from_utf8(name).unwrap()).chain(["forge_onInit"]) {
         let nm = listing
             .lines()
             .find_map(|l| l.strip_suffix(&format!(" T {name}")).map(|a| u32::from_str_radix(a, 16).unwrap()))
             .unwrap_or_else(|| panic!("{name} not in nm"));
-        assert_eq!(client::nro_symbol(&mut memory, 0, name.as_bytes()), Some(nm), "{name}");
+        assert_eq!(nro_symbol(&mut memory, 0, name.as_bytes()), Some(nm), "{name}");
     }
-    assert_eq!(client::nro_symbol(&mut memory, 0, b"purplelib_missing"), None);
+    // Purple-lib does not export the mods' function, so it never calls itself.
+    assert_eq!(nro_symbol(&mut memory, 0, api::CLIENT_EXPORT), None);
+    // Memory that is no NRO: a wrong base, a short image, wild offsets.
+    assert_eq!(nro_symbol(&mut memory, 0x1000, b"forge_onInit"), None);
+    assert_eq!(nro_symbol(&mut Bytes(vec![0xff; 0x40]), 0, b"forge_onInit"), None);
+    let mut wild = Bytes(vec![0; 0x100]);
+    wild.0[0x10..0x14].copy_from_slice(b"NRO0");
+    wild.0[4..8].copy_from_slice(&0xffff_fff0u32.to_le_bytes());
+    assert_eq!(nro_symbol(&mut wild, 0x80, b"forge_onInit"), None);
 }

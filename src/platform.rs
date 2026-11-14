@@ -56,6 +56,38 @@ pub fn permissions(address: u32) -> Option<u32> {
     let ok = unsafe { purple_svc_query(&mut info, &mut page, address as u64) == 0 };
     (ok && info.address <= address as u64 && (address as u64) < info.address + info.size).then_some(info.permissions)
 }
+/// Calls `each` with the start of every readable and executable mapping of the process, lowest
+/// first. The kernel reports each mapping, and each free range, as one block, and every step asks
+/// again by address, so `each` may change the map.
+pub fn code_mappings(mut each: impl FnMut(u32)) {
+    let mut address = 0u64;
+    for _ in 0..65536 {
+        let mut info = MemoryInfo::default();
+        let mut page = 0;
+        // SAFETY: as in `mapped`.
+        let ok = unsafe { purple_svc_query(&mut info, &mut page, address) == 0 };
+        let Some(end) = info.address.checked_add(info.size) else { return };
+        if !ok || info.size == 0 || end >= 1 << 32 {
+            return;
+        }
+        if info.permissions & 5 == 5 {
+            each(info.address as u32);
+        }
+        address = end;
+    }
+}
+/// The process's memory, each read checked readable first: a mapping that is no NRO never faults.
+pub struct Process;
+impl purple_lib_core::nro::Memory for Process {
+    fn read(&mut self, address: u32, out: &mut [u8]) -> bool {
+        if !readable(address, out.len() as u32) {
+            return false;
+        }
+        // SAFETY: the whole range is inside one readable mapping.
+        unsafe { core::ptr::copy_nonoverlapping(address as *const u8, out.as_mut_ptr(), out.len()) };
+        true
+    }
+}
 pub fn readable(address: u32, bytes: u32) -> bool {
     mapped(address, bytes, 1)
 }

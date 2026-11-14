@@ -4,10 +4,11 @@
 //! This module adds one Mod Options page (five rows, with a help topic of its own) and one help
 //! topic (two pages) through Purple-lib. The plugin still loads when Purple-lib is not installed.
 //! Purple-lib puts other mods' settings in the game's own Options window, under Options > Mod
-//! Options, and their topics in the game's help screens. Your plugin does not link against it: it finds Purple-lib's
-//! exported functions at run time.
+//! Options, and their topics in the game's help screens. Your plugin does not link against it:
+//! it exports `purplelib_on_register`, which Purple-lib calls with a table of its functions.
 //!
-//! Copy this file into your plugin's `src/` and call it from your Forge callbacks:
+//! Copy this file into your plugin's `src/`, add `purplelib_on_register` to the symbols your
+//! plugin's linker script exports (beside `forge_onInit`), and use it from your Forge callbacks:
 //!
 //! ```ignore
 //! mod purple_lib_client;
@@ -15,17 +16,14 @@
 //! #[unsafe(no_mangle)]
 //! pub extern "C" fn forge_onInit() {
 //!     forge::log::init().expect("Failed to initialize the Forge logger");
-//!     // Register while Purple-lib still accepts it: before any forge_onUpdate.
-//!     match purple_lib_client::register() {
-//!         purple_lib_client::Registered::Done => log::info!("[example] added to Purple-lib"),
-//!         // Purple-lib is not installed: the mod keeps working without it.
-//!         purple_lib_client::Registered::Missing => {}
-//!         other => log::warn!("[example] Purple-lib: {other:?}"),
-//!     }
+//!     // Nothing to do for Purple-lib here: it calls `purplelib_on_register` below by itself.
 //! }
 //!
 //! #[unsafe(no_mangle)]
 //! pub extern "C" fn forge_onUpdate(_delta: f32) {
+//!     // `purple_lib_client::registered()` says how the registration went. It is still `Waiting`
+//!     // at your second update when Purple-lib is not installed or is older than API version 3:
+//!     // the mod keeps working without it.
 //!     // Save after Mod Options closed with changes.
 //!     if purple_lib_client::take_save() {
 //!         // Write your settings file here.
@@ -52,25 +50,28 @@
 //!
 //! What happens, in order:
 //!
-//! 1. `forge_onInit` calls `register`.
-//! 2. That finds Purple-lib's NRO in memory and looks up its exported functions by name.
-//! 3. It checks the API version, then passes `OPTIONS`, `HELP` and `SET_HELP`, which Purple-lib
-//!    copies.
-//! 4. Purple-lib's first update checks the rows once, then shows them. From then on it calls the
+//! 1. Forge loads every plugin and runs every `forge_onInit`.
+//! 2. Purple-lib's first `forge_onUpdate` finds `purplelib_on_register` in your plugin's symbol
+//!    table and calls it with its `Api` table.
+//! 3. `purplelib_on_register` checks the API version, keeps the table, then passes `OPTIONS`,
+//!    `HELP` and `SET_HELP`, which Purple-lib copies.
+//! 4. Purple-lib then checks the rows once and shows them. From then on it calls the
 //!    callbacks below: `title`, `row` and `value_text` to draw, `get` and `set` as the player
 //!    changes values, `closed` when the window closes after a change, `action` when the player
 //!    presses A on the "Window" row.
 //! 5. Your `forge_onUpdate` saves when `closed` flagged it, and your ImGui callback draws the
-//!    window `action` opened, calling `purplelib_hold_input` every frame it is open.
+//!    window `action` opened, calling `hold_input` every frame it is open.
 //!
 //! The rules, in short (Purple-lib's API.md has them in full):
 //!
-//! - Register in `forge_onInit`. Forge runs every plugin's `forge_onInit` before any
-//!   `forge_onUpdate`, and Purple-lib closes registration at its first update. Load order does not
-//!   matter.
-//! - Register when `purplelib_api_version` returns `API_VERSION` (2) or more. A later Purple-lib
-//!   only adds functions and fields at the end of a record, and reads your record by its `size`,
-//!   so this file keeps working with it.
+//! - Register inside `purplelib_on_register`, the only time Purple-lib accepts it. It is called
+//!   once, from Purple-lib's first `forge_onUpdate`, after every plugin's `forge_onInit`. Load
+//!   order does not matter.
+//! - Register when the table's `version` is `API_VERSION` (3) or more. A later Purple-lib only
+//!   adds entries at the end of the table and fields at the end of a record, and reads your record
+//!   by its `size`, so this file keeps working with it.
+//! - Each table entry is the Purple-lib function `purplelib_` plus the entry's name: `add_options`
+//!   is `purplelib_add_options`, which is the name the rules below and API.md use.
 //! - The add functions return false when they refuse a record: a `size` below this version's, a
 //!   missing required callback, a value out of range, a full registry (128 option sets, 128 help
 //!   topics), a call after registration closed, or a second set from the same `Options`.
@@ -111,15 +112,14 @@
 //! - 128 option sets and 128 help topics from all mods together, and 64 topics a help screen with
 //!   the game's own. Topics past that are left out, the first registered kept.
 //!
-//! The module needs only `core`. On the Switch it carries its own `svcQueryMemory` wrapper,
-//! because Forge exports no memory query.
+//! The module needs only `core`.
 use core::ffi::{CStr, c_char, c_void};
-use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 
-// ---- The API, version 2 ----
+// ---- The API, version 3 ----
 
 /// Register when Purple-lib reports this version or a later one, which still reads these records.
-pub const API_VERSION: u32 = 2;
+pub const API_VERSION: u32 = 3;
 
 /// Row kinds (`OptionRow::kind`). In every kind a value is 0-based, below the row's value count.
 /// A labels row shows `labels[value]`; a numbers row shows `first + value * step` and `suffix`; a
@@ -213,6 +213,26 @@ pub struct Help {
     pub open: Option<extern "C" fn(*mut c_void)>,
 }
 
+/// Purple-lib's functions, as it passes them to `purplelib_on_register`. The table stays valid for
+/// as long as the game runs. Each entry is the function `purplelib_` plus the entry's name.
+#[repr(C)]
+pub struct Api {
+    /// The API version of the Purple-lib that is installed: 3 or more.
+    pub version: u32,
+    /// Copies your page set; false when it refuses the record.
+    pub add_options: extern "C" fn(*const Options) -> bool,
+    /// Copies a help topic for one of the game's help screens; false when it refuses the record.
+    pub add_help: extern "C" fn(*const Help) -> bool,
+    /// Call every frame your own window is open.
+    pub hold_input: extern "C" fn(),
+    /// Whether the Options window shows the page registered with this record now.
+    pub options_shown: extern "C" fn(*const Options) -> bool,
+    /// The cursor's row on that page, or -1 when it is not on screen.
+    pub options_row: extern "C" fn(*const Options) -> i32,
+    /// Copies a topic of that page's own help screen; false when it refuses the record.
+    pub add_set_help: extern "C" fn(*const Options, *const Help) -> bool,
+}
+
 /// The game's language byte, as the callbacks receive it: 2 French, 3 Spanish, 4 German,
 /// 5 Italian, 7 Traditional and 8 Simplified Chinese, anything else English. Return your English
 /// text for any language you do not translate: Purple-lib shows whatever you return.
@@ -237,11 +257,17 @@ static LETTER: AtomicU32 = AtomicU32::new(0);
 static SETTINGS: [&AtomicU32; 4] = [&ENABLED, &STRENGTH, &VOLUME, &LETTER];
 static SAVE: AtomicBool = AtomicBool::new(false);
 static WINDOW: AtomicBool = AtomicBool::new(false);
-/// `purplelib_hold_input`, `purplelib_options_shown` and `purplelib_options_row`, found at
-/// registration; 0 when Purple-lib is missing.
-static HOLD_INPUT: AtomicU32 = AtomicU32::new(0);
-static OPTIONS_SHOWN: AtomicU32 = AtomicU32::new(0);
-static OPTIONS_ROW: AtomicU32 = AtomicU32::new(0);
+/// Purple-lib's table, kept by `purplelib_on_register`; null until then, so for the whole run when
+/// Purple-lib is missing.
+static API: AtomicPtr<Api> = AtomicPtr::new(core::ptr::null_mut());
+/// A `Registered`, as `registered` decodes it.
+static REGISTERED: AtomicU32 = AtomicU32::new(0);
+
+/// The table, once Purple-lib has passed one of a version this file can use.
+fn api() -> Option<&'static Api> {
+    // SAFETY: null, or the table `purplelib_on_register` was given, valid for the whole run.
+    unsafe { API.load(Ordering::Acquire).as_ref() }
+}
 
 /// Label pointer arrays. Every string handed to Purple-lib stays valid for the whole run, because
 /// the game's interface keeps the pointers: `c"..."` literals in statics are.
@@ -349,35 +375,20 @@ pub fn close_window() {
 
 /// Call every frame your window is open, so the game does not react to the buttons it uses.
 pub fn hold_input() {
-    let hold = HOLD_INPUT.load(Ordering::Acquire);
-    if hold != 0 {
-        // SAFETY: Purple-lib's `purplelib_hold_input`, found by `register_at`.
-        let hold = unsafe { core::mem::transmute::<usize, extern "C" fn()>(hold as usize) };
-        hold();
+    if let Some(api) = api() {
+        (api.hold_input)();
     }
 }
 
 /// Whether the Options window shows this example's page now; call it every frame from your ImGui
 /// callback.
 pub fn page_shown() -> bool {
-    let shown = OPTIONS_SHOWN.load(Ordering::Acquire);
-    if shown == 0 {
-        return false;
-    }
-    // SAFETY: Purple-lib's `purplelib_options_shown`, found by `register_at`.
-    let shown = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Options) -> bool>(shown as usize) };
-    shown(&OPTIONS.0)
+    api().is_some_and(|api| (api.options_shown)(&OPTIONS.0))
 }
 
 /// The row under the cursor on this example's page, or -1 when the page is not on screen.
 pub fn page_row() -> i32 {
-    let row = OPTIONS_ROW.load(Ordering::Acquire);
-    if row == 0 {
-        return -1;
-    }
-    // SAFETY: Purple-lib's `purplelib_options_row`, found by `register_at`.
-    let row = unsafe { core::mem::transmute::<usize, extern "C" fn(*const Options) -> i32>(row as usize) };
-    row(&OPTIONS.0)
+    api().map_or(-1, |api| (api.options_row)(&OPTIONS.0))
 }
 
 /// The window closed after a change. This runs from Purple-lib's `forge_onUpdate`, so it could
@@ -452,184 +463,47 @@ pub static SET_HELP: Record<Help> = Record(Help {
     open: None,
 });
 
-// ---- Finding Purple-lib ----
-//
-// `nn::ro::LookupSymbol` finds only the game's own modules, and Forge has no lookup for another
-// plugin's symbols. So the plugin walks the process's memory map with svcQueryMemory, looking for
-// a readable and executable mapping that starts with an NRO header and defines
-// `purplelib_api_version`, then reads the other functions from the same symbol table.
+// ---- Registration ----
 
-/// Reads `out.len()` bytes at `address`, or returns false without touching unmapped memory. On the
-/// Switch it checks every range with svcQueryMemory first (`switch::Process`), so a mapping that is
-/// not Purple-lib, or not an NRO at all, can never fault the game.
-pub trait Memory {
-    fn read(&mut self, address: u32, out: &mut [u8]) -> bool;
-    fn word(&mut self, address: u32) -> Option<u32> {
-        let mut bytes = [0; 4];
-        self.read(address, &mut bytes).then(|| u32::from_le_bytes(bytes))
-    }
-}
-
-/// The address of a defined symbol of the NRO mapped at `base`.
-///
-/// Forge maps an NRO's segments at their file offsets, so every offset in its dynamic table is an
-/// offset from `base`: the header's word +4 locates MOD0, MOD0's word +4 locates the dynamic table,
-/// and its tags give the hash table (4), the string table (5), the symbol table (6) and the string
-/// table's size (10). Each 16-byte symbol holds its name's offset and its value; imports have
-/// value 0 and are skipped.
-pub fn nro_symbol(m: &mut impl Memory, base: u32, name: &[u8]) -> Option<u32> {
-    // "NRO0" at +0x10.
-    if name.is_empty() || name.len() > 64 || m.word(base + 0x10)? != u32::from_le_bytes(*b"NRO0") {
-        return None;
-    }
-    let mod0 = m.word(base + 4)?;
-    if m.word(base + mod0)? != u32::from_le_bytes(*b"MOD0") {
-        return None;
-    }
-    let dynamic = mod0.wrapping_add(m.word(base + mod0 + 4)?);
-    let (mut hash, mut strtab, mut symtab, mut strsz) = (None, None, None, None);
-    for i in 0..32 {
-        let (tag, value) = (m.word(base + dynamic + i * 8)?, m.word(base + dynamic + i * 8 + 4)?);
-        match tag {
-            0 => break,
-            4 => hash = Some(value),
-            5 => strtab = Some(value),
-            6 => symtab = Some(value),
-            10 => strsz = Some(value),
-            // Only 16-byte ELF32 symbols.
-            11 if value != 16 => return None,
-            _ => {}
-        }
-    }
-    let (hash, strtab, symtab, strsz) = (hash?, strtab?, symtab?, strsz?);
-    // The hash table's second word is the symbol count.
-    let count = m.word(base + hash + 4)?;
-    if !(2..=4096).contains(&count) {
-        return None;
-    }
-    let mut found = [0u8; 65];
-    for i in 1..count {
-        let (st_name, st_value) = (m.word(base + symtab + i * 16)?, m.word(base + symtab + i * 16 + 4)?);
-        if st_value == 0 || st_name >= strsz || !m.read(base + strtab + st_name, &mut found[..=name.len()]) {
-            continue;
-        }
-        if &found[..name.len()] == name && found[name.len()] == 0 {
-            return Some(base + st_value);
-        }
-    }
-    None
-}
-
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum Registered {
-    /// Purple-lib is not loaded: normal when it is not installed.
-    Missing,
+    /// Purple-lib has not called yet. After your second update: it is not installed, or is older
+    /// than API version 3.
+    Waiting,
     /// Purple-lib is older than `API_VERSION`; nothing was registered.
-    OlderVersion(u32),
+    OlderVersion,
     /// Purple-lib refused a record (see the rules above).
-    Refused { options: bool, help: bool },
+    Refused,
     Done,
 }
 
-/// Register with Purple-lib whose NRO is mapped at `base`.
-pub fn register_at(m: &mut impl Memory, base: u32) -> Registered {
-    let lookup = |m: &mut _, name: &[u8]| nro_symbol(m, base, name);
-    let (Some(version), Some(add_options), Some(add_help), Some(add_set_help), Some(hold_input), Some(shown), Some(row)) = (
-        lookup(m, b"purplelib_api_version"),
-        lookup(m, b"purplelib_add_options"),
-        lookup(m, b"purplelib_add_help"),
-        lookup(m, b"purplelib_add_set_help"),
-        lookup(m, b"purplelib_hold_input"),
-        lookup(m, b"purplelib_options_shown"),
-        lookup(m, b"purplelib_options_row"),
-    ) else {
-        return Registered::Missing;
-    };
-    // SAFETY: Purple-lib's exports of these C signatures, at their loaded addresses.
-    let version = unsafe { core::mem::transmute::<usize, extern "C" fn() -> u32>(version as usize) }();
-    if version < API_VERSION {
-        return Registered::OlderVersion(version);
+/// How the registration went.
+pub fn registered() -> Registered {
+    match REGISTERED.load(Ordering::Acquire) {
+        0 => Registered::Waiting,
+        1 => Registered::OlderVersion,
+        2 => Registered::Refused,
+        _ => Registered::Done,
     }
-    HOLD_INPUT.store(hold_input, Ordering::Release);
-    OPTIONS_SHOWN.store(shown, Ordering::Release);
-    OPTIONS_ROW.store(row, Ordering::Release);
-    // SAFETY: as above.
-    let (add_options, add_help, add_set_help) = unsafe {
-        (
-            core::mem::transmute::<usize, extern "C" fn(*const Options) -> bool>(add_options as usize),
-            core::mem::transmute::<usize, extern "C" fn(*const Help) -> bool>(add_help as usize),
-            core::mem::transmute::<usize, extern "C" fn(*const Options, *const Help) -> bool>(add_set_help as usize),
-        )
-    };
-    let options = add_options(&OPTIONS.0);
+}
+
+/// Purple-lib calls this once, from its first `forge_onUpdate`, with its table of functions. It
+/// finds the function by this name in your plugin's symbol table, so the name must be exported.
+/// Registration is open only during this call.
+///
+/// # Safety
+/// `api` is null or Purple-lib's table, which stays valid for the whole run.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn purplelib_on_register(api: *const Api) {
+    // SAFETY: the caller's contract. `version` is the table's first word in every version.
+    let Some(table) = (unsafe { api.as_ref() }) else { return };
+    if table.version < API_VERSION {
+        REGISTERED.store(1, Ordering::Release);
+        return;
+    }
+    API.store(api.cast_mut(), Ordering::Release);
+    let options = (table.add_options)(&OPTIONS.0);
     // The page's help topics go after the page itself.
-    let help = add_help(&HELP.0) && options && add_set_help(&OPTIONS.0, &SET_HELP.0);
-    if options && help { Registered::Done } else { Registered::Refused { options, help } }
-}
-
-#[cfg(target_arch = "arm")]
-mod switch {
-    //! The process's own memory, through svcQueryMemory (svc 0x6). Forge exports no memory query,
-    //! so the module carries the call, with the registers libnx's ARM32 wrapper uses: r0 the
-    //! output, r2:r3 the address in; r0 the result, r1 the page info out.
-
-    /// svcQueryMemory's output, 40 bytes, as the kernel fills it.
-    #[repr(C)]
-    #[derive(Default)]
-    pub struct MemoryInfo {
-        pub address: u64,
-        pub size: u64,
-        pub kind: u32,
-        pub attributes: u32,
-        pub permissions: u32,
-        pub ipc: u32,
-        pub device: u32,
-        pub padding: u32,
-    }
-    pub fn query(address: u64) -> Option<MemoryInfo> {
-        let mut info = MemoryInfo::default();
-        let result: u32;
-        // SAFETY: the kernel writes 40 bytes to `info`; r1 returns the page info, unused.
-        unsafe {
-            core::arch::asm!("svc 0x6", inlateout("r0") &mut info as *mut MemoryInfo as u32 => result,
-                out("r1") _, in("r2") address as u32, in("r3") (address >> 32) as u32, options(nostack));
-        }
-        (result == 0).then_some(info)
-    }
-    pub struct Process;
-    impl super::Memory for Process {
-        fn read(&mut self, address: u32, out: &mut [u8]) -> bool {
-            let (mut at, end) = (address as u64, address as u64 + out.len() as u64);
-            while at < end {
-                match query(at) {
-                    Some(i) if i.kind != 0 && i.permissions & 1 != 0 && i.address + i.size > at => at = i.address + i.size,
-                    _ => return false,
-                }
-            }
-            for (i, byte) in out.iter_mut().enumerate() {
-                // SAFETY: the whole range was found mapped readable above.
-                *byte = unsafe { core::ptr::read_volatile((address as usize + i) as *const u8) };
-            }
-            true
-        }
-    }
-}
-
-/// Find Purple-lib and register. Call from `forge_onInit`. The kernel reports each mapping, and
-/// each free range, as one block, so the walk visits each once.
-#[cfg(target_arch = "arm")]
-pub fn register() -> Registered {
-    let mut address = 0u64;
-    for _ in 0..65536 {
-        let Some(info) = switch::query(address) else { return Registered::Missing };
-        if info.size == 0 || info.address + info.size >= 1 << 32 {
-            return Registered::Missing;
-        }
-        // Read (1) and execute (4): code, where an NRO's header sits.
-        if info.permissions & 5 == 5 && nro_symbol(&mut switch::Process, info.address as u32, b"purplelib_api_version").is_some() {
-            return register_at(&mut switch::Process, info.address as u32);
-        }
-        address = info.address + info.size;
-    }
-    Registered::Missing
+    let help = (table.add_help)(&HELP.0) && options && (table.add_set_help)(&OPTIONS.0, &SET_HELP.0);
+    REGISTERED.store(if options && help { 3 } else { 2 }, Ordering::Release);
 }

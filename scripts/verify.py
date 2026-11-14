@@ -67,6 +67,8 @@ def verify():
         '-c',MOD/'examples/cpp/example.cpp','-o',example],check=True)
     undefined=set(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-u',example],text=True).split())-{'U','_GLOBAL_OFFSET_TABLE_'}
     if undefined: raise ValueError('C++ example imports '+str(undefined))
+    defined=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-g','--defined-only',example],text=True)
+    if not re.search(r' T purplelib_on_register$',defined,re.M): raise ValueError('C++ example does not define purplelib_on_register')
     expected={'romfs/nativeNX/plugins/'+NRO,'manifest.txt'}
     package=BUILD_ROOT/'package';actual={str(p.relative_to(package)) for p in package.rglob('*') if p.is_file()}
     if actual!=expected: raise ValueError('Unexpected runtime payload files: '+str(actual))

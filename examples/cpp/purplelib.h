@@ -1,19 +1,22 @@
-/* Purple-lib API version 2, for C++ (and C) Forge plugins.
+/* Purple-lib API version 3, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * Purple-lib puts other mods' settings in the game's own Options window, under
  * Options > Mod Options, and adds their topics to the game's help screens. Your plugin does not
- * link against it: it finds Purple-lib's exported functions at run time (example.cpp shows how),
- * so it still loads and works when Purple-lib is not installed.
+ * link against it: it exports purplelib_on_register, which Purple-lib calls with a table of its
+ * functions (example.cpp shows how), so it still loads and works when Purple-lib is not installed.
  *
  * The rules, in short (Purple-lib's API.md has them in full):
  *
- * - Register in your forge_onInit. Forge runs every plugin's forge_onInit before any
- *   forge_onUpdate, and Purple-lib closes registration at its first update. The plugins' load
- *   order does not matter.
- * - Call purplelib_api_version first and register when it returns PURPLELIB_API_VERSION (2) or
- *   more. A later Purple-lib only adds functions and fields at the end of a record, and reads
- *   your record by its `size`, so this header keeps working with it.
+ * - Register inside your purplelib_on_register, the only time Purple-lib accepts it. It is called
+ *   once, from Purple-lib's first forge_onUpdate, after every plugin's forge_onInit. The plugins'
+ *   load order does not matter. When it has not been called by your second forge_onUpdate,
+ *   Purple-lib is not installed or is older than API version 3.
+ * - Register when the table's `version` is PURPLELIB_API_VERSION (3) or more. A later Purple-lib
+ *   only adds entries at the end of the table and fields at the end of a record, and reads your
+ *   record by its `size`, so this header keeps working with it.
+ * - Each table entry is the Purple-lib function purplelib_ plus the entry's name: add_options is
+ *   purplelib_add_options, which is the name the rules below and API.md use.
  * - The add functions copy your record. They return false when they refuse it: a `size` below
  *   this header's, a missing required callback, a value out of range, a full registry (128
  *   option sets, 128 help topics), a call after registration closed, or a second set from the
@@ -65,7 +68,7 @@
 extern "C" {
 #endif
 
-#define PURPLELIB_API_VERSION 2u
+#define PURPLELIB_API_VERSION 3u
 
 /* Row kinds (PurpleLibOptionRow.kind). In every kind a value is 0-based, below the row's value
  * count. A labels row shows labels[value]; a numbers row shows first + value * step, then suffix;
@@ -173,27 +176,42 @@ typedef struct {
     void (*open)(void *context);
 } PurpleLibHelp;
 
+/* Purple-lib's functions, as it passes them to your purplelib_on_register. The table stays valid
+ * for as long as the game runs. */
+typedef struct {
+    /* The API version of the Purple-lib that is installed: 3 or more. */
+    uint32_t version;
+    /* Copies your page set; false when it refuses the record. */
+    bool (*add_options)(const PurpleLibOptions *options);
+    /* Copies a help topic for one of the game's help screens; false when it refuses the record. */
+    bool (*add_help)(const PurpleLibHelp *help);
+    /* Call every frame your own window is open. */
+    void (*hold_input)(void);
+    /* Whether the Options window shows the page registered with this record now. */
+    bool (*options_shown)(const PurpleLibOptions *options);
+    /* The cursor's row on that page, or -1 when it is not on screen. */
+    int32_t (*options_row)(const PurpleLibOptions *options);
+    /* Copies a topic of that page's own help screen; false when it refuses the record. */
+    bool (*add_set_help)(const PurpleLibOptions *options, const PurpleLibHelp *help);
+} PurpleLibApi;
+
 /* The records' sizes on the Switch, where pointers are 4 bytes. */
 #if defined(__arm__) && defined(__cplusplus)
-static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 2 record size");
-static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 2 record size");
-static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 2 record size");
+static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 3 record size");
+static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
+static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
+static_assert(sizeof(PurpleLibApi) == 28, "Purple-lib API 3 table size");
 #elif defined(__arm__)
-_Static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 2 record size");
-_Static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 2 record size");
-_Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 2 record size");
+_Static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 3 record size");
+_Static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
+_Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
+_Static_assert(sizeof(PurpleLibApi) == 28, "Purple-lib API 3 table size");
 #endif
 
-/* The exports, looked up by these names in Purple-lib's NRO: purplelib_api_version,
- * purplelib_add_options, purplelib_add_help, purplelib_add_set_help, purplelib_hold_input,
- * purplelib_options_shown and purplelib_options_row. */
-typedef uint32_t (*PurpleLibVersionFn)(void);
-typedef void (*PurpleLibHoldInputFn)(void);
-typedef bool (*PurpleLibOptionsShownFn)(const PurpleLibOptions *options);
-typedef int32_t (*PurpleLibOptionsRowFn)(const PurpleLibOptions *options);
-typedef bool (*PurpleLibAddSetHelpFn)(const PurpleLibOptions *options, const PurpleLibHelp *help);
-typedef bool (*PurpleLibAddOptionsFn)(const PurpleLibOptions *options);
-typedef bool (*PurpleLibAddHelpFn)(const PurpleLibHelp *help);
+/* Your plugin defines and exports this function; Purple-lib finds it by name in your plugin's
+ * symbol table and calls it once, from its first forge_onUpdate. Add the name to the symbols your
+ * plugin's linker script exports, beside forge_onInit. */
+void purplelib_on_register(const PurpleLibApi *api);
 
 #ifdef __cplusplus
 }

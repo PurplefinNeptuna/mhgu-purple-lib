@@ -10,6 +10,7 @@ pub mod help;
 pub mod hold;
 pub mod install;
 pub mod menu;
+pub mod nro;
 pub mod pad;
 pub mod pages;
 pub mod signatures;
