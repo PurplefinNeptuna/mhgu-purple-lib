@@ -154,7 +154,7 @@ update, before `registry::freeze`, `registry::call_mods` walks the process's map
 starts with an NRO header, reads the name from its dynamic symbol table (`core/src/nro.rs`
 `nro_symbol`, every read checked readable first) and calls it. An entry that is not a multiple
 of 4 or not in executable memory is not called. Purple-lib does not export the name, so it never
-calls itself. The call runs on Eden and MHGURecomp (the tester's `purplelib_on_register: ... added`
+calls itself. Mods are called in mapping address order, which is also the list's order (registration order). On MHGURecomp that followed `mods/load_order.txt` in the r20 run: Damage Numbers, Please do Better, then the tester, last in the file. The call runs on Eden and MHGURecomp (the tester's `purplelib_on_register: ... added`
 line). Please do Better r32 to r36 are version 2 mods: they find the exports themselves and still
 register, r36 beside the tester on both hosts. Please do Better r37 uses the call. Please do Better
 r31 (API version 1) does not register.
