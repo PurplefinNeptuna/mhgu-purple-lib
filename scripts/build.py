@@ -93,6 +93,17 @@ def package():
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         z.writestr('README.md',guide)
         for n in sorted(payloads): z.write(source/n,package_name+'/'+n)
+    # The API kit for other mods' authors: API.md and the examples, nothing else. Fixed timestamps
+    # keep its bytes stable, so the release's support entry can pin this file.
+    kit=dest/('purple-lib-api-'+VERSION+'.zip')
+    kit_files=['API.md',*sorted(str(p.relative_to(MOD)) for p in (MOD/'examples').rglob('*') if p.is_file())]
+    with zipfile.ZipFile(kit,'w') as z:
+        for n in kit_files:
+            info=zipfile.ZipInfo(n,(1980,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+            info.external_attr=0o100644<<16;z.writestr(info,(MOD/n).read_bytes(),compresslevel=9)
+    with zipfile.ZipFile(kit) as z:
+        assert z.testzip() is None and z.namelist()==kit_files
+        assert all(z.read(n)==(MOD/n).read_bytes() for n in kit_files)
     import mod_distribution as distribution
     (dest/'README.html').write_bytes(distribution.readme_html(guide))
     (dest/'GAMEBANANA_README.html').write_bytes(distribution.gamebanana_readme_html(guide,spec['gamebanana']))
