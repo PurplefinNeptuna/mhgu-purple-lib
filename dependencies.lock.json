@@ -139,7 +139,7 @@
     "rust-toolchain.toml": "12e203268a5a347c27ea5daac929edda7641f85f1a469bf3fd276c085fb30dc7",
     "research/sysroot-Cargo.lock": "45e36114b9fbeb1a778c470ea4e3a6e31b9ac2029de0d9a7077abac757ec0b29",
     "link/switch32.ld": "dfa3102bf0a910ad89aaa60e286153a087f44d74cb19c5f694a9542866540aa5",
-    "link/exported.txt": "34cf5ecc5d950cf632e9a06374e4ce8253b33f259ca1219ffd62c08222d60c5c",
+    "link/exported.txt": "d219f0be936743bfbc7383a7c72075b8bc93539dd1fe863606d6400e8cf66c48",
     "src/svc.S": "88738f775d931b08e2ca3e936ff8f60605469f739f97abed26dba88935300e57"
   },
   "inputs": {

@@ -27,7 +27,7 @@ def verify():
     if receipt.get('version')!=VERSION or receipt['nro_sha256']!=digest(path) or receipt.get('source_sha256')!=source_hashes():
         raise ValueError('Build receipt differs from the staged NRO or current sources')
     exports={n.decode() for n,e,*_ in nro.symbols if n and e[5] and e[3]>>4==1}
-    if exports!=EXPORTS or len(EXPORTS)!=12:
+    if exports!=EXPORTS or len(EXPORTS)!=13:
         raise ValueError('Plugin exports differ from link/exported.txt: '+str(exports^EXPORTS))
     imports={n.decode() for n,e,*_ in nro.symbols if n and not e[5] and e[3]>>4==1}
     available=set().union(*(nso_exports(input_path(n)) for n in ['main','sdk','forge']))

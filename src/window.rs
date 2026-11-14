@@ -185,6 +185,14 @@ pub extern "C" fn purplelib_options_shown(options: *const Options) -> bool {
     on_screen(options)
 }
 
+/// True while the own help screen (`purplelib_add_set_help`) of the set registered with `options`
+/// is open over the Options window, until the update after it closes. `purplelib_options_shown`
+/// stays true meanwhile: the page is still the one the window shows. Any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn purplelib_help_shown(options: *const Options) -> bool {
+    crate::help::help_set().is_some_and(|set| registry::OPTIONS.key(set) == options as u32)
+}
+
 /// The row under the cursor (0-based, across pages) while that set is on screen, else -1.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_options_row(options: *const Options) -> i32 {

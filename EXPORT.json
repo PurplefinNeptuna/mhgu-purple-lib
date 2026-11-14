@@ -31,6 +31,7 @@
     "core/src/install.rs",
     "core/src/lib.rs",
     "core/src/menu.rs",
+    "core/src/nro.rs",
     "core/src/pad.rs",
     "core/src/pages.rs",
     "core/src/signatures.rs",

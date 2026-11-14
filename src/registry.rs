@@ -36,6 +36,7 @@ static API: api::Api = api::Api {
     options_shown: crate::window::purplelib_options_shown,
     options_row: crate::window::purplelib_options_row,
     add_set_help: purplelib_add_set_help,
+    help_shown: crate::window::purplelib_help_shown,
 };
 
 /// Calls `purplelib_on_register(&API)` in every loaded NRO that exports it and returns how many

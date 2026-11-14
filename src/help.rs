@@ -126,6 +126,11 @@ pub fn set_help_closed() -> bool {
     restore_set_help();
     true
 }
+/// The registry index of the set whose own help is open, or None. It turns None in the
+/// `forge_onUpdate` after the help closes (`set_help_closed`). Any thread.
+pub fn help_set() -> Option<usize> {
+    SET_OPEN.load(Ordering::Acquire).checked_sub(1).map(|set| set as usize)
+}
 fn restore_set_help() {
     write_word(base() + HELP_TABLE + SET_HELP_CATEGORY * 4, SET_REPLACED.load(Ordering::Relaxed));
     SET_OPEN.store(0, Ordering::Release);

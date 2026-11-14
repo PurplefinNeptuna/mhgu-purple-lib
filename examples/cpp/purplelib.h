@@ -1,4 +1,4 @@
-/* Purple-lib API version 3, for C++ (and C) Forge plugins.
+/* Purple-lib API version 4, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * Purple-lib puts other mods' settings in the game's own Options window, under
@@ -14,7 +14,7 @@
  *   once, from Purple-lib's first forge_onUpdate, after every plugin's forge_onInit. The plugins'
  *   load order does not matter. When it has not been called by your second forge_onUpdate,
  *   Purple-lib is not installed or is older than API version 3.
- * - Register when the table's `version` is PURPLELIB_API_VERSION (3) or more. A later Purple-lib
+ * - Register when the table's `version` is PURPLELIB_API_VERSION (4) or more. A later Purple-lib
  *   only adds entries at the end of the table and fields at the end of a record, and reads your
  *   record by its `size`, so this header keeps working with it.
  * - Each table entry is the Purple-lib function purplelib_ plus the entry's name: add_options is
@@ -37,7 +37,8 @@
  *   now, and purplelib_options_row(&OPTIONS) which row the cursor is on (-1 when not shown). Pass
  *   the same record you registered. Ask every frame from your ImGui callback to draw something
  *   beside the page, such as a preview. Stop drawing it when shown turns false: the player switched
- *   to another mod's page or closed the window.
+ *   to another mod's page or closed the window. purplelib_help_shown(&OPTIONS) is true while your
+ *   page's own help screen covers it: hide the preview then too.
  * - purplelib_add_set_help(&OPTIONS, &topic) gives your page its own help screen. While the page is
  *   on screen, the game's help button opens it: (−), or (+) if the player swapped the two. It is
  *   titled with your page's title and holds only your topics. Call it after purplelib_add_options,
@@ -71,7 +72,7 @@
 extern "C" {
 #endif
 
-#define PURPLELIB_API_VERSION 3u
+#define PURPLELIB_API_VERSION 4u
 
 /* Row kinds (PurpleLibOptionRow.kind). In every kind a value is 0-based, below the row's value
  * count. A labels row shows labels[value]; a numbers row shows first + value * step, then suffix;
@@ -182,7 +183,7 @@ typedef struct {
 /* Purple-lib's functions, as it passes them to your purplelib_on_register. The table stays valid
  * for as long as the game runs. */
 typedef struct {
-    /* The API version of the Purple-lib that is installed: 3 or more. */
+    /* The API version of the Purple-lib that is installed: 4 or more once you registered. */
     uint32_t version;
     /* Copies your page set; false when it refuses the record. */
     bool (*add_options)(const PurpleLibOptions *options);
@@ -196,6 +197,8 @@ typedef struct {
     int32_t (*options_row)(const PurpleLibOptions *options);
     /* Copies a topic of that page's own help screen; false when it refuses the record. */
     bool (*add_set_help)(const PurpleLibOptions *options, const PurpleLibHelp *help);
+    /* Version 4: whether that page's own help screen is open now. */
+    bool (*help_shown)(const PurpleLibOptions *options);
 } PurpleLibApi;
 
 /* The records' sizes on the Switch, where pointers are 4 bytes. */
@@ -203,12 +206,12 @@ typedef struct {
 static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 3 record size");
 static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
 static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
-static_assert(sizeof(PurpleLibApi) == 28, "Purple-lib API 3 table size");
+static_assert(sizeof(PurpleLibApi) == 32, "Purple-lib API 4 table size");
 #elif defined(__arm__)
 _Static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 3 record size");
 _Static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
 _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
-_Static_assert(sizeof(PurpleLibApi) == 28, "Purple-lib API 3 table size");
+_Static_assert(sizeof(PurpleLibApi) == 32, "Purple-lib API 4 table size");
 #endif
 
 /* Your plugin defines and exports this function; Purple-lib finds it by name in your plugin's

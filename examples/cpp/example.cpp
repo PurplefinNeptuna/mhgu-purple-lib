@@ -200,9 +200,10 @@ extern "C" void forge_onUpdate(float) {
 }
 
 // Your own window, opened by the Window row, and a preview beside the Options window while this
-// example's page is on screen.
+// example's page is on screen and its help is not covering it.
 extern "C" void forge_onImGuiFreeRender() {
-    if (purple::g_api && purple::g_api->options_shown(&purple::OPTIONS)) {
+    if (purple::g_api && purple::g_api->options_shown(&purple::OPTIONS) &&
+        !purple::g_api->help_shown(&purple::OPTIONS)) {
         // The cursor's row on the page, for the preview to show what it changes.
         const int32_t row = purple::g_api->options_row(&purple::OPTIONS);
         // Draw the preview here with ImGui; it takes no input, so the Options window keeps working.

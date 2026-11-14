@@ -33,10 +33,11 @@
 //! }
 //!
 //! // Your own window, opened by the "Window" row, and a preview beside the Options window while
-//! // your page is on screen. The plugin needs forge-rs's `imgui` feature.
+//! // your page is on screen and its help is not covering it. The plugin needs forge-rs's `imgui`
+//! // feature.
 //! #[unsafe(no_mangle)]
 //! pub extern "C" fn forge_onImGuiFreeRender() {
-//!     if purple_lib_client::page_shown() {
+//!     if purple_lib_client::page_shown() && !purple_lib_client::help_shown() {
 //!         // Draw a preview of your settings; `purple_lib_client::page_row()` is the cursor's row.
 //!         // It takes no input, so the Options window keeps working under it.
 //!     }
@@ -69,7 +70,7 @@
 //! - Register inside `purplelib_on_register`, the only time Purple-lib accepts it. It is called
 //!   once, from Purple-lib's first `forge_onUpdate`, after every plugin's `forge_onInit`. Load
 //!   order does not matter.
-//! - Register when the table's `version` is `API_VERSION` (3) or more. A later Purple-lib only
+//! - Register when the table's `version` is `API_VERSION` (4) or more. A later Purple-lib only
 //!   adds entries at the end of the table and fields at the end of a record, and reads your record
 //!   by its `size`, so this file keeps working with it.
 //! - Each table entry is the Purple-lib function `purplelib_` plus the entry's name: `add_options`
@@ -92,7 +93,8 @@
 //!   right now, and `purplelib_options_row(&OPTIONS)` which row the cursor is on (-1 when not
 //!   shown). Pass the same record you registered. Ask every frame from your ImGui callback to draw
 //!   something beside the page, such as a preview. Stop drawing it when shown turns false: the
-//!   player switched to another mod's page or closed the window.
+//!   player switched to another mod's page or closed the window. `purplelib_help_shown(&OPTIONS)`
+//!   is true while your page's own help screen covers it: hide the preview then too.
 //! - `purplelib_add_set_help(&OPTIONS, &topic)` gives your page its own help screen. While the page
 //!   is on screen, the game's help button opens it: (−), or (+) if the player swapped the two. It is
 //!   titled with your page's title and holds only your topics. Call it after
@@ -120,10 +122,10 @@
 use core::ffi::{CStr, c_char, c_void};
 use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
 
-// ---- The API, version 3 ----
+// ---- The API, version 4 ----
 
 /// Register when Purple-lib reports this version or a later one, which still reads these records.
-pub const API_VERSION: u32 = 3;
+pub const API_VERSION: u32 = 4;
 
 /// Row kinds (`OptionRow::kind`). In every kind a value is 0-based, below the row's value count.
 /// A labels row shows `labels[value]`; a numbers row shows `first + value * step` and `suffix`; a
@@ -221,7 +223,7 @@ pub struct Help {
 /// as long as the game runs. Each entry is the function `purplelib_` plus the entry's name.
 #[repr(C)]
 pub struct Api {
-    /// The API version of the Purple-lib that is installed: 3 or more.
+    /// The API version of the Purple-lib that is installed: 4 or more once you registered.
     pub version: u32,
     /// Copies your page set; false when it refuses the record.
     pub add_options: extern "C" fn(*const Options) -> bool,
@@ -235,6 +237,8 @@ pub struct Api {
     pub options_row: extern "C" fn(*const Options) -> i32,
     /// Copies a topic of that page's own help screen; false when it refuses the record.
     pub add_set_help: extern "C" fn(*const Options, *const Help) -> bool,
+    /// Version 4: whether that page's own help screen is open now.
+    pub help_shown: extern "C" fn(*const Options) -> bool,
 }
 
 /// The game's language byte, as the callbacks receive it: 2 French, 3 Spanish, 4 German,
@@ -388,6 +392,11 @@ pub fn hold_input() {
 /// callback.
 pub fn page_shown() -> bool {
     api().is_some_and(|api| (api.options_shown)(&OPTIONS.0))
+}
+
+/// Whether this example's page's own help screen is open now, covering the page.
+pub fn help_shown() -> bool {
+    api().is_some_and(|api| (api.help_shown)(&OPTIONS.0))
 }
 
 /// The row under the cursor on this example's page, or -1 when the page is not on screen.

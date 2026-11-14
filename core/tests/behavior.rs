@@ -678,7 +678,7 @@ fn every_copy_of_the_export_list_names_the_same_functions() {
         assert!(found.contains(&client) && found.is_subset(&all), "{path}: {found:?}");
     }
     // The table's entries, in `api::Api`'s order, in the header and in `API.md`'s copy of it.
-    let entries = ["version;", "(*add_options)(", "(*add_help)(", "(*hold_input)(", "(*options_shown)(", "(*options_row)(", "(*add_set_help)("];
+    let entries = ["version;", "(*add_options)(", "(*add_help)(", "(*hold_input)(", "(*options_shown)(", "(*options_row)(", "(*add_set_help)(", "(*help_shown)("];
     for (path, text) in [("examples/cpp/purplelib.h", file("examples/cpp/purplelib.h")), ("API.md", header.to_string())] {
         let table = &text[..text.find("} PurpleLibApi;").unwrap()];
         let table = &table[table.rfind("typedef struct {").unwrap()..];
@@ -782,6 +782,9 @@ extern "C" fn table_options_shown(options: *const Options) -> bool {
 extern "C" fn table_options_row(_: *const Options) -> i32 {
     4
 }
+extern "C" fn table_help_shown(_: *const Options) -> bool {
+    true
+}
 
 #[test]
 fn the_rust_example_registers_when_called_with_the_table() {
@@ -793,6 +796,7 @@ fn the_rust_example_registers_when_called_with_the_table() {
         options_shown: table_options_shown,
         options_row: table_options_row,
         add_set_help: table_add_set_help,
+        help_shown: table_help_shown,
     };
     assert_eq!(client::registered(), client::Registered::Waiting);
     assert!(!client::page_shown() && client::page_row() == -1, "nothing before the call");
@@ -805,6 +809,7 @@ fn the_rust_example_registers_when_called_with_the_table() {
     assert_eq!(client::registered(), client::Registered::Done);
     assert_eq!((TABLE_SETS.len(), TABLE_TOPICS.len()), (1, 2), "one page, a help topic and a page help topic");
     assert!(client::page_shown() && client::page_row() == 4, "the kept table answers");
+    assert!(client::help_shown(), "a version 4 table answers help_shown");
     client::hold_input();
     assert_eq!(client::API_VERSION, api::API_VERSION);
     assert_eq!(core::mem::size_of::<client::Api>(), core::mem::size_of::<api::Api>());

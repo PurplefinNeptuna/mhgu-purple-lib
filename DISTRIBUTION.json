@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "READY_TO_DISTRIBUTE",
-  "reason": "r18: help topics raised to 255 in all, 255 a page's own help and 255 a help screen with the game's (r17: 128, 128, 64 and 64), as many as the game's count byte holds. Option sets stay 128. API version 3 and the records are unchanged, so mods built for r17 work unchanged.",
+  "status": "DEVELOPMENT",
+  "reason": "r19: API version 4 adds purplelib_help_shown(options), true while a page's own help screen is open, at the end of the table, so a preview can hide behind the help. Version 3 mods are unaffected: the table only grows at its end.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r18",
+  "version": "r19",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r18.zip",
-  "runtime_test": "r18 works on Eden and MHGURecomp with Purple-lib Tester r11's 211-topic Village/Hub screen and 202-topic page help, and Please do Better r37 (user reports and logs); not run on Ryubing. See EVIDENCE.json.",
+  "archive": "purple-lib-r19-candidate.zip",
+  "runtime_test": "r19 works on MHGURecomp with Purple-lib Tester r12 and Damage Numbers r44, the tester's preview hiding behind its page help (user report and log); not run on Eden or Ryubing. r18, the release, works on Eden and MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,6 +72,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
+    "r19 ran on MHGURecomp only",
     "r18 ran on Eden and MHGURecomp; not on Ryubing or a Switch",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
@@ -85,7 +86,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r18.zip": {
+    "purple-lib-api-r19.zip": {
       "API.md": "mods/purple-lib/API.md",
       "examples/cpp/example.cpp": "mods/purple-lib/examples/cpp/example.cpp",
       "examples/cpp/purplelib.h": "mods/purple-lib/examples/cpp/purplelib.h",
@@ -99,8 +100,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r18: pinned toolchain build, 42 core host tests (the topic limits at 255 and bytes wide; API version 3: the table's entry order in API.md and the C++ header against api::Api, the Rust example's purplelib_on_register called with that table through the real record reader and checks and with an older version, the symbol reader on this build's NRO and on memory that is no NRO, the export list against the linker list and API.md, records read by size, page help topics, action rows, the input hold, the long-row window, value texts), verify (C++ example built for the Switch defining purplelib_on_register with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
-    "manual_summary": "r18 works on Eden and MHGURecomp with Purple-lib Tester r11 and Please do Better r37: 211 topics in Village/Hub (27 grid pages) and 202 in Purple-lib Test 2's own help (26 pages), each paged to its last topic."
+    "static_summary": "r19: pinned toolchain build, 42 core host tests (API version 4: the table's entry order in API.md and the C++ header against api::Api, the Rust example's purplelib_on_register called with a version 4 table through the real record reader and checks and refusing version 3, the export list against the linker list and API.md, and the r18 checks), verify (C++ example with the version 4 header built for the Switch defining purplelib_on_register with no imports, 34 game windows, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
+    "manual_summary": "r19 works on MHGURecomp with Purple-lib Tester r12 (help_shown hides its preview) and Damage Numbers r44. r18 works on Eden and MHGURecomp with Purple-lib Tester r11 and Please do Better r37: 211 topics in Village/Hub (27 grid pages) and 202 in Purple-lib Test 2's own help (26 pages), each paged to its last topic."
   },
   "dependencies": [
     {
@@ -111,16 +112,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r18/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "833272efd02783fd679b797de17525e13596099dfbe7a1d2a18e95a4d5617d78"
+      "source": "build/purple-lib/candidates/r19/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "ee4de20c9263d292b1471c539a035d4635e7fea8549b4a905c9f464c305399f5"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r18/package/manifest.txt",
-      "sha256": "1d32a241f0032e9070d66053428551f8f7186d37b8b8c9e1a42d8df7a7ddc279"
+      "source": "build/purple-lib/candidates/r19/package/manifest.txt",
+      "sha256": "7c4cfae1748844f4697491260e7243847928b71232d56a077345b64971fabce6"
     }
   },
-  "approval": {
-    "date": "2026-11-14",
-    "basis": "After the MHGURecomp run (\"o working now\", screenshots of 27 and 26 grid pages ending at Extra topic 200) the user reported and approved: \"working in eden, promote it\". The promoted bytes are the r18 candidate Eden and MHGURecomp loaded (purple_lib.nro 833272efd02783fd679b797de17525e13596099dfbe7a1d2a18e95a4d5617d78, installed hashes match, with Purple-lib Tester r11 and Please do Better r37). Not shown by those runs: Ryubing or a Switch, a full 255-topic screen and topics left out past it (host tests only), the forced close's save."
-  }
+  "candidate": "build/purple-lib/candidates/r19/delivery",
+  "candidate_builder": "scripts/build.py"
 }

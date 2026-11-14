@@ -1,1 +1,1 @@
-{ global: forge_onLoad; forge_onInit; forge_onUpdate; purplelib_api_version; purplelib_add_options; purplelib_add_help; purplelib_hold_input; purplelib_options_shown; purplelib_options_row; purplelib_add_set_help; init; fini; local: *; };
+{ global: forge_onLoad; forge_onInit; forge_onUpdate; purplelib_api_version; purplelib_add_options; purplelib_add_help; purplelib_hold_input; purplelib_options_shown; purplelib_options_row; purplelib_add_set_help; purplelib_help_shown; init; fini; local: *; };

@@ -1,11 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r18 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r18/` and
-working on Eden and MHGURecomp. It holds 255 help topics (all mods together, a page's own help,
-and a help screen with the game's topics), as many as the game's count byte holds, on API version
-3. The tested candidate stays in `build/purple-lib/candidates/r18/`; the release before it is
-`build/purple-lib/candidates/r17/purple-lib-r17.zip`. Purple-lib Tester (`mods/purple-lib-tester`)
-and Please do Better (`mods/please-do-better`) are the clients and the examples to copy from.
+**Current state.** r19 is DEVELOPMENT, working on MHGURecomp (not run on Eden): API version 4 adds `purplelib_help_shown` at the
+table's end, true while a page's own help screen is open, so a preview can hide behind it. Version
+3 mods are unaffected. r18 is the release and the last accepted build (Eden and MHGURecomp): its
+ZIP and SHA256SUMS are in `build/purple-lib/candidates/r18/`. Purple-lib Tester
+(`mods/purple-lib-tester`), Please do Better (`mods/please-do-better`) and Damage Numbers
+(`mods/damage-numbers`, the only version 4 user) are the clients and the examples to copy from.
 [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
 [results](EVIDENCE.json).
 
@@ -96,7 +96,10 @@ Shown and row (`window.rs`): `prepare` sets `OPEN` when it puts the copy on the 
 `restore` clears it, on the runner's close and the forced close alike; slot 0x94 writes the cursor's
 set row into `CURSOR` every update. `purplelib_options_shown(options)` is `OPEN` and the set on
 screen being the one registered with `options` (the caller's record address, the set's registry
-key); `purplelib_options_row` adds `CURSOR`, else -1. Atomics only, any thread.
+key); `purplelib_options_row` adds `CURSOR`, else -1. `purplelib_help_shown(options)` (version 4)
+is `help::help_set()`, the set whose own help `open_set_help` opened (`SET_OPEN`, registry index
++ 1), being that set; `set_help_closed` clears it in the update after the help closes, so it is
+at most one update late. `options_shown` stays true under the help. Atomics only, any thread.
 
 Input hold (`core/src/hold.rs`, `src/input.rs`): each `purplelib_hold_input` call keeps the block
 for 10 pad updates; after the calls stop it lasts until every button is up in Forge's input
@@ -129,10 +132,11 @@ numbers, text and action rows never reach the checks with a changed value.
 
 ## API and registry
 
-The plugin has seven API exports (`api::EXPORTS`): `registry.rs` holds `purplelib_api_version`
-(3) and the three add calls, `window.rs` `purplelib_options_shown` and `_row`, `input.rs`
-`purplelib_hold_input`. `registry::API` is the same seven as a table (`api::Api`: the version
-word, then six function pointers, 28 bytes), which is what `API.md` documents. `link/exported.txt`
+The plugin has eight API exports (`api::EXPORTS`): `registry.rs` holds `purplelib_api_version`
+(4) and the three add calls, `window.rs` `purplelib_options_shown`, `_row` and
+`purplelib_help_shown`, `input.rs` `purplelib_hold_input`. `registry::API` is the same eight as a
+table (`api::Api`: the version word, then seven function pointers, 32 bytes; version 3's table
+ends after `add_set_help`, at 28), which is what `API.md` documents. `link/exported.txt`
 is the linker's list; a host test holds it and `api::EXPORTS` to the same names, `API.md`, the
 C++ header and both examples to those plus `purplelib_on_register`, and the table's entry order
 in `API.md` and the C++ header to `api::Api`'s; `verify.py` holds the NRO to the linker's list.
@@ -176,7 +180,7 @@ the workspace's C++ plugin template flags under `-Werror`, requires it to define
 `api::options_acceptable`/`help_acceptable` and a real `Registry`, its rows pass `row_acceptable`
 in English and French, and its `purplelib_on_register`, called with an `api::Api` whose add
 functions use the real record reader and checks, registers all three records and refuses an older
-version. `nro_symbol` finds the seven exports in this build's NRO at the addresses
+version. `nro_symbol` finds the eight exports in this build's NRO at the addresses
 `arm-none-eabi-nm` gives (`build.py test` writes the listing).
 
 ## A page's own help

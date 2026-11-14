@@ -11,8 +11,8 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 /// adds exports, entries at the end of `Api` and fields at the end of a record, and a record is
 /// read by its `size` (`read_record`), so a mod built for an earlier header keeps working.
 /// Version 2: rows with up to 65535 values, action rows and the input hold. Version 3: Purple-lib
-/// calls `purplelib_on_register` with the `Api` table.
-pub const API_VERSION: u32 = 3;
+/// calls `purplelib_on_register` with the `Api` table. Version 4: `help_shown` at the table's end.
+pub const API_VERSION: u32 = 4;
 /// What a mod exports to be handed the `Api` table.
 pub const CLIENT_EXPORT: &[u8] = b"purplelib_on_register";
 pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
@@ -22,8 +22,9 @@ pub const EXPORT_OPTIONS_ROW: &[u8] = b"purplelib_options_row";
 pub const EXPORT_ADD_SET_HELP: &[u8] = b"purplelib_add_set_help";
 pub const EXPORT_ADD_OPTIONS: &[u8] = b"purplelib_add_options";
 pub const EXPORT_ADD_HELP: &[u8] = b"purplelib_add_help";
-/// Every API export. `link/exported.txt` and `API.md` name the same seven (host test).
-pub const EXPORTS: [&[u8]; 7] = [
+pub const EXPORT_HELP_SHOWN: &[u8] = b"purplelib_help_shown";
+/// Every API export. `link/exported.txt` and `API.md` name the same eight (host test).
+pub const EXPORTS: [&[u8]; 8] = [
     EXPORT_VERSION,
     EXPORT_ADD_OPTIONS,
     EXPORT_ADD_HELP,
@@ -31,6 +32,7 @@ pub const EXPORTS: [&[u8]; 7] = [
     EXPORT_OPTIONS_SHOWN,
     EXPORT_OPTIONS_ROW,
     EXPORT_ADD_SET_HELP,
+    EXPORT_HELP_SHOWN,
 ];
 
 /// The functions as a table, passed to each mod's `purplelib_on_register`: every entry is the
@@ -45,9 +47,12 @@ pub struct Api {
     pub options_shown: extern "C" fn(options: *const Options) -> bool,
     pub options_row: extern "C" fn(options: *const Options) -> i32,
     pub add_set_help: extern "C" fn(options: *const Options, help: *const Help) -> bool,
+    /// Version 4: whether that page's own help screen is open now. Read it only when `version` is 4
+    /// or more; a version 3 table ends before it.
+    pub help_shown: extern "C" fn(options: *const Options) -> bool,
 }
 #[cfg(target_pointer_width = "32")]
-const _: () = assert!(core::mem::size_of::<Api>() == 28);
+const _: () = assert!(core::mem::size_of::<Api>() == 32);
 
 /// Row kinds (`OptionRow::kind`). A value is 0-based in every kind.
 pub const ROW_LABELS: u32 = 0;

@@ -11,8 +11,10 @@ your settings in your own file (an INI, say) and read them at start, and treat t
 page and help topics as an easier way to change and explain them. Don't make a feature reachable
 only through Purple-lib, and don't list it as a requirement of your mod.
 
-This is API version 3, which Purple-lib r17 and later provide. Purple-lib r16 and earlier never
-call `purplelib_on_register`, so a mod built for this header adds nothing with them.
+This is API version 4, which Purple-lib r19 and later provide. Version 4 adds one entry at the end
+of the table, `help_shown`; Purple-lib r17 and r18 provide version 3, which has everything else.
+Purple-lib r16 and earlier never call `purplelib_on_register`, so a mod built for this header adds
+nothing with them.
 
 ## Header
 
@@ -69,6 +71,7 @@ typedef struct {
     bool (*options_shown)(const PurpleLibOptions *options);
     int32_t (*options_row)(const PurpleLibOptions *options);
     bool (*add_set_help)(const PurpleLibOptions *options, const PurpleLibHelp *help);
+    bool (*help_shown)(const PurpleLibOptions *options);      // version 4 and later only
 } PurpleLibApi;
 
 // Your plugin defines and exports this. Purple-lib calls it.
@@ -79,8 +82,8 @@ Each table entry is the Purple-lib function named `purplelib_` plus the entry's 
 rest of this page uses those names: `api->add_options` is `purplelib_add_options`,
 `api->add_help` is `purplelib_add_help`, `api->hold_input` is `purplelib_hold_input`,
 `api->options_shown` is `purplelib_options_shown`, `api->options_row` is `purplelib_options_row`
-and `api->add_set_help` is `purplelib_add_set_help`. `api->version` is what
-`purplelib_api_version` returns.
+`api->add_set_help` is `purplelib_add_set_help` and `api->help_shown` is `purplelib_help_shown`.
+`api->version` is what `purplelib_api_version` returns.
 
 The `add` functions copy the record and return false when they refuse it: a `size` below
 this header's, a missing required callback, a value outside its range, a full registry (128 option
@@ -103,7 +106,7 @@ plugins' load order does not matter. Register inside the call: registration clos
 calls return. Keep the `api` pointer for the functions you call later. The table stays valid
 for as long as the game runs.
 
-Register when `api->version` is at least the version you were built for, 3 for this header. A
+Register when `api->version` is at least the version you were built for, 4 for this header. A
 later version only adds entries at the end of the table and fields at the end of a record.
 Purple-lib reads a record by its `size`: the fields your header lacks count as 0 or `NULL`, and
 all of those are optional. So a mod built for this header keeps working with a later Purple-lib.
@@ -205,6 +208,15 @@ Ask them every frame from your `forge_onImGuiFreeRender` to draw something besid
 as a preview of your settings. `shown` turns false as soon as the page leaves the screen, and `set`
 has already applied each change by the next frame. A preview that only draws takes no input, so do not hold the input for it.
 
+`purplelib_help_shown(options)` (version 4) is true while your page's own help screen (below) is
+open over the Options window. `options_shown` stays true then, because the window still shows your
+page under the help, so hide a preview while `help_shown` is true. It turns false in Purple-lib's
+first update after the help closes. Any thread.
+
+A version 3 table ends before `help_shown`. A mod that should also work with Purple-lib r17 and
+r18 registers when `version` is 3 or more and calls `help_shown` only when `version` is 4 or
+more; Damage Numbers does this.
+
 ### Your page's own help
 
 `purplelib_add_set_help(options, help)` adds a topic to your page's own help screen. Pass the
@@ -279,13 +291,16 @@ wrapping), and a two-page topic:
   library) and ends with the `purplelib_on_register` that registers and the `forge_onUpdate`
   that saves. Purple-lib's `verify` builds it for the Switch with the template's flags and checks
   that it defines `purplelib_on_register` and imports nothing.
-Two mods use the API and run in game:
+Three mods use the API and run in game:
 
-- [Purple-lib Tester](../purple-lib-tester/) uses all of it: every row kind, action rows that
-  open its own window with and without the input hold, a preview beside its pages, page help and
-  help topics with `open`. Its records are in `core/src/rows.rs`, the calls in `src/lib.rs`.
+- [Purple-lib Tester](../purple-lib-tester/) uses all of version 4: every row kind, action rows that
+  open its own window with and without the input hold, a preview beside its pages that hides while
+  their help is open, page help and help topics with `open`. Its records are in `core/src/rows.rs`, the calls in `src/lib.rs`.
 - [Please do Better](../please-do-better/) is a small real page: two rows in seven languages, a
   help topic for each, and a save when the window closes (`src/purple_lib.rs`,
+  `core/src/purple_lib.rs`).
+- [Damage Numbers](../damage-numbers/) is a full page with a preview of its numbers. It registers
+  at version 3 and, with version 4, hides the preview while its help is open (`src/purple_lib.rs`,
   `core/src/purple_lib.rs`).
 
 The two single-file examples:
