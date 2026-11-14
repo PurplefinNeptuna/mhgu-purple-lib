@@ -1,5 +1,5 @@
-//! Mod Options paging: one set per mod, cycled with L and R. The window pages a set in eights
-//! itself; this module only maps the window's (page, row) to a set row.
+//! Mod Options paging: a list of the mods' sets, then one set. The window pages either in eights
+//! itself; this module only maps the window's (page, row) to a list or set row.
 
 pub const ROWS_PER_PAGE: u32 = 8;
 /// Rows a set may have: Purple-lib's storage (a row index travels as a byte). The window keeps
@@ -20,15 +20,9 @@ pub const fn row_index(page: u32, row: u32) -> usize {
     ((page & 0xffff) * ROWS_PER_PAGE + (row & 0xff)) as usize
 }
 
-/// L steps back, R forward, wrapping; with one set both stay on it.
-pub const fn next_set(current: usize, count: usize, forward: bool) -> usize {
-    if count == 0 {
-        0
-    } else if forward {
-        (current + 1) % count
-    } else {
-        (current + count - 1) % count
-    }
+/// The window's (page, row) of list row `index`, the inverse of `row_index`.
+pub const fn list_position(index: usize) -> (u32, u32) {
+    (index as u32 / ROWS_PER_PAGE, index as u32 % ROWS_PER_PAGE)
 }
 
 /// A stored value the window may show: below the label count, else the first label.

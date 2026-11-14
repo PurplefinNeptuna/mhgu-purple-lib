@@ -1,5 +1,6 @@
 //! Mod Options in the game's own Options window (start menu object 31, `cUIOOptionWindowForGame`).
-//! The window is opened through the game's Options runner with its vtable pointer swapped for a
+//! It opens on a list of the mods' sets, one row each; A opens a set and B in a set goes back to
+//! the list. The window is opened through the game's Options runner with its vtable pointer swapped for a
 //! copy of ForGame's whose count, title, describe, get, set, redraw and per-frame slots are ours;
 //! those call the registered mods (`registry`). The shared base update keeps input, paging,
 //! editing and B: every Left or Right in editing calls the set slot at once, and B restores the
@@ -16,7 +17,7 @@ use purple_lib_core::api::{self, OptionRow, Options};
 use purple_lib_core::pages;
 use purple_lib_core::values::{self, Shape, Step, TEXT_BYTES};
 use core::ffi::CStr;
-use purple_lib_core::text::{self, GUIDE_HELP, GUIDE_NEXT, GUIDE_PREVIOUS};
+use purple_lib_core::text::{self, GUIDE_HELP, MOD_OPTIONS, MOD_OPTIONS_HELP};
 use purple_lib_core::{guide::*, menu::*, pad::*, window::*};
 use core::ffi::c_char;
 
@@ -27,8 +28,9 @@ unsafe impl Sync for Table {}
 static TABLE: Table = Table(UnsafeCell::new([0; WORDS]));
 static READY: AtomicBool = AtomicBool::new(false);
 
-/// The set on screen, as its position among the sets on show.
+/// The set on screen, as its position among the sets on show, when `IN_SET`; else the list is on screen.
 static SET: AtomicUsize = AtomicUsize::new(0);
+static IN_SET: AtomicBool = AtomicBool::new(false);
 /// Registry indices of the sets whose `set` ran since the window opened (bit per set).
 /// The window is open with the copy (from `prepare` for Mod Options to `restore`), and the cursor's
 /// set row there, from `v_frame`: what `purplelib_options_shown` and `purplelib_options_row` answer,
@@ -38,10 +40,10 @@ static CURSOR: AtomicU32 = AtomicU32::new(0);
 const _: () = assert!(api::MAX_SETS % 32 == 0);
 static CHANGED: [AtomicU32; api::MAX_SETS / 32] = [const { AtomicU32::new(0) }; api::MAX_SETS / 32];
 
-/// The set on screen: registry index and record.
+/// The set on screen: registry index and record. None on the list.
 fn current() -> Option<(usize, Options)> {
     let count = registry::shown_sets();
-    if count == 0 {
+    if count == 0 || !IN_SET.load(Ordering::Relaxed) {
         return None;
     }
     registry::shown(SET.load(Ordering::Relaxed) % count)
@@ -151,6 +153,7 @@ pub fn prepare(menu: u32, mods: bool) -> bool {
     let Some(window) = window(menu) else { return false };
     if mods && available() {
         SET.store(0, Ordering::Relaxed);
+        IN_SET.store(false, Ordering::Relaxed);
         CHANGED.iter().for_each(|w| w.store(0, Ordering::Relaxed));
         CURSOR.store(0, Ordering::Relaxed);
         write_word(window, ours());
@@ -178,8 +181,8 @@ fn on_screen(options: *const Options) -> bool {
 }
 
 /// True while the Options window is open on the set registered with `options` (the record the mod
-/// passed to `purplelib_add_options`): from when it opens or L/R reach it, to when L/R leave it or
-/// the window closes, the forced close included. Any thread.
+/// passed to `purplelib_add_options`): from when A on the list opens it, to when B goes back to the
+/// list or the window closes, the forced close included. Any thread.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_options_shown(options: *const Options) -> bool {
     on_screen(options)
@@ -214,11 +217,14 @@ pub fn notify_closed() {
 // The slots. `this` is the window the base update or redraw calls through.
 
 extern "C" fn v_count(_this: u32) -> u32 {
-    current().map_or(0, |(_, o)| o.row_count)
+    if IN_SET.load(Ordering::Relaxed) { current().map_or(0, |(_, o)| o.row_count) } else { registry::shown_sets() as u32 }
 }
 
 /// The game's text setter `strlen`s the title, so a null from the mod becomes an empty title.
 extern "C" fn v_title(_this: u32) -> *const u8 {
+    if !IN_SET.load(Ordering::Relaxed) {
+        return MOD_OPTIONS[text::language_index(registry::language())].as_ptr().cast();
+    }
     let title = current().map_or(core::ptr::null(), |(_, o)| (o.title.unwrap())(o.context, registry::language()));
     if title.is_null() { c"".as_ptr().cast() } else { title.cast() }
 }
@@ -228,6 +234,10 @@ extern "C" fn v_title(_this: u32) -> *const u8 {
 /// shows three labels around the mod's value (`values::Range::window`). A row the mod now describes with
 /// another shape than at the check is left blank.
 extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
+    if !IN_SET.load(Ordering::Relaxed) {
+        list_row(record, page, row);
+        return;
+    }
     let Some((_, options, index, shape)) = row_at(page, row) else { return };
     let Some(described) = registry::row(&options, index) else { return };
     if Shape::of(&described) != shape {
@@ -268,6 +278,19 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
     }
 }
 
+/// A list row: the set's title, drawn as an action row (one empty label, nothing to step).
+fn list_row(record: u32, page: u32, row: u32) {
+    let Some((_, options)) = registry::shown(pages::row_index(page, row)) else { return };
+    let title = (options.title.unwrap())(options.context, registry::language());
+    write_word(record + RECORD_NAME, if title.is_null() { c"".as_ptr() } else { title } as u32);
+    write_word(record + RECORD_KIND, KIND_LABELS);
+    write_byte(record + RECORD_WRAP, 0);
+    write_half(record + RECORD_MIN, 0);
+    write_half(record + RECORD_MAX, 0);
+    write_byte(record + RECORD_LABEL_COUNT, 1);
+    write_word(record + RECORD_LABELS, c"".as_ptr() as u32);
+}
+
 /// A labels row's value; a long row is always on its middle label, an action row on its only one.
 extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
     let Some((_, options, index, shape)) = row_at(page, row) else { return 0 };
@@ -306,9 +329,20 @@ extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
 /// Called whenever the base update stores a new state. A on an action row has just entered
 /// editing (state 2, the cursor in its editing mode, the A tone played): put the window back to
 /// browsing as leaving editing does (`0x5e5bc4`..`0x5e5c00`), and have `forge_onUpdate` call the
-/// set's `action`.
+/// set's `action`. On the list, A opens the set on that row instead.
 extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
     if word(this + WINDOW_STATE) != STATE_EDITING {
+        return;
+    }
+    if !IN_SET.load(Ordering::Relaxed) {
+        native::cursor_mode(this + WINDOW_CURSOR, 0);
+        write_word(this + WINDOW_STATE, STATE_BROWSING);
+        let n = pages::row_index(page, row);
+        if let Some((_, options)) = registry::shown(n) {
+            SET.store(n, Ordering::Relaxed);
+            IN_SET.store(true, Ordering::Relaxed);
+            show(this, options.row_count, (0, 0));
+        }
         return;
     }
     let Some((set, _, index, shape)) = row_at(page, row) else { return };
@@ -342,6 +376,10 @@ fn before_editing(set: usize, index: u32) -> Option<u32> {
 /// The base redraw, then the cursor row's help line, as ForGame's redraw does with its own.
 extern "C" fn v_redraw(this: u32) {
     native::base_redraw(this);
+    if !IN_SET.load(Ordering::Relaxed) {
+        native::help_line(MOD_OPTIONS_HELP[text::language_index(registry::language())]);
+        return;
+    }
     let Some((_, options, index, _)) = row_at(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32) else { return };
     if let Some(row) = registry::row(&options, index) {
         if !row.help.is_null() {
@@ -350,31 +388,38 @@ extern "C" fn v_redraw(this: u32) {
     }
 }
 
-/// Every update while shown. Browsing: remember the cursor row's value for a cancel, and L and R
-/// switch sets (the window's cursor pages with Left and Right and moves with Up and Down, and the
-/// base update reads only A, B, Left and Right, so nothing else answers L or R). Editing: a held
+/// Point the window's cursor at `rows` rows, on (page, row), and redraw.
+fn show(this: u32, rows: u32, (page, row): (u32, u32)) {
+    native::cursor_length(this + WINDOW_CURSOR, rows);
+    write_half(this + WINDOW_PAGE, page as u16);
+    write_byte(this + WINDOW_ROW, row as u8);
+    write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
+}
+
+/// Every update while shown. B in a set: back to the list on its row, instead of the close the
+/// base update just asked for (it already played the cancel tone). Browsing a set: remember the
+/// cursor row's value for a cancel, and the help button opens the set's own help. Editing: a held
 /// Left or Right steps the row, which the base update does only on a press.
 extern "C" fn v_frame(this: u32) {
-    let count = registry::shown_sets();
+    let state = word(this + WINDOW_STATE);
+    if IN_SET.load(Ordering::Relaxed) && state == STATE_CLOSING && word(this + WINDOW_RUNNING) == RUNNING_CLOSING {
+        IN_SET.store(false, Ordering::Relaxed);
+        write_word(this + WINDOW_STATE, STATE_BROWSING);
+        write_word(this + WINDOW_RUNNING, RUNNING_OPEN);
+        show(this, registry::shown_sets() as u32, pages::list_position(SET.load(Ordering::Relaxed)));
+        guide_sync(&[]);
+        return;
+    }
     let language = text::language_index(registry::language());
     let has_help = current().is_some_and(|(set, _)| help::set_has_help(set));
-    let (l, r) = native::shoulder_icons();
-    let mut want = [(0u32, core::ptr::null::<c_char>()); 3];
-    let mut n = 0;
-    if count >= 2 {
-        want[0] = (l, GUIDE_PREVIOUS[language].as_ptr());
-        want[1] = (r, GUIDE_NEXT[language].as_ptr());
-        n = 2;
-    }
     if has_help {
-        want[n] = (native::help_icon(), GUIDE_HELP[language].as_ptr());
-        n += 1;
+        guide_sync(&[(native::help_icon(), GUIDE_HELP[language].as_ptr())]);
+    } else {
+        guide_sync(&[]);
     }
-    guide_sync(&want[..n]);
     let pad = word(base() + PAD_CELL);
     let (page, row) = (half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
     CURSOR.store(pages::row_index(page, row) as u32, Ordering::Release);
-    let state = word(this + WINDOW_STATE);
     if state == STATE_EDITING {
         if pad != 0 {
             hold(this, page, row, word(pad + PAD_PRESSED), word(pad + PAD_REPEAT));
@@ -391,25 +436,7 @@ extern "C" fn v_frame(this: u32) {
                 EVENTS.push(Event::SetHelpRefused);
             }
         }
-        return;
     }
-    if count < 2 || pad == 0 {
-        return;
-    }
-    let pressed = word(pad + PAD_PRESSED);
-    let (l, r) = native::shoulder_masks();
-    let forward = pressed & r != 0;
-    if !forward && pressed & l == 0 {
-        return;
-    }
-    let next = pages::next_set(SET.load(Ordering::Relaxed) % count, count, forward);
-    SET.store(next, Ordering::Relaxed);
-    let rows = registry::shown(next).map_or(0, |(_, o)| o.row_count);
-    native::cursor_length(this + WINDOW_CURSOR, rows);
-    write_half(this + WINDOW_PAGE, 0);
-    write_byte(this + WINDOW_ROW, 0);
-    write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
-    native::sound(TONE_MOVE);
 }
 
 /// Record a long cursor row's value while browsing: the last one before A is the value a cancel
@@ -446,7 +473,7 @@ fn guide() -> Option<u32> {
     (guide != 0).then_some(guide)
 }
 fn our_label(text: u32) -> bool {
-    GUIDE_PREVIOUS.iter().chain(GUIDE_NEXT.iter()).chain(GUIDE_HELP.iter()).any(|l| l.as_ptr() as u32 == text)
+    GUIDE_HELP.iter().any(|l| l.as_ptr() as u32 == text)
 }
 
 /// Leave exactly `want` ({icon, label}) among the guide's extra entries that carry a Purple-lib

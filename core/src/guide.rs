@@ -16,11 +16,6 @@ pub const GUIDE_EXTRAS: u32 = 0x228;
 pub const GUIDE_PRESET: u32 = 0x4c;
 pub const GUIDE_FLAGS: u32 = 0x50;
 pub const GUIDE_FREE: u32 = u32::MAX;
-/// `buttonName` message ids, the glyphs the guide draws: L, R, ZL, ZR.
-pub const ICON_L: u32 = 4;
-pub const ICON_R: u32 = 5;
-pub const ICON_ZL: u32 = 128;
-pub const ICON_ZR: u32 = 129;
 /// `buttonName` 14 `PAD_START` and 15 `PAD_SELECT`, for the help button's guide entry.
 pub const ICON_PLUS: u32 = 14;
 pub const ICON_MINUS: u32 = 15;

@@ -41,6 +41,12 @@ pub const WINDOW_DIRTY: u32 = 0x78; // bit 0: redraw at the end of this update
 pub const WINDOW_RUNNING: u32 = 0x80; // 1 open; the runner closes the window otherwise
 pub const STATE_BROWSING: u32 = 1;
 pub const STATE_EDITING: u32 = 2;
+/// B while browsing: the cancel tone, state 8 and +0x80 = 2 (`0x5e5eb8`..`0x5e5ed0`), then the
+/// redraw and slot 0x94 in the same update; the runner closes the window when +0x80 is not 1
+/// (`0x674e48`), and the open (`0x5e5664`) writes 1.
+pub const STATE_CLOSING: u32 = 8;
+pub const RUNNING_OPEN: u32 = 1;
+pub const RUNNING_CLOSING: u32 = 2;
 /// Row record built by the window's caller, 0x50 bytes.
 pub const RECORD_NAME: u32 = 0x0; // char*
 pub const RECORD_KIND: u32 = 0x4; // 8: value shown as label[value]

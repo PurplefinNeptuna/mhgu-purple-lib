@@ -1,11 +1,6 @@
 //! The game's pad: the menu view's words, the pad records the input hold empties, and the
 //! functions that answer which bit a button has under the player's settings. Offsets are
 //! main-relative; field offsets are from `sFestaPad` or one of its records.
-/// The menu bits of L and R, swapped as the player's L/R setting swaps them.
-pub const L_MASK: u32 = 0x65f8c4;
-pub const R_MASK: u32 = 0x65f914;
-/// Whether the game's L/R setting swaps L and R for ZL and ZR (byte +0x446e of its options).
-pub const SHOULDER_SWAP: u32 = 0x65f858;
 /// The game's help button: menu bit 0x1, (−), or 0x8, (+), when `sUserInfo` +0x446d is set.
 pub const HELP_BUTTON: u32 = 0x65f830;
 /// `HELP_BUTTON`'s answer when the game's setting makes (+) the help button.

@@ -1,12 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r19 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r19/` and
-working on MHGURecomp (not run on Eden). API version 4 adds `purplelib_help_shown` at the table's
-end, true while a page's own help screen is open, so a preview can hide behind it; version 3 mods
-are unaffected. The tested candidate stays in `build/purple-lib/candidates/r19/`; the release
-before it is `build/purple-lib/candidates/r18/purple-lib-r18.zip`. Purple-lib Tester
-(`mods/purple-lib-tester`), Please do Better (`mods/please-do-better`) and Damage Numbers
-(`mods/damage-numbers`, the only version 4 user) are the clients and the examples to copy from.
+**Current state.** r20 is DEVELOPMENT, built and unrun: Mod Options opens on a list of the sets,
+A opens one and B in a set goes back to the list, replacing L/R switching. The API stays version
+4. The last accepted build is r19 (`build/purple-lib/candidates/r19/purple-lib-r19.zip`, works on
+MHGURecomp; r18 on Eden too). Purple-lib Tester (`mods/purple-lib-tester`), Please do Better
+(`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, the only version 4 user)
+are the clients and the examples to copy from.
 [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
 [results](EVIDENCE.json).
 
@@ -56,14 +55,25 @@ Object 31 of the start menu is `cUIOOptionWindowForGame` (vtable `0x1772c88`). `
 runs before any hook is installed, checks five ForGame slots (0x4c is ForGame's own update
 `0x5e7000`, which runs the base update while byte +0x85 is 0), copies the 0xa4-byte vtable with its two header words into plugin
 memory and replaces slots 0x60 (row count), 0x64 (title), 0x68 (describe row), 0x6c (get), 0x74
-(set), 0x90 (base redraw `0x5e635c`, then the row's help line) and 0x94 (per frame: L/R, the
-cancel snapshot and the hold). The
+(set), 0x90 (base redraw `0x5e635c`, then the row's help line) and 0x94 (per frame: B back to the
+list, the cancel snapshot and the hold). The
 shared base update `0x5e5840` drives input: rows 8 a page, A to edit, Left/Right call slot 0x74
 at once, A keeps, B restores the value from when A was pressed, B in browsing sets +0x80 = 2 and
-the runner closes the window. Page turning wraps (Right on the last page shows the first); the
+the runner closes the window (below). Page turning wraps (Right on the last page shows the first); the
 help's page view does not (seen on Eden and MHGURecomp).
 
-The slots call the set on screen (`registry`): 0x60 its `row_count`, 0x64 `title`, 0x68 `row`
+The window opens on the list (`IN_SET` false): slot 0x60 gives the number of sets on show, 0x64
+"Mod Options" (`text::MOD_OPTIONS`), 0x68 a row named by the set's `title` and shaped as an
+action row, 0x90 the submenu's help line (`MOD_OPTIONS_HELP`). A on a list row reaches slot 0x84
+as an action row does; it leaves editing, sets `SET` and `IN_SET`, sizes the cursor to the set's
+rows (`0x54ee34(+0x4c, rows, 3)`), puts page +0x5c and row +0x59 at 0 and sets the dirty bit.
+B while browsing plays the cancel tone and stores state 8 and +0x80 = 2 (`0x5e5eb8`..`0x5e5ed0`),
+then the base update still runs the redraw and slot 0x94; the runner closes when +0x80 is not 1
+(`0x674e48`), and the open `0x5e5664` stores 1. So slot 0x94, seeing state 8 and +0x80 = 2 in a
+set, stores state 1 and +0x80 = 1 and shows the list again on that set's row
+(`pages::list_position`). B on the list closes as before.
+
+In a set the slots call the set on screen (`registry`): 0x60 its `row_count`, 0x64 `title`, 0x68 `row`
 (left blank when the row's shape, its kind, value count and wrap, differs from the start-up
 check), 0x6c `get` (clamped below the value count), 0x74 `set` (marks the set changed), 0x90 the
 row's `help`. When the window closes, `forge_onUpdate` calls `closed` for every set changed while
@@ -93,9 +103,9 @@ ForGame (`0x5e69cc`). The copy's slot 0x84 sees state 2 on an action row and lea
 `0x5e5bc4` does (`0x54ecc0(+0x4c, 0)`, state 1, the dirty bit), then queues `Event::Action` for
 `forge_onUpdate`, which calls the set's `action`. get and set are never called for action rows.
 
-Shown and row (`window.rs`): `prepare` sets `OPEN` when it puts the copy on the window and
-`restore` clears it, on the runner's close and the forced close alike; slot 0x94 writes the cursor's
-set row into `CURSOR` every update. `purplelib_options_shown(options)` is `OPEN` and the set on
+Shown and row (`window.rs`): `prepare` sets `OPEN` and shows the list when it puts the copy on
+the window and `restore` clears it, on the runner's close and the forced close alike; slot 0x94 writes the cursor's
+set row into `CURSOR` every update. `purplelib_options_shown(options)` is `OPEN`, `IN_SET` and the set on
 screen being the one registered with `options` (the caller's record address, the set's registry
 key); `purplelib_options_row` adds `CURSOR`, else -1. `purplelib_help_shown(options)` (version 4)
 is `help::help_set()`, the set whose own help `open_set_help` opened (`SET_OPEN`, registry index
@@ -105,21 +115,17 @@ at most one update late. `options_shown` stays true under the help. Atomics only
 Input hold (`core/src/hold.rs`, `src/input.rs`): each `purplelib_hold_input` call keeps the block
 for 10 pad updates; after the calls stop it lasts until every button is up in Forge's input
 (`forge::input`, which reads `nn::hid` itself) or 180 pad updates. Forge's ImGui reads that same
-input, so the mod's window keeps it. L/R: menu-pad pressed bits from `0x65f8c4`/`0x65f914`
-(0x100/0x200, 0x400/0x800 when the shoulder swap byte is set); the window's cursor uses Up/Down
-and Left/Right only. A switch sets the cursor length (`0x54ee34(+0x4c, rows, 3)`), page +0x5c and
-row +0x59 to 0, the dirty bit +0x78, and plays tone 4.
+input, so the mod's window keeps it.
 
-Button guide: with two or more sets on show, slot 0x94 keeps two extra guide entries,
-{L or ZL, "Prev. Mod"} and {R or ZR, "Next Mod"} in the game's language (`core/src/text.rs`),
-through `window::guide_sync`: WishFinder's method. The guide is UI object 5 of manager
+Button guide: while a set with its own help is on screen, slot 0x94 keeps one extra guide entry,
+{(−) or (+), "Mod Help"} in the game's language (`core/src/text.rs`), through
+`window::guide_sync`: WishFinder's method. The guide is UI object 5 of manager
 `0x55d2b4(*0x1899458, 0)`, with four extras at +0x228 {icon, label}. `0x65e8cc` adds one and
 lays the guide out again, and does nothing when the pair is already there. An unwanted
 Purple-lib entry, matched by label address, is freed by hand and the guide laid out with its
-preset through `0x6439ec`. Icons are `buttonName` ids 4/5, or 128/129 when `0x65f858` says L/R
-are swapped. The runner's close and the forced close call `guide_sync(&[])`.
+preset through `0x6439ec`. The list and the runner's close and the forced close call `guide_sync(&[])`.
 
-Text: `core/src/text.rs` holds the submenu row, its help line and the guide labels in English,
+Text: `core/src/text.rs` holds the submenu row (also the list's title), its help line and the guide label in English,
 French, Spanish, German, Italian and Traditional and Simplified Chinese, indexed from the session
 language byte; "Mod" stays "Mod", and "Options" follows the game's StartMenuMsg 23.
 
@@ -239,7 +245,6 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 ## Open items
 
 - The forced close (`0x674e7c`) has not run in a test: the start menu takes it when UI-manager entry 3's byte +0x370 is set (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`; which object entry 3 is is unread). Being hit, stunned or carted leaves the start menu and the Options window open (MHGURecomp run with r12); a failed quest closes them, and Purple-lib's `restore` ran then (the tester's preview closed), through which of the two closing paths is unread. TESTING.md step 4 checks the `closed` call there through Please do Better's `Saved:` line.
-- Whether tone 4 suits L/R.
-- The L/R guide hint has not been seen in game: it needs two registered mods; Purple-lib Tester registers two sets.
+- The list has not run: entering a set from slot 0x84 and B back from slot 0x94 are read from the bytes only. Paging the list needs more than eight sets; the test setup has four.
 - Whether the game's repeat word steps at a comfortable speed for long rows (unseen).
 - An API to open a help topic directly (`0x65ed60(category, topic)`) is not offered: for a topic with `open` it would close the help inside `0x5ab188`, which then still runs its screen effect `0xdc1424` (unread whether that leaves the effect on).

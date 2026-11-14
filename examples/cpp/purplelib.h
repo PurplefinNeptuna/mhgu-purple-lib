@@ -127,14 +127,14 @@ typedef struct {
     uint32_t flags;
 } PurpleLibOptionRow;
 
-/* Your Mod Options page set. The window shows eight rows a page; L and R switch between the mods
- * that registered one. */
+/* Your Mod Options page set. The window shows eight rows a page; Mod Options lists every
+ * registered set by its title, and A on that row opens it. */
 typedef struct {
     /* sizeof(PurpleLibOptions): 40 on the Switch. */
     uint32_t size;
     /* Passed back unchanged to every callback. */
     void *context;
-    /* The window title, usually your mod's name. */
+    /* The window title and the set's row in the list, usually your mod's name. */
     const char *(*title)(void *context, uint32_t language);
     /* 1..255 rows, fixed at registration. */
     uint32_t row_count;

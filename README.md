@@ -12,7 +12,7 @@ supports it, such as Please do Better.
 ## Installation
 
 1. Close the emulator.
-2. Extract `purple-lib-r19.zip`.
+2. Extract `purple-lib-r20.zip`.
 3. Copy the whole `Purple-lib` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -25,22 +25,23 @@ When at least one installed mod uses Purple-lib, choosing **Options** in the sta
 small menu with two rows:
 
 - **Options** opens the game's Options as before.
-- **Mod Options** opens the same window with your mods' settings, one page set per mod.
+- **Mod Options** opens the same window on a list of your mods, one row each. Choose a mod to
+  open its settings.
 
 | Action | Input |
 | --- | --- |
 | Move between rows | Up and Down |
 | Turn a page | Left and Right |
-| Switch to the next or previous mod | R or L |
+| Open a mod's settings | A on its name in the list |
+| Go back to the list | B on a mod's settings |
 | Change a setting | A, then Left and Right (hold to keep stepping) |
 | Keep the new setting | A |
 | Put the setting back as it was | B while changing it |
 | Open the page's own help, when it has one | (−), or (+) if you swapped them in the game's settings |
-| Close the window | B |
+| Close the window | B on the list |
 
-A setting takes effect as soon as you change it with Left or Right. With two or more mods, the
-button guide shows L and R for the previous and next mod. If you swapped L and R with ZL and ZR in
-the game's settings, use ZL and ZR instead.
+A setting takes effect as soon as you change it with Left or Right. The list turns pages like
+the settings do, eight mods to a page, and B on a mod's settings returns to that mod's row.
 
 Purple-lib's own text follows the game's language: English, French, Spanish, German, Italian,
 and Traditional and Simplified Chinese. Each mod's pages and topics are in the languages that mod

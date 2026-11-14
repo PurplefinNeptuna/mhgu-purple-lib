@@ -39,7 +39,7 @@ def verify():
         expected=bytes(ast.literal_eval('['+raw+']'));offset=int(offset,16)
         if len(expected)!=64 or image[offset:offset+64]!=expected: raise ValueError('Signature mismatch: '+hex(offset))
         windows.append(offset)
-    if len(windows)!=34 or len(HOOKS)!=11 or windows!=[entry[0] for entry in WINDOWS] or windows[-1]!=0x172e52c:
+    if len(windows)!=31 or len(HOOKS)!=11 or windows!=[entry[0] for entry in WINDOWS] or windows[-1]!=0x172e52c:
         raise ValueError('Signature table differs from scripts/windows.py')
     for index,entry in enumerate(WINDOWS[:len(HOOKS)]):
         if f'pub const {entry[2]}: usize = {index};' not in source: raise ValueError('Hook index differs from scripts/windows.py: '+entry[2])
@@ -76,5 +76,5 @@ def verify():
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':[hex(w) for w in windows],
         'hook_addresses':[hex(h) for h in HOOKS],'hook_abi_bytes':24,'ordinary_hook_slot_bytes':16,'text_relocations':False,
         'ge_affecting_instructions':0,'runtime_test':'NOT RUN'})
-    print('PASS: native imports, C++ example, 34 game windows, 10 vtable slots, GE audit, exports and payload inventory')
+    print('PASS: native imports, C++ example, 31 game windows, 10 vtable slots, GE audit, exports and payload inventory')
 if __name__=='__main__': verify()

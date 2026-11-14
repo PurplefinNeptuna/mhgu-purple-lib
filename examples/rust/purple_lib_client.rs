@@ -166,15 +166,15 @@ pub struct OptionRow {
     pub flags: u32,
 }
 
-/// Your Mod Options page set. The window shows eight rows a page; L and R switch between the mods
-/// that registered one.
+/// Your Mod Options page set. The window shows eight rows a page; Mod Options lists every
+/// registered set by its title, and A on that row opens it.
 #[repr(C)]
 pub struct Options {
     /// `size_of::<Options>()`: 40 on the Switch.
     pub size: u32,
     /// Passed back unchanged to every callback.
     pub context: *mut c_void,
-    /// The window title, usually your mod's name.
+    /// The window title and the set's row in the list, usually your mod's name.
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
     /// 1..=255 rows, fixed at registration.
     pub row_count: u32,

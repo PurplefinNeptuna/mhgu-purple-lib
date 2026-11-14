@@ -16,7 +16,7 @@ fn word(window: &[u8; 64], index: usize) -> u32 {
 fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
     let targets = [0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab7c0, 0x5ababc, 0x5aa968, 0xbaade4];
     assert_eq!(SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(), targets);
-    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, CURSOR_MODE, HELP_OPEN, HELP_BUTTON, CAPTION, NO_HELP_SET, NO_HELP_CLEAR, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, L_MASK, R_MASK, TEXT_SET, BODY_SET, HELP_CLOSE] {
+    for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, CURSOR_MODE, HELP_OPEN, HELP_BUTTON, CAPTION, NO_HELP_SET, NO_HELP_CLEAR, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, TEXT_SET, BODY_SET, HELP_CLOSE] {
         assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
     }
     assert_eq!(SIGNATURES.last().unwrap().0, 0x172e52c, "build note last");
@@ -43,10 +43,6 @@ fn the_windows_hold_the_instructions_the_contracts_rest_on() {
     assert_eq!([word(at(0x674da0), 0), word(at(0x674da0), 1), word(at(0x674da0), 2)], [0xe92d_4070, 0xe1a0_4000, 0xe594_0058]);
     // Close helper: push {r4, lr}; mov r1, #31 (object 31, the Options window).
     assert_eq!([word(at(0x674e7c), 0), word(at(0x674e7c), 1)], [0xe92d_4010, 0xe3a0_101f]);
-    // L and R masks: mov r0, #0x400 / #0x800 (swapped), movweq r0, #0x100 / #0x200 when the
-    // swap byte +0x446e is 0.
-    assert_eq!([word(at(L_MASK), 5), word(at(L_MASK), 7)], [0xe3a0_0b01, 0x0300_0100]);
-    assert_eq!([word(at(R_MASK), 5), word(at(R_MASK), 7)], [0xe3a0_0b02, 0x0300_0200]);
 }
 
 #[test]
@@ -98,12 +94,12 @@ fn the_popup_positions_are_the_rows_purple_lib_shows_as_three_labels() {
 }
 
 #[test]
-fn l_and_r_wrap_between_sets() {
-    assert_eq!(next_set(0, 2, true), 1);
-    assert_eq!(next_set(1, 2, true), 0);
-    assert_eq!(next_set(0, 2, false), 1);
-    assert_eq!(next_set(0, 1, true), 0);
-    assert_eq!(next_set(0, 0, false), 0);
+fn the_list_cursor_returns_to_the_set_it_opened() {
+    for set in [0, 7, 8, 127] {
+        let (page, row) = list_position(set);
+        assert_eq!(row_index(page, row), set);
+    }
+    assert_eq!(list_position(9), (1, 1));
     assert_eq!(shown_value(3, 4), 3);
     assert_eq!(shown_value(4, 4), 0);
 }
@@ -704,13 +700,11 @@ fn every_language_maps_from_the_game_byte_and_unknown_is_english() {
 #[test]
 fn mod_stays_mod_in_every_language_and_every_string_fits() {
     for language in 0..text::LANGUAGES {
-        for word in [text::MOD_OPTIONS[language], text::GUIDE_PREVIOUS[language], text::GUIDE_NEXT[language], text::MOD_OPTIONS_HELP[language], text::GUIDE_HELP[language]] {
+        for word in [text::MOD_OPTIONS[language], text::MOD_OPTIONS_HELP[language], text::GUIDE_HELP[language]] {
             let word = word.to_str().unwrap();
             assert!(word.contains("Mod"), "{word}");
         }
         assert!(text::columns(text::MOD_OPTIONS[language].to_str().unwrap()) <= 16, "submenu row width");
-        assert!(text::columns(text::GUIDE_PREVIOUS[language].to_str().unwrap()) <= 12, "guide label width");
-        assert!(text::columns(text::GUIDE_NEXT[language].to_str().unwrap()) <= 12, "guide label width");
         assert!(text::columns(text::GUIDE_HELP[language].to_str().unwrap()) <= 12, "guide label width");
         assert!(text::columns(text::MOD_OPTIONS_HELP[language].to_str().unwrap()) <= 48, "help bar line");
     }

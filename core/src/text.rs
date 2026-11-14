@@ -33,12 +33,6 @@ pub static MOD_OPTIONS_HELP: [&CStr; LANGUAGES] = [
     c"更改已安装Mod的设置。",
 ];
 
-/// Button guide labels while Mod Options shows two or more mods: L and R switch between them.
-pub static GUIDE_PREVIOUS: [&CStr; LANGUAGES] =
-    [c"Prev. Mod", c"Mod préc.", c"Mod ant.", c"Vorh. Mod", c"Mod prec.", c"上一個Mod", c"上一个Mod"];
-pub static GUIDE_NEXT: [&CStr; LANGUAGES] =
-    [c"Next Mod", c"Mod suiv.", c"Mod sig.", c"Nächst. Mod", c"Mod succ.", c"下一個Mod", c"下一个Mod"];
-
 /// Button guide label while the set on screen has its own help: the help button opens it.
 pub static GUIDE_HELP: [&CStr; LANGUAGES] =
     [c"Mod Help", c"Aide Mod", c"Ayuda Mod", c"Mod-Hilfe", c"Guida Mod", c"Mod說明", c"Mod说明"];

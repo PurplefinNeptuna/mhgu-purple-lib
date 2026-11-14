@@ -45,10 +45,6 @@ pub fn help_line(text: &'static core::ffi::CStr) {
 pub fn help_line_raw(text: *const core::ffi::c_char) {
     unsafe { native!(HELP_BAR, fn(u32, u32, u32, u32, u32, u32, u32))(4, 0, 1, 14, 0, 1, text as u32) }
 }
-/// The pad bits of L and R in the menu view, swapped as the player's L/R setting swaps them.
-pub fn shoulder_masks() -> (u32, u32) {
-    unsafe { (native!(L_MASK, fn() -> u32)(), native!(R_MASK, fn() -> u32)()) }
-}
 /// Write a plain string into a UI part; the UI keeps the pointer, so `text` must stay valid.
 pub fn text_set(object: u32, instance: u32, part: u32, text: *const core::ffi::c_char) {
     unsafe { native!(TEXT_SET, fn(u32, u32, u32, u32))(object, instance, part, text as u32) }
@@ -92,8 +88,4 @@ pub fn guide_layout(guide: u32, preset: u32, flags: u32) {
 /// The help button's guide icon: (−) or, when the game's setting swaps it, (+).
 pub fn help_icon() -> u32 {
     if help_button() == HELP_BUTTON_START { ICON_PLUS } else { ICON_MINUS }
-}
-/// The guide's L and R glyphs: ZL and ZR when the game's L/R setting swaps them.
-pub fn shoulder_icons() -> (u32, u32) {
-    if unsafe { native!(SHOULDER_SWAP, fn() -> u32)() } & 1 != 0 { (ICON_ZL, ICON_ZR) } else { (ICON_L, ICON_R) }
 }

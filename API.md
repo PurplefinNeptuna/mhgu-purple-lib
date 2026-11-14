@@ -127,8 +127,9 @@ its label or value count must stay as they were at that check.
 
 Purple-lib adds Mod Options beside the game's Options once at least one set is registered.
 Mod Options opens the game's own Options window with your rows, eight to a page. Left and Right
-turn the pages, and Right on the last page goes back to the first. L and R switch between the
-registered mods. A row's value changes with A, then Left and Right; it wraps at both ends unless
+turn the pages, and Right on the last page goes back to the first. Mod Options opens on a list of
+the registered sets, one row each with the set's `title`, paged the same way; A opens a set and B
+in a set goes back to the list. A row's value changes with A, then Left and Right; it wraps at both ends unless
 the row has `PURPLELIB_ROW_NO_WRAP`.
 
 Every index the callbacks receive counts from 0: row `index` 0 is the first row of the first
@@ -198,9 +199,8 @@ with its overlay closed, so Y does nothing there.
 
 ### Drawing beside your page
 
-`purplelib_options_shown(options)` is true while the Options window shows your page: from when it
-opens on it or L and R reach it, until L and R leave it or the window closes, the forced close
-included. `purplelib_options_row(options)` is the row under the cursor (0-based, across pages)
+`purplelib_options_shown(options)` is true while the Options window shows your page: from when A on
+the list opens it, until B goes back to the list or the window closes, the forced close included. `purplelib_options_row(options)` is the row under the cursor (0-based, across pages)
 while it does, else -1. Pass the same `PurpleLibOptions` you gave `purplelib_add_options`, so a mod
 with several sets can tell them apart. Both may be called from any thread.
 

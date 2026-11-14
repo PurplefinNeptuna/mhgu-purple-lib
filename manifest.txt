@@ -1,3 +1,3 @@
 mod_name="Purple-lib"
-version="r19"
+version="r20"
 author(s)="PurplefinNeptuna"
