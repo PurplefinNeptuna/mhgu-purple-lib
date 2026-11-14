@@ -2,7 +2,9 @@
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //
 // This file adds one Mod Options page (five rows, with a help topic of its own) and one help topic
-// (two pages) through Purple-lib. The plugin still loads when Purple-lib is not installed. It builds
+// (two pages) through Purple-lib. The plugin still loads when Purple-lib is not installed, and we
+// recommend that yours does its whole job without it too: keep your settings in your own file and
+// treat the Mod Options page as an easier way to change them. It builds
 // like the C++ plugin template: g++ -std=c++17, no exceptions, no RTTI, no standard library. Copy
 // the `purple` namespace into your plugin.cpp, with purplelib_on_register and the Forge callbacks
 // at the bottom of this file, and add purplelib_on_register to the symbols your plugin exports

@@ -3,6 +3,8 @@
 //!
 //! This module adds one Mod Options page (five rows, with a help topic of its own) and one help
 //! topic (two pages) through Purple-lib. The plugin still loads when Purple-lib is not installed.
+//! We recommend that yours does its whole job without it too: keep your settings in your own
+//! file and treat the Mod Options page as an easier way to change them.
 //! Purple-lib puts other mods' settings in the game's own Options window, under Options > Mod
 //! Options, and their topics in the game's help screens. Your plugin does not link against it:
 //! it exports `purplelib_on_register`, which Purple-lib calls with a table of its functions.

@@ -5,6 +5,8 @@
  * Options > Mod Options, and adds their topics to the game's help screens. Your plugin does not
  * link against it: it exports purplelib_on_register, which Purple-lib calls with a table of its
  * functions (example.cpp shows how), so it still loads and works when Purple-lib is not installed.
+ * We recommend keeping Purple-lib optional: your mod should do its whole job without it, with its
+ * settings in its own file and the Mod Options page as an easier way to change them.
  *
  * The rules, in short (Purple-lib's API.md has them in full):
  *

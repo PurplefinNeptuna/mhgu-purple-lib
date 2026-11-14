@@ -6,6 +6,11 @@ against Purple-lib. It exports one function, `purplelib_on_register`, and Purple
 a table of its functions. When Purple-lib is missing nothing calls it, and your mod loads and
 works as before.
 
+We recommend keeping Purple-lib optional: your mod should do its whole job without it. Keep
+your settings in your own file (an INI, say) and read them at start, and treat the Mod Options
+page and help topics as an easier way to change and explain them. Don't make a feature reachable
+only through Purple-lib, and don't list it as a requirement of your mod.
+
 This is API version 3, which Purple-lib r17 and later provide. Purple-lib r16 and earlier never
 call `purplelib_on_register`, so a mod built for this header adds nothing with them.
 
