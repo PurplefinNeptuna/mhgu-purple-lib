@@ -268,5 +268,11 @@
     "user": "\"ok, this works well on eden and mhgurecomp.\"",
     "installed": "On both: purple_lib.nro 54d3cbe7d5d7815c (Purple-lib r17), purple_lib_tester.nro f517c26dee853fd1 (Tester r10), please_do_better.nro a8865074e6ee26a4 (Please do Better r36); each matches its candidate",
     "log": "On both: \"[purple-lib] r17 loaded: 11 hooks; API version 3\", \"[purple-lib-tester] purplelib_on_register: 2 option sets, 2 help topics and 4 page help topics added\", \"[purple-lib] purplelib_on_register called in 1 mods\", \"[please-do-better] settings and help added to Purple-lib\", \"[purple-lib] Mod Options: 3 sets, 6 topics in their own help\", \"help category 5 \\\"Smithy\\\": 12 game topics + 1 added\", \"help category 18 \\\"Village/Hub\\\": 10 game topics + 1 added\"; then tester action, window, page help open and close-report lines. No [purple-lib] warning or error in either log."
+  },
+  "runtime_r17_pdb_r37_2026_11_14": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-14 07:34)",
+    "user": "\"ok its work well in mhgurecomp, the mod logic is not changed so it can directly promoted to ready to distribute without eden tests\" (said of Please do Better r37)",
+    "installed": "purple_lib.nro 54d3cbe7d5d7815c (Purple-lib r17), please_do_better.nro cfdef74943eb68f6 (Please do Better r37), purple_lib_tester.nro f517c26dee853fd1 (Tester r10); each matches its candidate",
+    "log": "\"[purple-lib] r17 loaded: 11 hooks; API version 3\", \"[purple-lib] purplelib_on_register called in 2 mods\", \"[purple-lib] Mod Options: 3 sets, 6 topics in their own help\"; Please do Better's \"Saved:\" lines follow two closes. No [purple-lib] warning or error."
   }
 }

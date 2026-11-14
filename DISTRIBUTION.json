@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "r17: API version 3. At its first update Purple-lib finds purplelib_on_register in every loaded plugin's symbol table and calls it with a table of its functions, so a mod no longer walks memory to find Purple-lib. The seven exports stay, so a version 2 mod that finds them itself still registers.",
   "publication": {
     "published": false,
@@ -11,8 +11,8 @@
   "runtime_platform": "switch",
   "version": "r17",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r17-candidate.zip",
-  "runtime_test": "r17 works on Eden and MHGURecomp with Purple-lib Tester r10 and Please do Better r36 (user report and both logs); not run on Ryubing. See EVIDENCE.json.",
+  "archive": "purple-lib-r17.zip",
+  "runtime_test": "r17 works on Eden and MHGURecomp with Purple-lib Tester r10 and Please do Better r36, and on MHGURecomp with Please do Better r37 (user reports and logs); not run on Ryubing. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -92,7 +92,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r17: pinned toolchain build, 42 core host tests (API version 3: the table's entry order in API.md and the C++ header against api::Api, the Rust example's purplelib_on_register called with that table through the real record reader and checks and with an older version, the symbol reader on this build's NRO and on memory that is no NRO, the export list against the linker list and API.md, records read by size, page help topics, action rows, the input hold, the long-row window, value texts), verify (C++ example built for the Switch defining purplelib_on_register with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
-    "manual_summary": "r17 works on Eden and MHGURecomp with Purple-lib Tester r10 (registered through purplelib_on_register) and Please do Better r36 (found the exports itself)."
+    "manual_summary": "r17 works on Eden and MHGURecomp with Purple-lib Tester r10 (registered through purplelib_on_register) and Please do Better r36 (found the exports itself), and on MHGURecomp with Please do Better r37 (registered through purplelib_on_register)."
   },
   "dependencies": [
     {
@@ -111,6 +111,8 @@
       "sha256": "311653de3a74b1c352a75f749f6c5dc92598d2aa45ba73005ef6344cbec1c6bd"
     }
   },
-  "candidate": "build/purple-lib/candidates/r17/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-11-14",
+    "basis": "The user reported \"ok, this works well on eden and mhgurecomp.\" and, asked whether to promote Purple-lib r17 as well as Please do Better r37, approved: \"promote it too, i forgot\". The promoted bytes are the r17 candidate Eden and MHGURecomp loaded (purple_lib.nro 54d3cbe7d5d7815cbe4c98a527eeb936f8846f9bd6bcf45b73594ef534f7399d, installed hashes match, with Purple-lib Tester r10 and Please do Better r36, then r37 on MHGURecomp). Not shown by those runs: Ryubing or a Switch, a mod built for a later table or a longer record (host tests only), the forced close's save, help grids longer than 13 topics."
+  }
 }

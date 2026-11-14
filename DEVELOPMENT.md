@@ -1,9 +1,10 @@
 # Purple-lib: development
 
-**Current state.** r17 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r17/` that
-works on Eden and MHGURecomp, not yet approved for release. It is API version 3: Purple-lib calls
-each mod's `purplelib_on_register` with a table of its functions. The last release is r16
-(`build/purple-lib/candidates/r16/purple-lib-r16.zip`). Purple-lib Tester
+**Current state.** r17 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r17/` and
+working on Eden and MHGURecomp. It is API version 3: Purple-lib calls each mod's
+`purplelib_on_register` with a table of its functions. The tested candidate stays in
+`build/purple-lib/candidates/r17/`; the release before it is
+`build/purple-lib/candidates/r16/purple-lib-r16.zip`. Purple-lib Tester
 (`mods/purple-lib-tester`) and Please do Better (`mods/please-do-better`) are the clients and the
 examples to copy from. [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
 [results](EVIDENCE.json).
