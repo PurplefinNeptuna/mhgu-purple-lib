@@ -282,5 +282,19 @@
     "verify": "C++ example defines purplelib_on_register and imports nothing, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, exports against link/exported.txt",
     "change": "Help topics 255 in all, 255 a page's own help, 255 a help screen with the game's (r17: 128, 128, 64, 64). The game's cUIOHelp reads the count byte with ldrb and compares unsigned (main+0x5ab550, 0x5abb04, 0x5abbd0, 0x5abcdc), so counts past 127 stay positive. API version 3 unchanged.",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r18_2026_11_14": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-14 08:28)",
+    "user": "\"o working now\", with screenshots: Village/Hub grid page 27 / 27 ending at Extra topic 200, and Purple-lib Test 2's own help page 26 / 26 ending at Extra topic 200",
+    "installed": "purple_lib.nro 833272efd02783fd (Purple-lib r18), purple_lib_tester.nro 0007bcc9499a1ccc (Tester r11), with Please do Better r37; each matches its candidate",
+    "log": [
+      "[purple-lib] r18 loaded: 11 hooks; API version 3",
+      "[purple-lib-tester] r11 loaded",
+      "[purple-lib-tester] purplelib_on_register: 200 extra help topics and 200 extra page help topics added",
+      "[purple-lib] purplelib_on_register called in 2 mods",
+      "[purple-lib] Mod Options: 3 sets, 206 topics in their own help",
+      "[purple-lib] help category 18 \"Village/Hub\": 10 game topics + 201 added"
+    ],
+    "absent": "No topics left out, refused or warning line from purple-lib or the tester"
   }
 }

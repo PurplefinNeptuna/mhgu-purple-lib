@@ -1,7 +1,7 @@
 # Purple-lib: development
 
-**Current state.** r18 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r18/`, not run
-in game. It raises the help topic limits to 255 (all mods together, a page's own help, and a help
+**Current state.** r18 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r18/`, working
+on MHGURecomp; not run on Eden or Ryubing. It raises the help topic limits to 255 (all mods together, a page's own help, and a help
 screen with the game's topics), as many as the game's count byte holds. API version 3 and the
 records are unchanged, so mods built for r17 run unchanged. The last release is r17, accepted on
 Eden and MHGURecomp; its ZIP is `build/purple-lib/candidates/r17/purple-lib-r17.zip`. Purple-lib
@@ -213,8 +213,9 @@ Category 0 is refused: its page view (mode 2) also sets a per-topic picture from
 longer) stay valid. Page text uses `\r\n`, five lines at most. A screen holds 255 topics with the
 game's (`help::MAX_TOPICS`, the most the game's count byte holds; cUIOHelp reads it with `ldrb` and
 compares unsigned, `0x5ab550`, `0x5abb04`, `0x5abbd0`, `0x5abcdc`): past that the later-registered
-topics are left out and logged. The topic grid has been seen with at most 12 topics plus one added
-(Smithy's 12 is the most in categories 1..18); longer grids are unseen.
+topics are left out and logged. The game pages the grid by the count alone: Village/Hub with 211
+topics showed 27 pages and a page help with 202 showed 26, each titled to the last (MHGURecomp). A
+full 255 is unseen.
 
 ## Logs
 

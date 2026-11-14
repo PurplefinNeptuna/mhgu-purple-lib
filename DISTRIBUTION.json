@@ -12,7 +12,7 @@
   "version": "r18",
   "package_name": "Purple-lib",
   "archive": "purple-lib-r18-candidate.zip",
-  "runtime_test": "r18 not run. r17, the release, works on Eden and MHGURecomp. See EVIDENCE.json.",
+  "runtime_test": "r18 works on MHGURecomp with Purple-lib Tester r11's 211-topic Village/Hub screen and 202-topic page help (user report and log); not run on Eden or Ryubing. r17, the release, works on Eden and MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,11 +72,11 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r18 has not run on any emulator",
+    "r18 ran on MHGURecomp only",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
-    "A help screen holds 255 topics with the game's; grids longer than 13 topics are unseen"
+    "A help screen holds 255 topics with the game's; grids of 211 and 202 topics are seen, a full 255 is not"
   ],
   "readme": "mods/purple-lib/README.md",
   "support": {
@@ -100,7 +100,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r18: pinned toolchain build, 42 core host tests (the topic limits at 255 and bytes wide; API version 3: the table's entry order in API.md and the C++ header against api::Api, the Rust example's purplelib_on_register called with that table through the real record reader and checks and with an older version, the symbol reader on this build's NRO and on memory that is no NRO, the export list against the linker list and API.md, records read by size, page help topics, action rows, the input hold, the long-row window, value texts), verify (C++ example built for the Switch defining purplelib_on_register with no imports, 34 game windows and 11 hook indices against scripts/windows.py, 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
-    "manual_summary": "r18 not run. r17 works on Eden and MHGURecomp with Purple-lib Tester r10 (registered through purplelib_on_register) and Please do Better r36 (found the exports itself), and on MHGURecomp with Please do Better r37 (registered through purplelib_on_register)."
+    "manual_summary": "r18 works on MHGURecomp: 211 topics in Village/Hub (27 grid pages) and 202 in Purple-lib Test 2's own help (26 pages), each paged to its last topic. r17 works on Eden and MHGURecomp with Purple-lib Tester r10 (registered through purplelib_on_register) and Please do Better r36 (found the exports itself), and on MHGURecomp with Please do Better r37 (registered through purplelib_on_register)."
   },
   "dependencies": [
     {
