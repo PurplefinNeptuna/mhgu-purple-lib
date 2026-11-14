@@ -84,6 +84,14 @@
     "EVIDENCE.json": "mods/purple-lib/EVIDENCE.json",
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
+  "archives": {
+    "purple-lib-api-r17.zip": {
+      "API.md": "mods/purple-lib/API.md",
+      "examples/cpp/example.cpp": "mods/purple-lib/examples/cpp/example.cpp",
+      "examples/cpp/purplelib.h": "mods/purple-lib/examples/cpp/purplelib.h",
+      "examples/rust/purple_lib_client.rs": "mods/purple-lib/examples/rust/purple_lib_client.rs"
+    }
+  },
   "evidence": {
     "static": [
       "mods/purple-lib/EVIDENCE.json"

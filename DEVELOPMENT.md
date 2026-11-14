@@ -13,9 +13,9 @@ examples to copy from. [Install](README.md); [status](DISTRIBUTION.json); [teste
 
 `./build.sh fetch|doctor|build|test|verify|package|export --output DEST`, as every Rust mod here.
 `package` also writes `purple-lib-api-rN.zip` to the delivery folder, holding only `API.md` and
-`examples/` for other mods' authors. When promoting, list it in `DISTRIBUTION.json` `support`
-(`"purple-lib-api-rN.zip": "build/purple-lib/candidates/rN/delivery/purple-lib-api-rN.zip"`) so
-the release ships it beside the mod ZIP. r17 and earlier releases have none.
+`examples/` for other mods' authors. Releases build the same kit from the tracked files listed in
+`DISTRIBUTION.json` `archives`; when promoting, rename its key to the new version and add any new
+example file there. `package --refresh-support` adds a newly listed archive to an existing release.
 `core/` holds the native layout and pure logic with host tests in `core/tests/`; `src/` the
 plugin. Native constants sit in one core module per game object: `menu` (start menu and session),
 `window` (Options window), `guide` (button guide and UI manager), `pad` and `help`.
