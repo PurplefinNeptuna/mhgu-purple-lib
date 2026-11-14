@@ -1,13 +1,13 @@
 # Purple-lib: development
 
-**Current state.** r18 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r18/`, working
-on MHGURecomp; not run on Eden or Ryubing. It raises the help topic limits to 255 (all mods together, a page's own help, and a help
-screen with the game's topics), as many as the game's count byte holds. API version 3 and the
-records are unchanged, so mods built for r17 run unchanged. The last release is r17, accepted on
-Eden and MHGURecomp; its ZIP is `build/purple-lib/candidates/r17/purple-lib-r17.zip`. Purple-lib
-Tester (`mods/purple-lib-tester`) and Please do Better (`mods/please-do-better`) are the clients
-and the examples to copy from. [Install](README.md); [status](DISTRIBUTION.json); [tester
-steps](TESTING.md); [results](EVIDENCE.json).
+**Current state.** r18 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r18/` and
+working on Eden and MHGURecomp. It holds 255 help topics (all mods together, a page's own help,
+and a help screen with the game's topics), as many as the game's count byte holds, on API version
+3. The tested candidate stays in `build/purple-lib/candidates/r18/`; the release before it is
+`build/purple-lib/candidates/r17/purple-lib-r17.zip`. Purple-lib Tester (`mods/purple-lib-tester`)
+and Please do Better (`mods/please-do-better`) are the clients and the examples to copy from.
+[Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
+[results](EVIDENCE.json).
 
 ## Developing purple-lib
 

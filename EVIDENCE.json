@@ -296,5 +296,19 @@
       "[purple-lib] help category 18 \"Village/Hub\": 10 game topics + 201 added"
     ],
     "absent": "No topics left out, refused or warning line from purple-lib or the tester"
+  },
+  "runtime_r18_eden_2026_11_14": {
+    "emulator": "Eden (eden_log.txt 2026-11-14 08:31)",
+    "user": "\"working in eden, promote it\"",
+    "installed": "purple_lib.nro 833272efd02783fd (Purple-lib r18), purple_lib_tester.nro 0007bcc9499a1ccc (Tester r11), with Please do Better r37; each matches its candidate",
+    "log": [
+      "[purple-lib] r18 loaded: 11 hooks; API version 3",
+      "[purple-lib-tester] r11 loaded",
+      "[purple-lib-tester] purplelib_on_register: 200 extra help topics and 200 extra page help topics added",
+      "[purple-lib] purplelib_on_register called in 2 mods",
+      "[purple-lib] Mod Options: 3 sets, 206 topics in their own help",
+      "[purple-lib] help category 18 \"Village/Hub\": 10 game topics + 201 added"
+    ],
+    "absent": "No [purple-lib] or tester warning or error; the log's two errors are a shader driver range and World Sharpness Gauge r70"
   }
 }
