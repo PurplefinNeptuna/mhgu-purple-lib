@@ -12,7 +12,7 @@
   "version": "r20",
   "package_name": "Purple-lib",
   "archive": "purple-lib-r20-candidate.zip",
-  "runtime_test": "r20 has not run. r19, the last accepted build, works on MHGURecomp with Purple-lib Tester r12 and Damage Numbers r44; r18 works on Eden and MHGURecomp. See EVIDENCE.json.",
+  "runtime_test": "r20 works on MHGURecomp with Purple-lib Tester r12 and Damage Numbers r47: the list, A into a page and B back (user report and log); not run on Eden or Ryubing, list paging unseen. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +72,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r20 has not run on any emulator",
+    "r20 ran on MHGURecomp only, with four sets (one list page)",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -100,7 +100,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r20: pinned toolchain build, 42 core host tests (the list position round trip replaces the L/R wrap test; the r19 checks), verify (C++ example built for the Switch defining purplelib_on_register with no imports, 31 game windows (the L/R mask and shoulder-swap windows removed), 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
-    "manual_summary": "r20 not run. r19 works on MHGURecomp with Purple-lib Tester r12 (help_shown hides its preview) and Damage Numbers r44. r18 works on Eden and MHGURecomp with Purple-lib Tester r11 and Please do Better r37."
+    "manual_summary": "r20 works on MHGURecomp with Purple-lib Tester r12 and Damage Numbers r47 (four sets). r19 works on MHGURecomp; r18 on Eden and MHGURecomp with Purple-lib Tester r11 and Please do Better r37."
   },
   "dependencies": [
     {

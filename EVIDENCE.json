@@ -334,5 +334,20 @@
       "[purple-lib] help category 18 \"Village/Hub\": 10 game topics + 1 added"
     ],
     "absent": "No [purple-lib] or tester warning or error"
+  },
+  "static_r20": "Pinned toolchain build, 42 core host tests, verify (31 game windows, 10 vtable slots, imports, exports, GE audit, payload inventory); candidate purple_lib.nro 3fd14f3359954fdc94d761314d354a5053bc8f686e7c12289dc9cb5a88c4ec9c.",
+  "runtime_r20_2026_11_14": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-14 12:18)",
+    "user": "\"works good\"",
+    "installed": "purple_lib.nro 3fd14f3359954fdc (Purple-lib r20), purple_lib_tester.nro 056dce73800b7eee (Tester r12), damage_numbers.nro d6ec2465936bf15f (Damage Numbers r47); each matches its candidate",
+    "log": [
+      "[purple-lib] r20 loaded: 11 hooks; API version 4",
+      "[purple-lib-tester] r12 loaded",
+      "[purple-lib-tester] purplelib_on_register: 2 option sets, 2 help topics and 4 page help topics added",
+      "[purple-lib] purplelib_on_register called in 3 mods",
+      "[purple-lib] Mod Options: 4 sets, 13 topics in their own help"
+    ],
+    "absent": "No [purple-lib] or tester warning or error",
+    "not_shown": "List paging (4 sets, one page); Eden and Ryubing"
   }
 }
