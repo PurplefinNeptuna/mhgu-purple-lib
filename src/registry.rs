@@ -3,12 +3,12 @@
 //! The exports only store a copy: they work before Purple-lib's own `forge_onInit` has run.
 use crate::native::base;
 use crate::platform::{byte, word};
-use core::sync::atomic::{AtomicU8, AtomicU32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 use purple_lib_core::api::{self, Help, Options, OptionRow, Registry, SetHelp};
 use purple_lib_core::nro::nro_symbol;
 use purple_lib_core::pages::MAX_ROWS;
 use purple_lib_core::values::Shape;
-use purple_lib_core::{menu::*};
+use purple_lib_core::{menu::*, text};
 
 /// The key of a set is the address of the record its mod passed to `purplelib_add_options`: what
 /// `purplelib_options_shown`, `purplelib_options_row` and `purplelib_add_set_help` are asked about.
@@ -118,10 +118,34 @@ pub extern "C" fn purplelib_add_set_help(options: *const Options, help: *const H
     counted(added)
 }
 
-/// The game's language byte as the session holds it; 0 (English) before the session exists.
+/// Set by `check_korean` when the game's English text is a Korean patch's.
+static KOREAN: AtomicBool = AtomicBool::new(false);
+/// Whether `check_korean` has decided (once the item text table is loaded).
+static KOREAN_CHECKED: AtomicBool = AtomicBool::new(false);
+
+/// The language value Purple-lib uses and passes to the mods: the session's language byte, 0
+/// (English) before the session exists, and `text::KOREAN` (6) instead of English under a Korean
+/// patch.
 pub fn language() -> u32 {
     let session = word(base() + SESSION_CELL);
-    if session == 0 { 0 } else { byte(session + SESSION_LANGUAGE) as u32 }
+    let byte = if session == 0 { 0 } else { byte(session + SESSION_LANGUAGE) as u32 };
+    if text::language_index(byte) == 0 && KOREAN.load(Ordering::Relaxed) { text::KOREAN } else { byte }
+}
+
+/// Looks for a Korean patch in the game's item text until that table is loaded, from
+/// `forge_onUpdate`. Returns the outcome once, when it is decided, for the log.
+pub fn check_korean() -> Option<text::Patch> {
+    if KOREAN_CHECKED.load(Ordering::Relaxed) {
+        return None;
+    }
+    let table = word(base() + text::ITEM_TEXT_CELL);
+    let patch = text::korean_patch(&mut crate::platform::Process, table);
+    if patch == text::Patch::NotLoaded {
+        return None;
+    }
+    KOREAN.store(patch == text::Patch::Korean, Ordering::Relaxed);
+    KOREAN_CHECKED.store(true, Ordering::Relaxed);
+    Some(patch)
 }
 
 /// One row as the set's mod describes it now, checked. The record starts zeroed.

@@ -98,6 +98,8 @@ enum {
     PURPLELIB_ITALIAN = 5,
     PURPLELIB_CHINESE_TRADITIONAL = 7,
     PURPLELIB_CHINESE_SIMPLIFIED = 8,
+    /* A Korean patch over the game's English text (Purple-lib r21 and later; English before). */
+    PURPLELIB_KOREAN = 6,
 };
 
 /* One row of your Mod Options page, filled by your `row` callback. Purple-lib zeroes it before

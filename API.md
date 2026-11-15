@@ -269,12 +269,17 @@ Strings are UTF-8.
 `language` is the game's language byte at the time of the call. Return your English text for any
 language you do not translate; Purple-lib shows whatever string you return.
 
+The game has no Korean of its own. A Korean patch replaces the game's English text, so the game's
+byte reads English; Purple-lib r21 and later find the patch and pass 6 instead. Earlier versions
+pass the English byte, so a mod that translates into Korean shows English with them.
+
 | Value | Language |
 | --- | --- |
 | 2 | French |
 | 3 | Spanish |
 | 4 | German |
 | 5 | Italian |
+| 6 | Korean (a Korean patch over the English text) |
 | 7 | Traditional Chinese |
 | 8 | Simplified Chinese |
 | anything else | English |

@@ -12,7 +12,7 @@ supports it, such as Please do Better.
 ## Installation
 
 1. Close the emulator.
-2. Extract `purple-lib-r20.zip`.
+2. Extract `purple-lib-r21.zip`.
 3. Copy the whole `Purple-lib` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -44,7 +44,7 @@ A setting takes effect as soon as you change it with Left or Right. The list tur
 the settings do, eight mods to a page, and B on a mod's settings returns to that mod's row.
 
 Purple-lib's own text follows the game's language: English, French, Spanish, German, Italian,
-and Traditional and Simplified Chinese. Each mod's pages and topics are in the languages that mod
+and Traditional and Simplified Chinese, and Korean with a Korean patch installed. Each mod's pages and topics are in the languages that mod
 supports.
 
 A mod can also add a row that opens its own window, such as a list or an editor, on top of the

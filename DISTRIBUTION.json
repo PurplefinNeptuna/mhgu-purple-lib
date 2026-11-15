@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "READY_TO_DISTRIBUTE",
-  "reason": "r20: Mod Options opens on a list of the registered sets, one row each by its title; A opens a set and B in a set goes back to the list, replacing L/R switching. The API (version 4) and the records are unchanged.",
+  "status": "DEVELOPMENT",
+  "reason": "r21: under a Korean patch (which replaces the English text, so the game's language byte reads English) Purple-lib's own words are Korean and mods get language 6, found from the game's loaded item text. The API (version 4) and the records are unchanged.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r20",
+  "version": "r21",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r20.zip",
-  "runtime_test": "r20 works on MHGURecomp with Purple-lib Tester r13 (a full 128-set registry, 16 list pages), Damage Numbers r47 and Please do Better r37 (user report and log); not run on Eden or Ryubing. r18 works on Eden and MHGURecomp. See EVIDENCE.json.",
+  "archive": "purple-lib-r21-candidate.zip",
+  "runtime_test": "r21 has not run. r20, the last accepted build, works on MHGURecomp with Purple-lib Tester r13, Damage Numbers r47 and Please do Better r37; r18 works on Eden and MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +72,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r20 ran on MHGURecomp only; not on Eden, Ryubing or a Switch (r18, with L/R instead of the list, ran on Eden and MHGURecomp)",
+    "r21 has not run on any emulator; the Korean check (item text cell 0x18583ac) is from static research and the patch's files only",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -85,7 +85,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r20.zip": {
+    "purple-lib-api-r21.zip": {
       "API.md": "mods/purple-lib/API.md",
       "examples/cpp/example.cpp": "mods/purple-lib/examples/cpp/example.cpp",
       "examples/cpp/purplelib.h": "mods/purple-lib/examples/cpp/purplelib.h",
@@ -99,8 +99,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r20: pinned toolchain build, 42 core host tests (the list position round trip replaces the L/R wrap test; the r19 checks), verify (C++ example built for the Switch defining purplelib_on_register with no imports, 31 game windows (the L/R mask and shoulder-swap windows removed), 10 vtable slots, imports, exports against link/exported.txt, GE audit, payload inventory).",
-    "manual_summary": "r20 works on MHGURecomp with Purple-lib Tester r13 (128 sets: 124 of its 130 extra sets taken, 6 calls refused, 16 list pages), Damage Numbers r47 and Please do Better r37. r18 works on Eden and MHGURecomp."
+    "static_summary": "r21: pinned toolchain build, 43 core host tests (the Korean probe on item text string 2 with the 1.4.0 and MHGU-Korean 1.0.5 strings, a CJK non-Korean string, an unloaded, short or unreadable table and a cut string; language 6 maps to Korean; Korean words fit their widths; the r20 checks), verify.",
+    "manual_summary": "r21 not run. r20 works on MHGURecomp with Purple-lib Tester r13 (128 sets, 16 list pages), Damage Numbers r47 and Please do Better r37. r18 works on Eden and MHGURecomp."
   },
   "dependencies": [
     {
@@ -111,16 +111,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r20/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "3fd14f3359954fdc94d761314d354a5053bc8f686e7c12289dc9cb5a88c4ec9c"
+      "source": "build/purple-lib/candidates/r21/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "06e0c847f5dd0fe16fbdf5b217ac23603efecb1a41457d163b08ecdeaf48f939"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r20/package/manifest.txt",
-      "sha256": "bfdf2519917302547f5475cc4d864cbff9ddd214296f740bacc7886b722a3154"
+      "source": "build/purple-lib/candidates/r21/package/manifest.txt",
+      "sha256": "fe73d4318a0c8b2b09a27b0e748304baf0d6043c61be81d1b31fc294d24cda90"
     }
   },
-  "approval": {
-    "date": "2026-11-14",
-    "basis": "After the MHGURecomp run with Purple-lib Tester r13, Damage Numbers r47 and Please do Better r37, the user approved: \"ok purple-lib works perfectly, please promote\". The promoted bytes are the r20 candidate MHGURecomp loaded (purple_lib.nro 3fd14f3359954fdc94d761314d354a5053bc8f686e7c12289dc9cb5a88c4ec9c, installed hash matches). Not shown by that run: Eden, Ryubing or a Switch with r20, the forced close's save."
-  }
+  "candidate": "build/purple-lib/candidates/r21/delivery",
+  "candidate_builder": "scripts/build.py"
 }

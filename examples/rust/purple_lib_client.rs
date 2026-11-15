@@ -242,7 +242,8 @@ pub struct Api {
 }
 
 /// The game's language byte, as the callbacks receive it: 2 French, 3 Spanish, 4 German,
-/// 5 Italian, 7 Traditional and 8 Simplified Chinese, anything else English. Return your English
+/// 5 Italian, 7 Traditional and 8 Simplified Chinese, 6 Korean (a Korean patch over the English
+/// text; Purple-lib r21 and later), anything else English. Return your English
 /// text for any language you do not translate: Purple-lib shows whatever you return.
 const FRENCH: u32 = 2;
 

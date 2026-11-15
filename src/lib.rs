@@ -143,6 +143,13 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     if !ACTIVE.load(Ordering::Acquire) {
         return;
     }
+    // Before the first freeze, so the mods' first calls already get Korean when the table is loaded.
+    match registry::check_korean() {
+        Some(text::Patch::Korean) => log::info!("{TAG} Korean patch: the game's English item text is Korean; language {}", text::KOREAN),
+        Some(text::Patch::NotKorean) => log::info!("{TAG} no Korean patch"),
+        Some(text::Patch::Unreadable) => log::warn!("{TAG} item text table unreadable; no Korean patch check"),
+        _ => {}
+    }
     if !FROZEN.swap(true, Ordering::AcqRel) {
         freeze();
     }
