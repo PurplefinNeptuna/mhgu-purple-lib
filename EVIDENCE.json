@@ -366,5 +366,21 @@
       "[purple-lib] Mod Options: 128 sets, 13 topics in their own help"
     ],
     "meaning": "The registry held 128 sets and refused the 6 past it; the list had 128 rows on 16 pages. Call order followed load_order.txt: Damage Numbers, Please do Better, the tester."
+  },
+  "static_r21": "Pinned toolchain build, 43 core host tests (the Korean probe on item text string 2 with the 1.4.0 and MHGU-Korean 1.0.5 strings), verify (31 game windows, 10 vtable slots, imports, exports, GE audit, payload inventory); candidate purple_lib.nro 06e0c847f5dd0fe16fbdf5b217ac23603efecb1a41457d163b08ecdeaf48f939.",
+  "runtime_r21_korean_2026_11_16": {
+    "emulator": "Eden (eden_log.txt 2026-11-16 08:22) and MHGURecomp (recomplog.txt 2026-11-16 08:32), MHGU_Korean 1.0.5 enabled",
+    "user": "\"it worked on both eden and recomp, please ignore the crash it caused by other mod, but its working here, and please promote\"",
+    "installed": "purple_lib.nro 06e0c847f5dd0fe1 (Purple-lib r21) in Eden's load folder and MHGURecomp's mods folder, matching the candidate; with Damage Numbers r48, Please do Better r37 and MHGU-DPS-Meter",
+    "log": [
+      "[purple-lib] r21 loaded: 11 hooks; API version 4",
+      "mhgu-dps-meter: purple-lib page registered (API v4)",
+      "[damage-numbers] settings and help added to Purple-lib",
+      "[please-do-better] settings and help added to Purple-lib",
+      "[purple-lib] purplelib_on_register called in 3 mods",
+      "[purple-lib] Mod Options: 3 sets, 9 topics in their own help",
+      "[purple-lib] Korean patch: the game's English item text is Korean; language 6"
+    ],
+    "meaning": "The Korean check found the patch on both hosts. Its line comes after the freeze lines on both, so the item text cell was still 0 at Purple-lib's first update and the mods' first calls got English. The user reported a crash caused by another mod and asked to set it aside; it is not examined here. Not shown: a run without the patch (`no Korean patch`), Ryubing, a Switch."
   }
 }

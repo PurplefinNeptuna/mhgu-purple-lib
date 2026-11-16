@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "r21: under a Korean patch (which replaces the English text, so the game's language byte reads English) Purple-lib's own words are Korean and mods get language 6, found from the game's loaded item text. The API (version 4) and the records are unchanged.",
   "publication": {
     "published": false,
@@ -11,8 +11,8 @@
   "runtime_platform": "switch",
   "version": "r21",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r21-candidate.zip",
-  "runtime_test": "r21 has not run. r20, the last accepted build, works on MHGURecomp with Purple-lib Tester r13, Damage Numbers r47 and Please do Better r37; r18 works on Eden and MHGURecomp. See EVIDENCE.json.",
+  "archive": "purple-lib-r21.zip",
+  "runtime_test": "r21 works on Eden and MHGURecomp with MHGU_Korean 1.0.5, Damage Numbers r48, Please do Better r37 and MHGU-DPS-Meter: the Korean patch found, Purple-lib's words in Korean (user report and log); not run without the patch, nor on Ryubing. r20 works on MHGURecomp with Purple-lib Tester r13. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +72,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r21 has not run on any emulator; the Korean check (item text cell 0x18583ac) is from static research and the patch's files only",
+    "r21 ran on Eden and MHGURecomp with the Korean patch only; not without it, nor on Ryubing or a Switch (r20, the same apart from Korean, ran on MHGURecomp with a full registry)",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -100,7 +100,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r21: pinned toolchain build, 43 core host tests (the Korean probe on item text string 2 with the 1.4.0 and MHGU-Korean 1.0.5 strings, a CJK non-Korean string, an unloaded, short or unreadable table and a cut string; language 6 maps to Korean; Korean words fit their widths; the r20 checks), verify.",
-    "manual_summary": "r21 not run. r20 works on MHGURecomp with Purple-lib Tester r13 (128 sets, 16 list pages), Damage Numbers r47 and Please do Better r37. r18 works on Eden and MHGURecomp."
+    "manual_summary": "r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5 (Korean patch found after the first update; 3 mods, 3 sets). r20 works on MHGURecomp with Purple-lib Tester r13 (128 sets, 16 list pages). r18 works on Eden and MHGURecomp."
   },
   "dependencies": [
     {
@@ -119,6 +119,8 @@
       "sha256": "fe73d4318a0c8b2b09a27b0e748304baf0d6043c61be81d1b31fc294d24cda90"
     }
   },
-  "candidate": "build/purple-lib/candidates/r21/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-11-16",
+    "basis": "After the Eden and MHGURecomp runs with MHGU_Korean 1.0.5, the user approved: \"it worked on both eden and recomp, please ignore the crash it caused by other mod, but its working here, and please promote\". The promoted bytes are the r21 candidate both hosts loaded (purple_lib.nro 06e0c847f5dd0fe16fbdf5b217ac23603efecb1a41457d163b08ecdeaf48f939, installed hashes match). Not shown by those runs: a run without the patch, Ryubing or a Switch with r21, the forced close's save."
+  }
 }

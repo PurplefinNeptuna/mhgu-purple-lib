@@ -1,10 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r21 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r21/`, not run
-yet: under a Korean patch Purple-lib's own words are Korean and mods get language 6. The API stays
-version 4. The last gameplay-accepted build is r20 (works on MHGURecomp; its ZIP is in
-`build/purple-lib/candidates/r20/`). Purple-lib Tester (`mods/purple-lib-tester`), Please do Better
-(`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, the only version 4 user)
+**Current state.** r21 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r21/` and
+working on Eden and MHGURecomp with the MHGU_Korean patch: Purple-lib's own words are Korean and
+mods get language 6. Not run without the patch. The API stays version 4. The tested candidate stays
+in `build/purple-lib/candidates/r21/`; the release before it is
+`build/purple-lib/candidates/r20/purple-lib-r20.zip`. Purple-lib Tester (`mods/purple-lib-tester`), Please do Better
+(`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, this workspace's version 4 user)
 are the clients and the examples to copy from.
 [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
 [results](EVIDENCE.json).
@@ -136,7 +137,8 @@ first `freeze`, reads the item text table at cell `0x18583ac` (`rGUIMessage`: co
 array `+0x98`, as `0xb84114`) and looks for a Hangul syllable in string 2 (`text::korean_patch`):
 1.4.0 has "Book of Combos 1", the patch "조합서① 입문편" (itemData_eng: 0 of 5982 Hangul strings
 in 1.4.0, 5979 under the patch). Cell 0 means not loaded: it asks again next update; the first
-other answer is final and logged. The cell's one store is `0x193680` in the item setup `0x19355c`,
+other answer is final and logged. On Eden and MHGURecomp the cell is still 0 at the first update, so
+the decision comes after `freeze` and the mods' first calls (the row shapes) get English. The cell's one store is `0x193680` in the item setup `0x19355c`,
 boot state 7 (`0xb450`, from `0xab58`). Then `language()` gives `text::KOREAN` (6) where the byte
 means English, to Purple-lib's text and to the mods' callbacks; the game itself sends byte 6 to its
 English case (`0x37a2e4`). The patch's own plugin exports only the standard `forge_*` names, so no
