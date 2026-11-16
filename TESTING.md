@@ -2,16 +2,16 @@
 
 r21 adds Korean: with a Korean patch installed (MHGU_Korean), Purple-lib's own words are in
 Korean and mods receive language 6 instead of English. Everything else is r20's. The API stays
-version 4. Install Purple-lib Tester r13, Please do Better r37 and Damage Numbers r47 beside it,
-with the tester last in MHGURecomp's `mods/load_order.txt`. Run once with MHGU_Korean enabled
+version 4. Install Purple-lib Tester r14, Please do Better r37 and Damage Numbers r47 beside it.
+Run once with MHGU_Korean enabled
 and once without it.
 
 ## Steps
 
-1. Check the log for `purplelib_on_register called in 3 mods` and `Mod Options: 128 sets` (the
-   tester fills the rest of the 128 with its extra sets).
+1. Check the log for `purplelib_on_register called in 3 mods` and `Mod Options: 12 sets` (the
+   tester's 2 sets and 8 extra sets, one each from the other two).
 2. Open **Options > Mod Options**. The window is titled "Mod Options" and lists Damage Numbers,
-   Please do Better, Purple-lib Test, Purple-lib Test 2 and the extra sets on 16 pages, with "Change the settings of your
+   Please do Better, Purple-lib Test, Purple-lib Test 2 and the extra sets on 2 pages, with "Change the settings of your
    installed Mods." in the help bar. The button guide shows no L or R, and neither the tester's
    preview nor the Damage Numbers frame is on screen.
 3. Move to Please do Better and press A: its page opens on its first row. Press B: the list is
@@ -47,8 +47,7 @@ All start with `[purple-lib]`.
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
 | `no Korean patch` | The item text is the game's English |
 | `purplelib_on_register called in 3 mods` | Mods that asked for the API were called: the tester, Please do Better r37 and Damage Numbers |
-| `Mod Options: 128 sets, 13 topics in their own help` | Pages and page help topics that passed the check (the tester 2 sets, 124 extra sets and 4 topics, Please do Better 1 and 2, Damage Numbers 1 and 7) |
-| `6 registration calls refused (malformed record or registry full)` | With the tester r13: its 6 extra sets past the 128 |
+| `Mod Options: 12 sets, 13 topics in their own help` | Pages and page help topics that passed the check (the tester 2 sets, 8 extra sets and 4 topics, Please do Better 1 and 2, Damage Numbers 1 and 7) |
 | `no Mod Options registered; Options opens the game's Options` | Nothing registered |
 | `help category 18 "Village/Hub": 10 game topics + 1 added` | Registered help topics went in (also category 5, Smithy) |
 | `registration calls refused`, `refused at the check`, `help topics not added`, `topics left out` | A mod's registration was refused: send the log |
