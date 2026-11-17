@@ -382,5 +382,20 @@
       "[purple-lib] Korean patch: the game's English item text is Korean; language 6"
     ],
     "meaning": "The Korean check found the patch on both hosts. Its line comes after the freeze lines on both, so the item text cell was still 0 at Purple-lib's first update and the mods' first calls got English. The user reported a crash caused by another mod and asked to set it aside; it is not examined here. Not shown: a run without the patch (`no Korean patch`), Ryubing, a Switch."
+  },
+  "static_r22": "Pinned toolchain build, 43 core host tests (hook targets include sFestaPad::move 0x3ddf1c and the town avatar controls 0x792728), verify (33 game windows, 10 vtable slots, imports, exports, GE audit, payload inventory); candidate purple_lib.nro e9c77ab7b42f8d78bbcbdf2d057e096bf1d07f7c674c06ee1dbbc34f3b45ca98.",
+  "runtime_r22_actions_hold_2026_11_17": {
+    "emulator": "Eden (eden_log.txt 2026-11-17 17:29) and MHGURecomp 0.17.5 (recomplog.txt 2026-11-17 17:27)",
+    "user": "\"okay, works on both eden and recomp, promote it\"",
+    "installed": "purple_lib.nro e9c77ab7b42f8d78 (Purple-lib r22) in Eden's load folder and MHGURecomp's mods folder, matching the candidate; with Purple-lib Tester r14",
+    "log": [
+      "[actions] translators hooked",
+      "[purple-lib] r22 loaded: 13 hooks; API version 4",
+      "[purple-lib] purplelib_on_register called in 5 mods",
+      "[purple-lib] Mod Options: 14 sets, 13 topics in their own help",
+      "[purple-lib-tester] Purple-lib Test 2: action called for row 1",
+      "[purple-lib-tester] window closed after 268 frames"
+    ],
+    "meaning": "Both hosts loaded r22; MHGURecomp had its game actions on (\"translators hooked\"; 7 mods, 17 sets there). The tester's action and window-closed lines are in the Eden log; MHGURecomp's log is replaced each run and its latest run has no tester window lines, so the MHGURecomp hold result is the user's report. No [purple-lib] warning or error in either log. Not shown: the town avatar path (0x792728), a closing press bound only through MHGURecomp's actions, Ryubing, a Switch."
   }
 }

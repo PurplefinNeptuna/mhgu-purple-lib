@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "r22: while a mod holds the input, the game's gameplay and menu views are emptied after sFestaPad::move, and the menu view again around the town avatar's controls, so MHGURecomp 0.17's game actions (which rebuild those views from its own bindings, past the emptied pad records) no longer reach the game. The API (version 4) and the records are unchanged.",
   "publication": {
     "published": false,
@@ -11,8 +11,8 @@
   "runtime_platform": "switch",
   "version": "r22",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r22-candidate.zip",
-  "runtime_test": "r22 has not run. r21, the last accepted build, works on Eden and MHGURecomp with MHGU_Korean 1.0.5; r20 works on MHGURecomp with Purple-lib Tester r13. See EVIDENCE.json.",
+  "archive": "purple-lib-r22.zip",
+  "runtime_test": "r22 works on Eden and MHGURecomp 0.17.5 with its game actions on: a mod window that holds the input keeps the game still (user report; tester window in the Eden log). Not run on Ryubing or a Switch. r21 works on Eden and MHGURecomp with MHGU_Korean 1.0.5. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +72,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r22 has not run on any emulator; the MHGURecomp game actions path is from its 0.17.5/0.17.6 source (runtime/hle/input_view.c) and the game's code only",
+    "r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -100,7 +100,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r22: pinned toolchain build, core host tests (hook targets now include sFestaPad::move 0x3ddf1c and the town avatar controls 0x792728), verify (33 game windows).",
-    "manual_summary": "r22 not run. r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5. r20 works on MHGURecomp with Purple-lib Tester r13 (128 sets, 16 list pages)."
+    "manual_summary": "r22 works on Eden and MHGURecomp 0.17.5 (game actions on): the held window keeps the game still. r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5. r20 works on MHGURecomp with Purple-lib Tester r13 (128 sets, 16 list pages)."
   },
   "dependencies": [
     {
@@ -119,6 +119,8 @@
       "sha256": "b0ce4fde33773d139bd1c561212e5ff32ebb4b914596ca0d7802360f840912da"
     }
   },
-  "candidate": "build/purple-lib/candidates/r22/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-11-17",
+    "basis": "After the Eden and MHGURecomp 0.17.5 runs with Purple-lib Tester r14, the user approved: \"okay, works on both eden and recomp, promote it\". The promoted bytes are the r22 candidate both hosts loaded (purple_lib.nro e9c77ab7b42f8d78bbcbdf2d057e096bf1d07f7c674c06ee1dbbc34f3b45ca98, installed hashes match). Not shown by those runs: the town avatar path, Ryubing or a Switch with r22, the forced close's save."
+  }
 }

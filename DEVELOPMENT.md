@@ -1,10 +1,10 @@
 # Purple-lib: development
 
-**Current state.** r22 is a DEVELOPMENT candidate in `build/purple-lib/candidates/r22/`, not run.
-While a mod holds the input it also empties the game's gameplay and menu views after
-`sFestaPad::move`, because MHGURecomp 0.17's game actions rebuild them from its own bindings and
-the emptied pad records no longer stop the game. The API stays version 4. r21, the last accepted
-build (Eden and MHGURecomp, Korean patch), is kept as `build/purple-lib/candidates/r21/purple-lib-r21.zip`. Purple-lib Tester (`mods/purple-lib-tester`), Please do Better
+**Current state.** r22 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r22/` and
+working on Eden and MHGURecomp 0.17.5 with its game actions on: a mod window that holds the input
+keeps the game still. The API stays version 4. The tested candidate stays in
+`build/purple-lib/candidates/r22/`; the release before it is
+`build/purple-lib/candidates/r21/purple-lib-r21.zip`. Purple-lib Tester (`mods/purple-lib-tester`), Please do Better
 (`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, this workspace's version 4 user)
 are the clients and the examples to copy from.
 [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
