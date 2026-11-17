@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "READY_TO_DISTRIBUTE",
-  "reason": "r21: under a Korean patch (which replaces the English text, so the game's language byte reads English) Purple-lib's own words are Korean and mods get language 6, found from the game's loaded item text. The API (version 4) and the records are unchanged.",
+  "status": "DEVELOPMENT",
+  "reason": "r22: while a mod holds the input, the game's gameplay and menu views are emptied after sFestaPad::move, and the menu view again around the town avatar's controls, so MHGURecomp 0.17's game actions (which rebuild those views from its own bindings, past the emptied pad records) no longer reach the game. The API (version 4) and the records are unchanged.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r21",
+  "version": "r22",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r21.zip",
-  "runtime_test": "r21 works on Eden and MHGURecomp with MHGU_Korean 1.0.5, Damage Numbers r48, Please do Better r37 and MHGU-DPS-Meter: the Korean patch found, Purple-lib's words in Korean (user report and log); not run without the patch, nor on Ryubing. r20 works on MHGURecomp with Purple-lib Tester r13. See EVIDENCE.json.",
+  "archive": "purple-lib-r22-candidate.zip",
+  "runtime_test": "r22 has not run. r21, the last accepted build, works on Eden and MHGURecomp with MHGU_Korean 1.0.5; r20 works on MHGURecomp with Purple-lib Tester r13. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -72,7 +72,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r21 ran on Eden and MHGURecomp with the Korean patch only; not without it, nor on Ryubing or a Switch (r20, the same apart from Korean, ran on MHGURecomp with a full registry)",
+    "r22 has not run on any emulator; the MHGURecomp game actions path is from its 0.17.5/0.17.6 source (runtime/hle/input_view.c) and the game's code only",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -85,7 +85,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r21.zip": {
+    "purple-lib-api-r22.zip": {
       "API.md": "mods/purple-lib/API.md",
       "examples/cpp/example.cpp": "mods/purple-lib/examples/cpp/example.cpp",
       "examples/cpp/purplelib.h": "mods/purple-lib/examples/cpp/purplelib.h",
@@ -99,8 +99,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r21: pinned toolchain build, 43 core host tests (the Korean probe on item text string 2 with the 1.4.0 and MHGU-Korean 1.0.5 strings, a CJK non-Korean string, an unloaded, short or unreadable table and a cut string; language 6 maps to Korean; Korean words fit their widths; the r20 checks), verify.",
-    "manual_summary": "r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5 (Korean patch found after the first update; 3 mods, 3 sets). r20 works on MHGURecomp with Purple-lib Tester r13 (128 sets, 16 list pages). r18 works on Eden and MHGURecomp."
+    "static_summary": "r22: pinned toolchain build, core host tests (hook targets now include sFestaPad::move 0x3ddf1c and the town avatar controls 0x792728), verify (33 game windows).",
+    "manual_summary": "r22 not run. r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5. r20 works on MHGURecomp with Purple-lib Tester r13 (128 sets, 16 list pages)."
   },
   "dependencies": [
     {
@@ -111,16 +111,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r21/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "06e0c847f5dd0fe16fbdf5b217ac23603efecb1a41457d163b08ecdeaf48f939"
+      "source": "build/purple-lib/candidates/r22/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": "e9c77ab7b42f8d78bbcbdf2d057e096bf1d07f7c674c06ee1dbbc34f3b45ca98"
     },
     "manifest.txt": {
-      "source": "build/purple-lib/candidates/r21/package/manifest.txt",
-      "sha256": "fe73d4318a0c8b2b09a27b0e748304baf0d6043c61be81d1b31fc294d24cda90"
+      "source": "build/purple-lib/candidates/r22/package/manifest.txt",
+      "sha256": "b0ce4fde33773d139bd1c561212e5ff32ebb4b914596ca0d7802360f840912da"
     }
   },
-  "approval": {
-    "date": "2026-11-16",
-    "basis": "After the Eden and MHGURecomp runs with MHGU_Korean 1.0.5, the user approved: \"it worked on both eden and recomp, please ignore the crash it caused by other mod, but its working here, and please promote\". The promoted bytes are the r21 candidate both hosts loaded (purple_lib.nro 06e0c847f5dd0fe16fbdf5b217ac23603efecb1a41457d163b08ecdeaf48f939, installed hashes match). Not shown by those runs: a run without the patch, Ryubing or a Switch with r21, the forced close's save."
-  }
+  "candidate": "build/purple-lib/candidates/r22/delivery",
+  "candidate_builder": "scripts/build.py"
 }

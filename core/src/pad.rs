@@ -20,3 +20,15 @@ pub const PAD_FIRST: u32 = 0x40;
 pub const PAD_SIZE: u32 = 2896;
 pub const PAD_INPUT: u32 = 400;
 pub const PAD_INPUT_BYTES: usize = 66;
+/// `sFestaPad`'s two views (button objects, `0x3de064` fills each): the gameplay view and the
+/// menu view, each with the words cur, prev, pressed (cur & ~prev) and released (prev & ~cur)
+/// from +4. After both, `sFestaPad::move` derives the menu view's D-pad repeat (`PAD_REPEAT`) and
+/// left-stick repeat from them. A host that rewrites the views (MHGURecomp's game actions, which
+/// replace the translators' answers) writes them here too, so emptying them after
+/// `sFestaPad::move` leaves the game no buttons whatever the pad records held.
+pub const VIEWS: [u32; 2] = [0x6b98, 0x6bf0];
+pub const VIEW_CUR: u32 = 4;
+pub const VIEW_PREV: u32 = 8;
+pub const VIEW_PRESSED: u32 = 0xc;
+pub const VIEW_RELEASED: u32 = 0x10;
+pub const PAD_STICK_REPEAT: u32 = 0x6c3c;

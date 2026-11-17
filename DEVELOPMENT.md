@@ -1,10 +1,10 @@
 # Purple-lib: development
 
-**Current state.** r21 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r21/` and
-working on Eden and MHGURecomp with the MHGU_Korean patch: Purple-lib's own words are Korean and
-mods get language 6. Not run without the patch. The API stays version 4. The tested candidate stays
-in `build/purple-lib/candidates/r21/`; the release before it is
-`build/purple-lib/candidates/r20/purple-lib-r20.zip`. Purple-lib Tester (`mods/purple-lib-tester`), Please do Better
+**Current state.** r22 is a DEVELOPMENT candidate in `build/purple-lib/candidates/r22/`, not run.
+While a mod holds the input it also empties the game's gameplay and menu views after
+`sFestaPad::move`, because MHGURecomp 0.17's game actions rebuild them from its own bindings and
+the emptied pad records no longer stop the game. The API stays version 4. r21, the last accepted
+build (Eden and MHGURecomp, Korean patch), is kept as `build/purple-lib/candidates/r21/purple-lib-r21.zip`. Purple-lib Tester (`mods/purple-lib-tester`), Please do Better
 (`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, this workspace's version 4 user)
 are the clients and the examples to copy from.
 [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
@@ -27,7 +27,7 @@ scanners, is `work/mod-menus/` (PLAN.md).
 
 ## Hooks
 
-Eleven Forge entry hooks. They act only while some mod's Mod Options set passed the check (the
+Thirteen Forge entry hooks. They act only while some mod's Mod Options set passed the check (the
 submenu) or for added help topics; otherwise each passes straight through. Each runs the original once with its own arguments and only reads or
 writes around it, so each may stack on another plugin's hook (WishFinder hooks the sizers, fills
 and help reader too, gated on top index 5). The installer's whitelist adds two displaced forms the
@@ -45,6 +45,8 @@ template lacked: data processing with an immediate and no `pc` operand (`sub r1,
 | `0x5ab7c0` | cUIOHelp topic grid fill (help) | Added topics on the grid page get their titles (the mod's `title`): panel slot j shows topic page x (columns x rows) + j; text through `0x56e808(panel, +0x50, +0x8c, title)`, skipping hidden panels (+0x88 = 2) |
 | `0x5ababc` | cUIOHelp page view draw, mode 1 (help) | On an added topic: `title` into instance 0x11 part 2, `page(+0xb0)` into instance 0x14 (`0x56fac8`) |
 | `0xbaade4` | `sPad::move` (pad), called only from `sFestaPad::move` `0x3ddf1c` before it builds the gameplay and menu views | While a mod holds the input (`core/src/hold.rs`): zeroes the 66 input bytes from +400 of the nine `sPad::Pad` records (`PAD_*`), as WishFinder's welcome window does; WishFinder hooks it too |
+| `0x3ddf1c` | `sFestaPad::move` (pad): `sPad::move`, then `0x3de064` builds the gameplay view +0x6b98 and the menu view +0x6bf0 (cur, prev, pressed, released from +4, from what the view's translator returns for the pad's +0x1d0), then the menu view's D-pad repeat +0x6c34 and stick repeat +0x6c3c | While the hold blocks: in both views cur and pressed = 0, released = prev; both repeats = 0 |
+| `0x792728` | Town avatar controls (avatar): read the menu view's pressed word for X, Y, (+) and (−) | While the hold blocks: the menu view's four words are 0 during the call and put back after |
 | `0x5aa968` | cUIOHelp mode switch (help, mode, force) | Entering the page view (+0x4c = 1) on an added topic with `open`: closes the help (`0x5aaa7c(help, 0)`; the update returns right after the switch) and queues `open` for `forge_onUpdate` |
 
 The runner has exactly two callers (`0x7904ac` lobby, `0x677f64` quest) and the close helper two
@@ -117,6 +119,13 @@ Input hold (`core/src/hold.rs`, `src/input.rs`): each `purplelib_hold_input` cal
 for 10 pad updates; after the calls stop it lasts until every button is up in Forge's input
 (`forge::input`, which reads `nn::hid` itself) or 180 pad updates. Forge's ImGui reads that same
 input, so the mod's window keeps it.
+Emptying the pad records is not enough on MHGURecomp 0.17 with `[Actions] Enable=1` (its default):
+its game actions replace the answers of the translators `0x3de4b0` (gameplay) and `0x3de4f8` (menu)
+with the buttons of its own active bindings, ORs a virtual bit 0x8000 into the gameplay word when the
+weapon R-action is split from Dash, and writes its town actions into the menu view's words around
+`0x792728` (`runtime/hle/input_view.c`). Its hooks there are outer layers, run in front of any
+plugin's hook whatever the install order, so Purple-lib's hooks after them see what it wrote. The
+pad records still need emptying: the sticks are read from them.
 
 Button guide: while a set with its own help is on screen, slot 0x94 keeps one extra guide entry,
 {(−) or (+), "Mod Help"} in the game's language (`core/src/text.rs`), through
@@ -255,6 +264,7 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 - Name a vtable slot from the base class's table: check each slot constant against the subclass's own vtable in the pinned main (`scripts/verify.py` does).
 - Add a field anywhere but the end of an API record, or make a new field required: a mod built for an earlier header sends a shorter record.
 - Add an entry anywhere but the end of `api::Api`, or remove an export: a mod built for an earlier header reads the table by position, and version 2 mods find the exports by name.
+- Rely on the pad records alone to block the game's buttons: MHGURecomp's game actions build the views from its own bindings.
 - Give a labels row on set rows 22..24 the window's own value: a confirm there opens the game's popups (see above).
 
 ## Open items
