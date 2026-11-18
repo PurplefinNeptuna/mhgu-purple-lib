@@ -18,6 +18,7 @@ and stop at the first and last page.
 
 `true` when Purple-lib accepted the topic, `false` when it refused it. It refuses when:
 
+- `help` is `NULL` or not aligned to 4 bytes;
 - `size` is smaller than `sizeof(PurpleLibHelp)` in this header (28 on the Switch);
 - `title` or `page` is `NULL`;
 - `category` is outside 1 to 18 (see [Help screens](../reference/help-screens.md));
@@ -30,6 +31,10 @@ and stop at the first and last page.
 Only inside [`purplelib_on_register`](on-register.md).
 
 ## Notes
+
+Right after [`purplelib_on_register`](on-register.md) returns, Purple-lib calls `title`, and
+`page` for every page from 0 to `page_count - 1`. If any of them returns `NULL`, it drops the
+topic with a warning in its log.
 
 A help screen holds 255 topics, the game's own included. If the mods add more than fit, the extra
 topics are left out at Purple-lib's first update, with a warning in its log. The topics registered
@@ -62,6 +67,10 @@ static const PurpleLibHelp HELP = {
     .open = NULL,           /* show the pages */
 };
 
-/* In purplelib_on_register: */
-api->add_help(&HELP);
+void purplelib_on_register(const PurpleLibApi *api) {
+    if (api == NULL || api->version < PURPLELIB_API_VERSION) return;
+    if (!api->add_help(&HELP)) {
+        /* Refused: log it. */
+    }
+}
 ```

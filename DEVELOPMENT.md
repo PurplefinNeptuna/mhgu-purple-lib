@@ -27,9 +27,11 @@ scanners, is `work/mod-menus/` (PLAN.md).
 `book/` is an mdBook 0.5 for mod authors: a guide, a page per API function, the callbacks,
 records and limits, written by hand from API.md and `examples/cpp/purplelib.h`, plus README.md and
 the three examples included as they are. An API change goes into the book in the same commit.
-`python3 book/build.py` writes static HTML to the workspace `build/purple-lib-book/` (`index.html`
-opens from disk, search included; `print.html` is one page) and, with `--output DEST`, zips it as
-`DEST/purple-lib-book-rN.zip` for sharing.
+`python3 book/build.py` compiles every C example in the book as C11 and C++20 against
+`examples/cpp/purplelib.h` (a fragment names its context in a `<!-- check: -->` comment), compares
+each copied struct with the header, writes static HTML to the workspace `build/purple-lib-book/`
+(`index.html` opens from disk; `print.html` is one page), checks every local link and anchor, and
+with `--output DEST` zips it as `DEST/purple-lib-book-rN.zip`.
 
 ## Hooks
 

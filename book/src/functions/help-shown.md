@@ -29,6 +29,7 @@ This entry exists from API version 4, Purple-lib r19. A version 3 table (Purple-
 ends before it, so reading it there reads past the table. If your mod also supports version 3,
 call it only when `api->version` is 4 or more:
 
+<!-- check: uses g_api OPTIONS -->
 ```c
 static bool page_visible(void) {
     if (g_api == NULL || !g_api->options_shown(&OPTIONS)) return false;

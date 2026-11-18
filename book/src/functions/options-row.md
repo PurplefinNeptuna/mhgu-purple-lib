@@ -26,9 +26,13 @@ Any time, from any thread. It is most useful next to [`options_shown`](options-s
 
 ## Example
 
+<!-- check: uses g_api OPTIONS -->
 ```c
-int32_t row = g_api->options_row(&OPTIONS);
-if (row == 2) {
-    /* The cursor is on Volume: draw a volume meter beside the window. */
+void forge_onImGuiFreeRender(void) {
+    if (g_api == NULL) return;
+    int32_t row = g_api->options_row(&OPTIONS);
+    if (row == 2) {
+        /* The cursor is on row 2, Volume: draw a volume meter beside the window. */
+    }
 }
 ```

@@ -37,4 +37,4 @@ A window that only shows something beside your page, such as a preview of your s
 input, so it needs no `hold_input`. Draw it while [`options_shown`](../functions/options-shown.md)
 is true and [`help_shown`](../functions/help-shown.md) is false, and use
 [`options_row`](../functions/options-row.md) to show what the row under the cursor changes. Give it
-ImGui's `NoInputs` and `NoFocusOnAppearing` flags so it never takes focus from the game.
+ImGui's `NoInputs` and `NoFocusOnAppearing` flags, so it never takes ImGui's focus or input.

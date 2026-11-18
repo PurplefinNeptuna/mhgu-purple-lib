@@ -20,7 +20,7 @@ title while the page is open. Usually this is your mod's name.
 | `language` | The game's language. See [Languages](../reference/languages.md). |
 
 Returns a UTF-8 string that stays valid for as long as the game runs. Required. Purple-lib drops
-the page if it returns `NULL`.
+the page if it returns `NULL` at start; a `NULL` later shows an empty title.
 
 ## row
 
@@ -43,8 +43,9 @@ Because `out` starts zeroed, a row that sets only `name`, `help`, `labels` and `
 labels row that wraps around. [PurpleLibOptionRow](../records/option-row.md) lists every field and
 row kind.
 
-The row's kind and its label or value count must stay the same on every call. The names and
-labels can change with `language`.
+The row's kind, its label or value count and its `PURPLELIB_ROW_NO_WRAP` flag must stay as they
+were at the start-up check; a row that comes back different is drawn blank. The name, help line
+and labels can change, for example with `language`.
 
 ```c
 static const char *const OFF_ON[] = {"Off", "On"};
@@ -85,8 +86,8 @@ Returns the current value of row `index`.
 | `context` | The record's `context`. |
 | `index` | The row. |
 
-Returns a value from 0 up to, but not including, the row's label count or value count. Required.
-It is never called for action rows.
+Returns a value from 0 up to, but not including, the row's label count or value count. A value
+outside that range shows as the row's first value. Required. It is never called for action rows.
 
 It runs inside the game's update, so keep it short: read your value and return it, without file
 access, locks or logging.
@@ -121,6 +122,7 @@ the window shows.
 It runs inside the game's update, with the same rules as `get`. Don't save your file here; save in
 `closed`.
 
+<!-- check: uses g_settings -->
 ```c
 static void set(void *ctx, uint32_t index, uint32_t value) {
     if (index < 2) g_settings[index] = value;
@@ -133,8 +135,8 @@ static void set(void *ctx, uint32_t index, uint32_t value) {
 void closed(void *context);
 ```
 
-Called after the Options window closes, but only if `set` ran while it was open. Optional: leave it
-`NULL` if you don't need it.
+Called after the Options window closes, but only if `set` ran for this page while it was open.
+Optional: leave it `NULL` if you don't need it.
 
 It runs from Purple-lib's `forge_onUpdate`, so this is the place to save your settings file. You
 can also set a flag and save from your own `forge_onUpdate`.
@@ -167,10 +169,15 @@ boundary. Keep a value to about 11 columns, a Chinese character counting as two;
 values are never wider than that.
 
 Required when the page has a text row. At start Purple-lib asks for each text row's first and
-last value, and drops the page if either is `NULL`.
+last value, and drops the page if either is `NULL`. A `NULL` for any value after that shows as an
+empty value.
 
 ```c
-static const char *const LETTERS[24] = {"Alpha", "Beta", "Gamma", /* ... */ "Omega"};
+static const char *const LETTERS[24] = {
+    "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta",
+    "Iota", "Kappa", "Lambda", "Mu", "Nu", "Xi", "Omicron", "Pi",
+    "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega",
+};
 
 static const char *value_text(void *ctx, uint32_t language, uint32_t index, uint32_t value) {
     return index == 3 && value < 24 ? LETTERS[value] : NULL;

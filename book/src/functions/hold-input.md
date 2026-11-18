@@ -4,7 +4,7 @@
 void (*hold_input)(void);   /* api->hold_input */
 ```
 
-Keeps the game from seeing the controller for one more frame. Call it every frame while your own
+Keeps the controller away from the game while your own window is open. Call it every frame the
 window is open, so the buttons the player presses in your window don't also move the Options
 window or the game behind it.
 
@@ -26,6 +26,10 @@ Stop calling it when your window closes. The game gets its input back once every
 the press that closed your window doesn't reach the game. Because the calls are the only signal,
 a window that stops drawing gives the input back by itself.
 
+One call keeps the hold for the game's next 10 input updates, about a third of a second, so a few
+missed frames don't end it. After the calls stop, the game waits at most six seconds for the
+buttons to come up before it takes input again.
+
 ## Notes
 
 The hold affects the game only. Your window still gets the buttons as long as it reads them with
@@ -36,6 +40,7 @@ A preview drawn beside your page takes no input, so don't hold the input for it.
 
 ## Example
 
+<!-- check: uses g_api -->
 ```c
 static volatile bool g_window_open = false;
 

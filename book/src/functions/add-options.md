@@ -17,6 +17,7 @@ from the callbacks in `options`.
 
 `true` when Purple-lib accepted the page, `false` when it refused it. It refuses when:
 
+- `options` is `NULL` or not aligned to 4 bytes;
 - `size` is smaller than `sizeof(PurpleLibOptions)` in this header (40 on the Switch);
 - `title`, `row`, `get` or `set` is `NULL`;
 - `row_count` is outside 1 to 255;
@@ -36,20 +37,22 @@ pass that same address to [`add_set_help`](add-set-help.md), [`options_shown`](o
 [`options_row`](options-row.md) and [`help_shown`](help-shown.md). A mod can add several pages,
 each with its own record.
 
-A `true` result is not the last check. Right after `purplelib_on_register` returns, Purple-lib
-calls your `title` and every `row` once. It drops the page, with a warning in its log, when:
+Purple-lib checks the page again right after `purplelib_on_register` returns, by calling your
+`title` and every `row` once. It drops the page, with a warning in its log, when:
 
 - `title` returns `NULL`;
 - `row` returns `false` or describes a row that breaks the rules in
   [PurpleLibOptionRow](../records/option-row.md);
+- one of a labels row's labels is `NULL`;
 - a text row has no `value_text`, or `value_text` returns `NULL` for the row's first or last value;
 - an action row has no `action`.
 
-After that check, each row's kind and its label or value count must stay the same for the rest
-of the run.
+After that check, each row's kind, its label or value count and whether it wraps must stay the
+same for the rest of the run. A row that later comes back different is drawn blank.
 
 ## Example
 
+<!-- check: uses title row get set closed -->
 ```c
 static const PurpleLibOptions OPTIONS = {
     .size = sizeof(PurpleLibOptions),

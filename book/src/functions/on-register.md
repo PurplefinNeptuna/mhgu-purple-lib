@@ -52,6 +52,7 @@ called.
 
 ## Example
 
+<!-- check: uses OPTIONS PAGE_HELP HELP -->
 ```c
 static const PurpleLibApi *g_api = NULL;
 

@@ -1,9 +1,11 @@
 # Getting started
 
 Purple-lib lets your Forge plugin add a page of settings to the game's Options window, under
-**Options > Mod Options**, and add topics to the game's help screens. This part of the book is
-for mod authors. It uses C for signatures and examples; the [Rust plugin](../examples-code/rust.md)
-example has the same records for forge-rs.
+**Options > Mod Options**, and add topics to the game's help screens.
+
+Signatures and examples here are in C. They also compile as C++20; with an older C++ standard,
+fill the records' fields in order instead of by name, as the [C++ plugin](../examples-code/cpp.md)
+does. The [Rust plugin](../examples-code/rust.md) has the same records for forge-rs.
 
 ## How your plugin talks to Purple-lib
 

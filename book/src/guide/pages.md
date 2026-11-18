@@ -17,7 +17,7 @@ to keep it or B to put it back. Holding Left or Right keeps stepping.
 | When | Purple-lib calls |
 | --- | --- |
 | Once, at start | [`purplelib_on_register`](../functions/on-register.md), where you register |
-| Right after that call | [`title`](../callbacks/page.md#title) and every [`row`](../callbacks/page.md#row) once, to check them |
+| Right after that call | [`title`](../callbacks/page.md#title), every [`row`](../callbacks/page.md#row), each text row's first and last [`value_text`](../callbacks/page.md#value_text), and each help topic's `title` and pages, once, to check them |
 | While drawing the page | `title`, `row`, [`get`](../callbacks/page.md#get) and, for text rows, [`value_text`](../callbacks/page.md#value_text) |
 | Each step while the player changes a value | [`set`](../callbacks/page.md#set) with the new value |
 | The player cancels a change with B | `set` again, with the old value |

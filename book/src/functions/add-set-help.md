@@ -21,6 +21,7 @@ page's topics. Closing it returns to your page as it was.
 `true` when Purple-lib accepted the topic, `false` when it refused it. It refuses when:
 
 - `options` was not added with `add_options` first;
+- `help` is `NULL` or not aligned to 4 bytes;
 - `help->size` is smaller than `sizeof(PurpleLibHelp)` in this header (28 on the Switch);
 - `help->title` or `help->page` is `NULL`;
 - `help->category` is not 0;
@@ -34,6 +35,9 @@ Only inside [`purplelib_on_register`](on-register.md), after `add_options` for t
 
 ## Notes
 
+Right after `purplelib_on_register` returns, Purple-lib drops the topic, with a warning in its
+log, if `title` or any of its pages returns `NULL`.
+
 Topics appear in the order you add them. Their pages and the optional `open` work as in any help
 topic; see [Help callbacks](../callbacks/help.md).
 
@@ -42,6 +46,7 @@ If you draw something beside your page, hide it while this help is open: see
 
 ## Example
 
+<!-- check: uses OPTIONS -->
 ```c
 static const char *about_title(void *ctx, uint32_t language) { return "About the rows"; }
 
@@ -64,8 +69,10 @@ static const PurpleLibHelp PAGE_HELP = {
     .open = NULL,
 };
 
-/* In purplelib_on_register: */
-if (api->add_options(&OPTIONS)) {
-    api->add_set_help(&OPTIONS, &PAGE_HELP);
+void purplelib_on_register(const PurpleLibApi *api) {
+    if (api == NULL || api->version < PURPLELIB_API_VERSION) return;
+    if (api->add_options(&OPTIONS) && !api->add_set_help(&OPTIONS, &PAGE_HELP)) {
+        /* The page is in, its help topic was refused: log it. */
+    }
 }
 ```

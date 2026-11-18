@@ -22,7 +22,7 @@ field to 0 before each call, so you only fill the fields your row's kind uses.
 | --- | --- | --- |
 | `name` | Every row | The row's name, on the left. Required. |
 | `help` | Every row | The line in the help bar while the cursor is on the row, or `NULL` for none. |
-| `labels` | Labels, action | Labels row: one string for each value. Action row: one string shown on the right, such as "Open", or `NULL`. |
+| `labels` | Labels, action | Labels row: one string for each value, none of them `NULL`. Action row: one string shown on the right, such as "Open", or `NULL` when `label_count` is 0. |
 | `label_count` | Labels, action | Labels row: 2 to 65535. Action row: 0 or 1. |
 | `kind` | Every row | `PURPLELIB_ROW_LABELS` (0, the default), `_NUMBERS`, `_TEXT` or `_ACTION`. |
 | `value_count` | Numbers, text | How many values the row has, 2 to 65535. |
@@ -31,7 +31,8 @@ field to 0 before each call, so you only fill the fields your row's kind uses.
 | `suffix` | Numbers | Text after the number, such as "%", or `NULL`. |
 | `flags` | Labels, numbers, text | `PURPLELIB_ROW_NO_WRAP` or 0. Must be 0 on an action row. |
 
-Every string must stay valid for as long as the game runs.
+Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
+`kind`, or with a flag bit other than `PURPLELIB_ROW_NO_WRAP`, and drops the page it belongs to.
 
 ## Row kinds
 
@@ -44,8 +45,9 @@ Every string must stay valid for as long as the game runs.
 
 ### Labels row
 
-A short, fixed list of choices, such as Off/On or Low/Medium/High.
+A fixed list of choices, such as Off/On or Low/Medium/High.
 
+<!-- check: in-row -->
 ```c
 static const char *const STRENGTH[] = {"Low", "Medium", "High"};
 
@@ -58,6 +60,7 @@ out->label_count = 3;
 
 A range of numbers. This one shows 0% to 100% in steps of 5 (21 values) and stops at both ends:
 
+<!-- check: in-row -->
 ```c
 out->name = "Volume";
 out->kind = PURPLELIB_ROW_NUMBERS;
@@ -74,6 +77,7 @@ Values whose text your code makes, through the page's
 [`value_text`](../callbacks/page.md#value_text). This one has the 24 Greek letters and wraps
 around:
 
+<!-- check: in-row -->
 ```c
 out->name = "Letter";
 out->kind = PURPLELIB_ROW_TEXT;
@@ -86,6 +90,7 @@ A row that does something when the player presses A, through the page's
 [`action`](../callbacks/page.md#action). It has no value, so `get` and `set` are never called for
 it, and Left and Right do nothing on it.
 
+<!-- check: in-row -->
 ```c
 static const char *const OPEN[] = {"Open"};
 
@@ -104,5 +109,6 @@ there, as the game does with its own rows.
 
 ## Value width
 
-A number with its suffix, or `value_text`'s string, is cut at 63 bytes. Keep any value to about 11 columns, a Chinese character counting as two: the game's own values are
-never wider than that, in any language.
+A number with its suffix, or `value_text`'s string, is cut at 63 bytes. Keep any value to about
+11 columns, a Chinese character counting as two: the game's own values are never wider than that,
+in any language.

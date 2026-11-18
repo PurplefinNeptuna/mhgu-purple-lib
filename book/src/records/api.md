@@ -22,7 +22,7 @@ functions later. Its size is 32 bytes on the Switch.
 | `version` | The installed Purple-lib's API version: 3 for r17 and r18, 4 from r19. |
 | `add_options` | [add_options](../functions/add-options.md): add a Mod Options page. |
 | `add_help` | [add_help](../functions/add-help.md): add a topic to one of the game's help screens. |
-| `hold_input` | [hold_input](../functions/hold-input.md): keep the controller from the game this frame. |
+| `hold_input` | [hold_input](../functions/hold-input.md): keep the controller away from the game while your window is open. |
 | `options_shown` | [options_shown](../functions/options-shown.md): is your page on screen? |
 | `options_row` | [options_row](../functions/options-row.md): the cursor's row on your page. |
 | `add_set_help` | [add_set_help](../functions/add-set-help.md): add a topic to your page's own help. |

@@ -34,6 +34,7 @@ always matches the page. A preview that only draws takes no input, so don't call
 
 ## Example
 
+<!-- check: uses g_api OPTIONS -->
 ```c
 void forge_onImGuiFreeRender(void) {
     if (g_api && g_api->options_shown(&OPTIONS) && !g_api->help_shown(&OPTIONS)) {
