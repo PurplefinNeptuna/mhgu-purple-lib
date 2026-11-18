@@ -13,3 +13,7 @@
   - [C header](api/header.md)
   - [C++ example](api/cpp.md)
   - [Rust example](api/rust.md)
+- [Used in mods](mods/README.md)
+  - [Please do Better](mods/please-do-better.md)
+  - [Damage Numbers](mods/damage-numbers.md)
+  - [Purple-lib Tester](mods/purple-lib-tester.md)

@@ -307,6 +307,12 @@ wrapping), and a two-page topic:
   library) and ends with the `purplelib_on_register` that registers and the `forge_onUpdate`
   that saves. Purple-lib's `verify` builds it for the Switch with the template's flags and checks
   that it defines `purplelib_on_register` and imports nothing.
+- Rust with forge-rs: [`examples/rust/purple_lib_client.rs`](examples/rust/purple_lib_client.rs).
+  Copy it into your plugin's `src/`; its header comment shows the Forge callbacks that use it.
+  Purple-lib's host tests register its records through the real checks and call its
+  `purplelib_on_register` with the table as Purple-lib builds it.
+<!-- ANCHOR_END: examples -->
+
 Three mods use the API and run in game:
 
 - [Purple-lib Tester](../purple-lib-tester/) uses all of version 4: every row kind, action rows that
@@ -318,12 +324,3 @@ Three mods use the API and run in game:
 - [Damage Numbers](../damage-numbers/) is a full page with a preview of its numbers. It registers
   at version 3 and, with version 4, hides the preview while its help is open (`src/purple_lib.rs`,
   `core/src/purple_lib.rs`).
-
-The two single-file examples:
-
-- Rust with forge-rs: [`examples/rust/purple_lib_client.rs`](examples/rust/purple_lib_client.rs).
-  Copy it into your plugin's `src/`; its header comment shows the Forge callbacks that use it.
-  Purple-lib's host tests register its records through the real checks and call its
-  `purplelib_on_register` with the table as Purple-lib builds it.
-
-<!-- ANCHOR_END: examples -->

@@ -26,8 +26,11 @@ each hook's index being its place in that script's `WINDOWS`. Never edit that fi
 scanners, is `work/mod-menus/` (PLAN.md).
 `book/` is an mdBook 0.5 of README.md, API.md and `examples/`, included by the `ANCHOR`
 comments in API.md, so a new API.md section needs an anchor and a `book/src/SUMMARY.md` row.
-`mdbook build book` writes static HTML to the workspace `build/purple-lib-book/`; `index.html`
-opens from disk, search included, and `print.html` is the whole book on one page.
+Its "Used in mods" pages show code from Please do Better, Damage Numbers and Purple-lib Tester,
+which `python3 book/build.py` cuts out by each item's first line (its `SNIPPETS` table; it stops
+when one no longer matches). The script then writes static HTML to the workspace
+`build/purple-lib-book/` (`index.html` opens from disk, search included; `print.html` is one page)
+and, with `--output DEST`, zips it as `DEST/purple-lib-book-rN.zip` for sharing.
 
 ## Hooks
 
