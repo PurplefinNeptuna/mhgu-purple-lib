@@ -24,6 +24,10 @@ plugin. Native constants sit in one core module per game object: `menu` (start m
 scripts/windows.py > core/src/signatures.rs`): the 64-byte windows and the hook index constants,
 each hook's index being its place in that script's `WINDOWS`. Never edit that file by hand. The research behind every address, with the decompiled sources and the
 scanners, is `work/mod-menus/` (PLAN.md).
+`book/` is an mdBook 0.5 of README.md, API.md and `examples/`, included by the `ANCHOR`
+comments in API.md, so a new API.md section needs an anchor and a `book/src/SUMMARY.md` row.
+`mdbook build book` writes static HTML to the workspace `build/purple-lib-book/`; `index.html`
+opens from disk, search included, and `print.html` is the whole book on one page.
 
 ## Hooks
 

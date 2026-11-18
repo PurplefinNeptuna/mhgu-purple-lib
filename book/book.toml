@@ -1,0 +1,20 @@
+[book]
+title = "Purple-lib"
+authors = ["PurplefinNeptuna"]
+language = "en"
+
+[build]
+# Outside the mod folder: the workspace's build/ is gitignored.
+build-dir = "../../../build/purple-lib-book"
+create-missing = false
+
+[output.html]
+# Opens straight from disk (file://): no server, CDN or online playground.
+mathjax-support = false
+
+[output.html.playground]
+runnable = false
+copyable = true
+
+[output.html.search]
+enable = true
