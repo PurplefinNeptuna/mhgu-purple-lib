@@ -5,7 +5,7 @@
 /// char* label}, icon -1 when free; `0x65e8cc(icon, label)` adds one in the first free entry and
 /// lays the guide out again; no game call drops one, so the plugin frees its own by hand and lays
 /// the guide out with its current preset (+0x4c) and flags (+0x50) through `0x6439ec(guide, preset,
-/// flags, 1)` (the WishFinder method, `mods/wishfinder/src/native.rs` `guide_sync`).
+/// flags, 1)` (the WishFinder method, `mods/wishfinder/src/native/mod.rs` `guide_sync`).
 pub const UI_MANAGER: u32 = 0x55d2b4;
 pub const UI_OBJECT: u32 = 0x65cb3c;
 pub const GUIDE_ADD: u32 = 0x65e8cc;
