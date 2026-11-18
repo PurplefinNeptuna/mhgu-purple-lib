@@ -1,5 +1,4 @@
 # Purple-lib API for other mods
-<!-- ANCHOR: overview -->
 
 Purple-lib gives a Forge plugin C functions that put its settings in the game's Options window,
 under **Options > Mod Options**, and its help in the game's help screens. Your mod does not link
@@ -94,9 +93,7 @@ included: topics past that are left out at the first update, the first registere
 warning in the log. Purple-lib r17 holds only 128 help topics, 128 page help topics, 64 a page and
 64 a help screen.
 
-<!-- ANCHOR_END: overview -->
 ## When to call
-<!-- ANCHOR: when -->
 
 Define `purplelib_on_register` in your plugin and export it, as you export `forge_onInit`: add
 the name to the list of symbols your linker script keeps global, the one that already holds
@@ -126,9 +123,7 @@ After the `purplelib_on_register` calls Purple-lib calls `title` and every `row`
 null or false, or whose row is malformed, is dropped with a warning in the log. A row's kind and
 its label or value count must stay as they were at that check.
 
-<!-- ANCHOR_END: when -->
 ## Mod Options
-<!-- ANCHOR: mod_options -->
 
 Purple-lib adds Mod Options beside the game's Options once at least one set is registered.
 Mod Options opens the game's own Options window with your rows, eight to a page. Left and Right
@@ -231,9 +226,7 @@ button: (−), or (+) if the player swapped the two in the game's settings. Pres
 screen titled with your page's `title` that holds only your topics, in registration order. Pages, `open` and the rules are those of any help topic (below). Closing it returns to your
 page as it was. Up to 255 topics a page, and 255 across every mod's pages.
 
-<!-- ANCHOR_END: mod_options -->
 ## Help topics
-<!-- ANCHOR: help -->
 
 Each topic appears after the game's own topics in one help screen. Its pages turn with Left
 and Right like the game's, and stop at the first and last page. A page holds up to five lines joined with `"\r\n"`, about 40
@@ -267,9 +260,7 @@ pages, for a mod that has its own window. `page_count` and `page` are still requ
 
 Category 0, the touch panels' own help, shows a picture per topic and is refused.
 
-<!-- ANCHOR_END: help -->
 ## Strings and language
-<!-- ANCHOR: strings -->
 
 Every string a callback returns must stay valid for as long as the game runs: the game's
 interface keeps the pointers. The exception is `value_text`, copied at once (see above). Use static strings, or strings you allocate once and never free.
@@ -293,9 +284,7 @@ pass the English byte, so a mod that translates into Korean shows English with t
 | 8 | Simplified Chinese |
 | anything else | English |
 
-<!-- ANCHOR_END: strings -->
 ## Examples
-<!-- ANCHOR: examples -->
 
 Two complete, built and tested examples add the same page and help topic: two labels rows, a
 numbers row (0% to 100% in steps of 5, stopping at the ends) and a text row (the 24 Greek letters,
@@ -311,7 +300,6 @@ wrapping), and a two-page topic:
   Copy it into your plugin's `src/`; its header comment shows the Forge callbacks that use it.
   Purple-lib's host tests register its records through the real checks and call its
   `purplelib_on_register` with the table as Purple-lib builds it.
-<!-- ANCHOR_END: examples -->
 
 Three mods use the API and run in game:
 

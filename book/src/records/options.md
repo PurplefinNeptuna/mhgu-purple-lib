@@ -1,0 +1,46 @@
+# PurpleLibOptions
+
+```c
+typedef struct {
+    uint32_t size;
+    void *context;
+    const char *(*title)(void *context, uint32_t language);
+    uint32_t row_count;
+    bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibOptionRow *out);
+    uint32_t (*get)(void *context, uint32_t index);
+    void (*set)(void *context, uint32_t index, uint32_t value);
+    void (*closed)(void *context);
+    const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
+    void (*action)(void *context, uint32_t index);
+} PurpleLibOptions;
+```
+
+One Mod Options page, passed to [`add_options`](../functions/add-options.md). Its size is 40 bytes
+on the Switch.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `size` | Yes | `sizeof(PurpleLibOptions)`. |
+| `context` | No | Any pointer. Purple-lib passes it back to every callback and never reads it. |
+| `title` | Yes | [title](../callbacks/page.md#title): the page's name. |
+| `row_count` | Yes | How many rows the page has, 1 to 255. It can't change later. |
+| `row` | Yes | [row](../callbacks/page.md#row): describes one row. |
+| `get` | Yes | [get](../callbacks/page.md#get): a row's current value. |
+| `set` | Yes | [set](../callbacks/page.md#set): applies a new value. |
+| `closed` | No | [closed](../callbacks/page.md#closed): the window closed after a change. |
+| `value_text` | For text rows | [value_text](../callbacks/page.md#value_text): the text of one value. |
+| `action` | For action rows | [action](../callbacks/page.md#action): A was pressed on an action row. |
+
+## Keep it at one address
+
+Purple-lib copies the record, but it uses the record's address to know which page you mean in
+[`add_set_help`](../functions/add-set-help.md), [`options_shown`](../functions/options-shown.md),
+[`options_row`](../functions/options-row.md) and [`help_shown`](../functions/help-shown.md).
+Declare it `static` or global, never on the stack, and pass the same address every time. Each page
+needs its own record: a second `add_options` with the same address is refused.
+
+## Newer versions
+
+Purple-lib reads the record by its `size`. If a later version adds fields at the end, a record
+built with this header is shorter, and Purple-lib treats the missing fields as 0 or `NULL`. Any
+such field is optional, so your plugin keeps working.

@@ -11,6 +11,8 @@ create-missing = false
 [output.html]
 # Opens straight from disk (file://): no server, CDN or online playground.
 mathjax-support = false
+additional-css = ["theme/compact.css"]
+no-section-label = true
 
 [output.html.playground]
 runnable = false

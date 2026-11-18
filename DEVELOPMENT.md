@@ -24,13 +24,12 @@ plugin. Native constants sit in one core module per game object: `menu` (start m
 scripts/windows.py > core/src/signatures.rs`): the 64-byte windows and the hook index constants,
 each hook's index being its place in that script's `WINDOWS`. Never edit that file by hand. The research behind every address, with the decompiled sources and the
 scanners, is `work/mod-menus/` (PLAN.md).
-`book/` is an mdBook 0.5 of README.md, API.md and `examples/`, included by the `ANCHOR`
-comments in API.md, so a new API.md section needs an anchor and a `book/src/SUMMARY.md` row.
-Its "Used in mods" pages show code from Please do Better, Damage Numbers and Purple-lib Tester,
-which `python3 book/build.py` cuts out by each item's first line (its `SNIPPETS` table; it stops
-when one no longer matches). The script then writes static HTML to the workspace
-`build/purple-lib-book/` (`index.html` opens from disk, search included; `print.html` is one page)
-and, with `--output DEST`, zips it as `DEST/purple-lib-book-rN.zip` for sharing.
+`book/` is an mdBook 0.5 for mod authors: a guide, a page per API function, the callbacks,
+records and limits, written by hand from API.md and `examples/cpp/purplelib.h`, plus README.md and
+the three examples included as they are. An API change goes into the book in the same commit.
+`python3 book/build.py` writes static HTML to the workspace `build/purple-lib-book/` (`index.html`
+opens from disk, search included; `print.html` is one page) and, with `--output DEST`, zips it as
+`DEST/purple-lib-book-rN.zip` for sharing.
 
 ## Hooks
 

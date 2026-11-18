@@ -1,0 +1,53 @@
+# hold_input
+
+```c
+void (*hold_input)(void);   /* api->hold_input */
+```
+
+Keeps the game from seeing the controller for one more frame. Call it every frame while your own
+window is open, so the buttons the player presses in your window don't also move the Options
+window or the game behind it.
+
+## Parameters
+
+None.
+
+## Returns
+
+Nothing.
+
+## When to call
+
+Every frame while your window is open, usually from your `forge_onImGuiFreeRender`. It can be
+called from any thread, and it works for any window of yours, not only one opened from an
+[action row](../callbacks/page.md#action).
+
+Stop calling it when your window closes. The game gets its input back once every button is up, so
+the press that closed your window doesn't reach the game. Because the calls are the only signal,
+a window that stops drawing gives the input back by itself.
+
+## Notes
+
+The hold affects the game only. Your window still gets the buttons as long as it reads them with
+Forge's input (`forge_input_isDown` in `forge/input.h`, or `forge::input::Input` in Rust). Read
+[Your own window](../reference/own-window.md) before you design its controls.
+
+A preview drawn beside your page takes no input, so don't hold the input for it.
+
+## Example
+
+```c
+static volatile bool g_window_open = false;
+
+/* The action row's callback opens the window. */
+static void action(void *ctx, uint32_t index) {
+    if (index == 4) g_window_open = true;
+}
+
+void forge_onImGuiFreeRender(void) {
+    if (!g_window_open) return;
+    if (g_api) g_api->hold_input();
+    /* Draw the window with ImGui. Read its buttons with forge_input_isDown,
+       and set g_window_open = false when the player closes it. */
+}
+```

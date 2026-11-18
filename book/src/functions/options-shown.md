@@ -1,0 +1,44 @@
+# options_shown
+
+```c
+bool (*options_shown)(const PurpleLibOptions *options);   /* api->options_shown */
+```
+
+Tells you whether the Options window is showing your page right now. Use it to draw something
+beside the page, such as a live preview of your settings.
+
+## Parameters
+
+| Name | Type | Description |
+| --- | --- | --- |
+| `options` | `const PurpleLibOptions *` | The page to ask about. Pass the same address you gave [`add_options`](add-options.md). A mod with several pages can ask about each one. |
+
+## Returns
+
+`true` from the moment the player opens your page with A on the list, until B goes back to the
+list or the window closes for any reason. `false` at all other times.
+
+It stays `true` while your page's own help is open over it, because the window still shows your
+page underneath. Check [`help_shown`](help-shown.md) as well if you want to hide your preview then.
+
+## When to call
+
+Every frame you might draw, usually from `forge_onImGuiFreeRender`. It can be called from any
+thread.
+
+## Notes
+
+`set` has already applied each change by the next frame, so a preview that reads your settings
+always matches the page. A preview that only draws takes no input, so don't call
+[`hold_input`](hold-input.md) for it.
+
+## Example
+
+```c
+void forge_onImGuiFreeRender(void) {
+    if (g_api && g_api->options_shown(&OPTIONS) && !g_api->help_shown(&OPTIONS)) {
+        int32_t row = g_api->options_row(&OPTIONS);
+        /* Draw the preview here, for example highlighting what `row` changes. */
+    }
+}
+```
