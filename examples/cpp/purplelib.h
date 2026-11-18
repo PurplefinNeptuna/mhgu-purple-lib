@@ -8,7 +8,7 @@
  * We recommend keeping Purple-lib optional: your mod should do its whole job without it, with its
  * settings in its own file and the Mod Options page as an easier way to change them.
  *
- * The rules, in short (Purple-lib's API.md has them in full):
+ * The rules, in short (the Purple-lib book has them in full):
  *
  * - Register inside your purplelib_on_register, the only time Purple-lib accepts it. It is called
  *   once, from Purple-lib's first forge_onUpdate, after every plugin's forge_onInit. The plugins'
@@ -18,7 +18,7 @@
  *   only adds entries at the end of the table and fields at the end of a record, and reads your
  *   record by its `size`, so this header keeps working with it.
  * - Each table entry is the Purple-lib function purplelib_ plus the entry's name: add_options is
- *   purplelib_add_options, which is the name the rules below and API.md use.
+ *   purplelib_add_options, which is the name the rules below and the book use.
  * - The add functions copy your record. They return false when they refuse it: a `size` below
  *   this header's, a missing required callback, a value out of range, a full registry (128
  *   option sets, 255 help topics, 255 page help topics), a call after registration closed, or a
@@ -56,8 +56,8 @@
  * - A labels, numbers or text row has 2 to 65535 values.
  * - About 11 columns a value, a Chinese character counting two: the game's own values are at most
  *   that wide. A value's text is cut at 63 bytes.
- * - Help topics go in help screens 1 to 18 (API.md lists them), up to 16 pages each, five lines a
- *   page and about 40 columns a line.
+ * - Help topics go in help screens 1 to 18 (the book lists them), up to 16 pages each, five
+ *   lines a page and about 40 columns a line.
  * - 128 option sets, 255 help topics and 255 page help topics from all mods together, and 255
  *   topics a help screen with the game's own. Topics past that are left out, the first registered
  *   kept. Purple-lib r17 holds 128 of each kind of topic and 64 a screen or page.
@@ -168,7 +168,7 @@ typedef struct {
     /* Passed back unchanged to every callback. */
     void *context;
     /* The help screen, 1..18: 18 is the Help in the village and the hub, 5 the Smithy's, 16 the
-     * Courier's (API.md lists all). 0, the touch panels' own help, is refused; for
+     * Courier's (the book lists all). 0, the touch panels' own help, is refused; for
      * purplelib_add_set_help it must be 0. */
     uint32_t category;
     /* 1..16 pages. */

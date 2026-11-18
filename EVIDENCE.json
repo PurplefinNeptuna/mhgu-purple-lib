@@ -397,5 +397,13 @@
       "[purple-lib-tester] window closed after 268 frames"
     ],
     "meaning": "Both hosts loaded r22; MHGURecomp had its game actions on (\"translators hooked\"; 7 mods, 17 sets there). The tester's action and window-closed lines are in the Eden log; MHGURecomp's log is replaced each run and its latest run has no tester window lines, so the MHGURecomp hold result is the user's report. No [purple-lib] warning or error in either log. Not shown: the town avatar path (0x792728), a closing press bound only through MHGURecomp's actions, Ryubing, a Switch."
+  },
+  "api_kit_r22_book_2026_11_18": {
+    "user_requirement": "\"can you make .zip archive for that (or even replace the api archive there, because this is much better)\"; chose \"Replace it in r22\" (swap the kit in the r22 release with no version bump).",
+    "archive_sha256": "0505b3397822cdd42457e6de22b8c232393cc98873a4bb7e1517b035e1a651fa",
+    "contents": "69 files: the built book under purple-lib-book/ (60), examples/ (3), licenses/ (6); API.md no longer in the kit",
+    "runtime_unchanged": "rebuilt purple_lib.nro e9c77ab7b42f8d78bbcbdf2d057e096bf1d07f7c674c06ee1dbbc34f3b45ca98, the pinned r22 payload; purple-lib-r22.zip b3f7c49a373af40104e773afbf98f1fd2c4e6e3e9e2bb697ee77cf3acbb5de48 unchanged",
+    "tests": "build.sh test: 43 core host tests passed, verify passed (C++ example built for the Switch); book/build.py: 44 C examples with gcc and g++, links and anchors, archive list; search works from the extracted kit over file://",
+    "runtime_test": "NOT RUN (documentation and example comments only)"
   }
 }

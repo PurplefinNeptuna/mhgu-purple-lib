@@ -15,3 +15,12 @@ code is by Capcom. This package contains no game files.
 
 Unicode whitespace data by Unicode, Inc. is included through Rust core, under
 Unicode License V3. The copyright notice and terms follow.
+
+The API kit (`purple-lib-api-rN.zip`) holds this mod's documentation as a static web book built
+with mdBook 0.5.4 by the mdBook contributors (MPL-2.0, https://github.com/rust-lang/mdBook). The
+book includes mdBook's theme scripts and styles (MPL-2.0; their source is in that repository at
+tag v0.5.4), highlight.js 10.1.1 by Ivan Sagalaev (BSD-3-Clause), elasticlunr 0.9.5 by Oliver
+Nightingale and Wei Song (MIT), mark.js 8.11.1 by Julian Kühnel (MIT), clipboard.js 2.0.4 by Zeno
+Rocha (MIT), Font Awesome Free 6.2.0 icons by Fonticons, Inc. (CC BY 4.0), Open Sans (Apache 2.0)
+and Source Code Pro by Adobe (SIL OFL 1.1). Their license texts follow in the combined notices and
+are in the kit's `licenses/` folder and the book's `fonts/` folder.

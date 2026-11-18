@@ -1,2 +1,4 @@
 # Preserve exact upstream bytes and Cargo file checksums.
 vendor/** -text -whitespace
+# mdBook output, kept byte-identical to what book/build.py generates.
+book/html/** -whitespace

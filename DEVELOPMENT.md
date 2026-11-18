@@ -13,10 +13,12 @@ are the clients and the examples to copy from.
 ## Developing purple-lib
 
 `./build.sh fetch|doctor|build|test|verify|package|export --output DEST`, as every Rust mod here.
-`package` also writes `purple-lib-api-rN.zip` to the delivery folder, holding only `API.md` and
-`examples/` for other mods' authors. Releases build the same kit from the tracked files listed in
-`DISTRIBUTION.json` `archives`; when promoting, rename its key to the new version and add any new
-example file there. `package --refresh-support` adds a newly listed archive to an existing release.
+`package` also writes `purple-lib-api-rN.zip` to the delivery folder for other mods' authors: the
+built book under `purple-lib-book/`, `examples/` and the book's third-party licenses, exactly the
+files `DISTRIBUTION.json` `archives` lists. Releases build the same kit from that entry. When
+promoting, bump the version and run `python3 book/build.py --sync`, which renames the entry and
+lists the book, examples and licenses again. `package --refresh-support` rebuilds the kit in an
+existing release.
 `core/` holds the native layout and pure logic with host tests in `core/tests/`; `src/` the
 plugin. Native constants sit in one core module per game object: `menu` (start menu and session),
 `window` (Options window), `guide` (button guide and UI manager), `pad` and `help`.
@@ -26,12 +28,14 @@ each hook's index being its place in that script's `WINDOWS`. Never edit that fi
 scanners, is `work/mod-menus/` (PLAN.md).
 `book/` is an mdBook 0.5 for mod authors: a guide, a page per API function, the callbacks,
 records and limits, written by hand from API.md and `examples/cpp/purplelib.h`, plus README.md and
-the three examples included as they are. An API change goes into the book in the same commit.
+the three examples included as they are. An API change goes into the book, and its rebuilt
+`book/html/`, in the same commit.
 `python3 book/build.py` compiles every C example in the book as C11 and C++20 against
 `examples/cpp/purplelib.h` (a fragment names its context in a `<!-- check: -->` comment), compares
-each copied struct with the header, writes static HTML to the workspace `build/purple-lib-book/`
-(`index.html` opens from disk; `print.html` is one page), checks every local link and anchor, and
-with `--output DEST` zips it as `DEST/purple-lib-book-rN.zip`.
+each copied struct with the header, builds the static HTML into `book/html/` (committed, stable file
+names, byte-identical on rebuild; `index.html` opens from disk), fails on any mdBook error, checks
+every local link and anchor, and checks that the `archives` entry lists exactly what the kit ships
+(`--sync` rewrites it).
 
 ## Hooks
 

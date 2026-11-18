@@ -24,7 +24,7 @@
 // 5. Your forge_onUpdate saves when `closed` flagged it, and your forge_onImGuiFreeRender draws
 //    the window `action` opened, calling the table's hold_input every frame it is open.
 //
-// purplelib.h documents each record field; Purple-lib's API.md has the full rules.
+// purplelib.h documents each record field; the Purple-lib book has the full rules.
 #include <stdint.h>
 #include "purplelib.h"
 

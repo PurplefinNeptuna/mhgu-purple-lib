@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check and build the Purple-lib book; --output DEST also zips it for sharing.
+"""Check and build the Purple-lib book into book/html/, which the release's API archive packs.
 
 Before building, every C example in the book is compiled as C11 and as C++20 against the real
 examples/cpp/purplelib.h, and every struct the book copies is compared with the header's. After
@@ -9,8 +9,9 @@ A code block can name what it relies on in an HTML comment on the line before it
   <!-- check: uses g_api OPTIONS -->   declares those names first (see CONTEXT)
   <!-- check: in-row -->              the block is the body of a `row` callback (`out` exists)
 
-The ZIP is DEST/purple-lib-book-rN.zip, rN being Purple-lib's version. DEST must not be under
-build/, where the distribution check accepts only mods' release and candidate ZIPs.
+The API archive in DISTRIBUTION.json `archives` must list exactly the built book (under
+purple-lib-book/), the example sources (under examples/) and the license texts of what mdBook puts
+in the book (under licenses/). The build fails when it doesn't; --sync rewrites that entry.
 """
 import argparse
 import json
@@ -18,12 +19,16 @@ import pathlib
 import re
 import subprocess
 import sys
-import zipfile
 
 BOOK = pathlib.Path(__file__).resolve().parent
 MOD = BOOK.parent
 HEADER = MOD / 'examples' / 'cpp' / 'purplelib.h'
-OUT = MOD.parent.parent / 'build' / 'purple-lib-book'
+OUT = BOOK / 'html'
+DISTRIBUTION = MOD / 'DISTRIBUTION.json'
+# Licenses of the third-party files mdBook writes into the book. The two font licenses ship inside
+# the book itself (fonts/).
+LICENSES = ['MDBOOK-MPL-2.0.txt', 'HIGHLIGHT-JS-BSD-3.txt', 'ELASTICLUNR-MIT.txt', 'MARK-JS-MIT.txt',
+            'CLIPBOARD-JS-MIT.txt', 'FONT-AWESOME-FREE.txt']
 
 # Declarations a block may ask for with `uses`.
 CONTEXT = {
@@ -114,24 +119,43 @@ def check_links():
     print(f'Links: every local link in {len(pages) - 2} pages resolves')
 
 
+def archive_entries():
+    """The API archive's files, path in the ZIP -> source path from the workspace root."""
+    root = MOD.parent.parent
+    entries = {f'purple-lib-book/{p.relative_to(OUT)}': str(p.relative_to(root))
+               for p in sorted(OUT.rglob('*')) if p.is_file()}
+    entries.update({f'examples/{p.relative_to(MOD / "examples")}': str(p.relative_to(root))
+                    for p in sorted((MOD / 'examples').rglob('*')) if p.is_file()})
+    entries.update({f'licenses/{name}': str((MOD / 'licenses' / name).relative_to(root)) for name in LICENSES})
+    return entries
+
+
+def check_archive(sync):
+    spec = json.loads(DISTRIBUTION.read_text())
+    name = f'purple-lib-api-{spec["version"]}.zip'
+    expected = archive_entries()
+    if spec.get('archives', {}).get(name) == expected:
+        print(f'Archive: {name} lists the {len(expected)} files')
+        return
+    if not sync:
+        sys.exit(f'DISTRIBUTION.json archives.{name} differs from the built book; run with --sync')
+    spec['archives'] = {name: expected}
+    DISTRIBUTION.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + '\n')
+    print(f'Archive: {name} rewritten with {len(expected)} files')
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--output', type=pathlib.Path, help='folder for the shareable ZIP')
+    parser.add_argument('--sync', action='store_true', help='rewrite the API archive entry in DISTRIBUTION.json')
     args = parser.parse_args()
     check_examples()
-    subprocess.run(['mdbook', 'build', str(BOOK)], check=True)
+    # mdBook logs a missing include as an error and still writes the book.
+    result = subprocess.run(['mdbook', 'build', str(BOOK)], text=True, capture_output=True)
+    if result.returncode != 0 or 'ERROR' in result.stderr:
+        sys.exit(result.stderr)
     check_links()
     print(f'Book: {OUT / "index.html"}')
-    if args.output is None:
-        return
-    args.output.mkdir(parents=True, exist_ok=True)
-    version = json.loads((MOD / 'DISTRIBUTION.json').read_text())['version']
-    archive = args.output / f'purple-lib-book-{version}.zip'
-    with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
-        for path in sorted(OUT.rglob('*')):
-            if path.is_file():
-                z.write(path, pathlib.Path('purple-lib-book') / path.relative_to(OUT))
-    print(f'Archive: {archive}')
+    check_archive(args.sync)
 
 
 if __name__ == '__main__':
