@@ -39,7 +39,7 @@ every local link and anchor, and checks that the `archives` entry lists exactly 
 
 ## How it works
 
-Design, hooks and native detail live in the skills: [Purple-lib: hooks and the Options window](../../.agents/skills/mhgu-forge-modding/references/worked/purple-lib-window.md), [Purple-lib: API, registry and help](../../.agents/skills/mhgu-forge-modding/references/worked/purple-lib-registry.md).
+Design, hooks and native detail are in `docs/worked/`: [Purple-lib: hooks and the Options window](docs/worked/purple-lib-window.md), [Purple-lib: API, registry and help](docs/worked/purple-lib-registry.md).
 
 ## Examples
 

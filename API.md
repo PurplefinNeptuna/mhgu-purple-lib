@@ -303,12 +303,12 @@ wrapping), and a two-page topic:
 
 Three mods use the API and run in game:
 
-- [Purple-lib Tester](../purple-lib-tester/) uses all of version 4: every row kind, action rows that
+- [Purple-lib Tester](../purple-lib-tester) uses all of version 4: every row kind, action rows that
   open its own window with and without the input hold, a preview beside its pages that hides while
   their help is open, page help and help topics with `open`. Its records are in `core/src/rows.rs`, the calls in `src/lib.rs`.
-- [Please do Better](../please-do-better/) is a small real page: two rows in seven languages, a
+- [Please do Better](../please-do-better) is a small real page: two rows in seven languages, a
   help topic for each, and a save when the window closes (`src/purple_lib.rs`,
   `core/src/purple_lib.rs`).
-- [Damage Numbers](../damage-numbers/) is a full page with a preview of its numbers. It registers
+- [Damage Numbers](../damage-numbers) is a full page with a preview of its numbers. It registers
   at version 3 and, with version 4, hides the preview while its help is open (`src/purple_lib.rs`,
   `core/src/purple_lib.rs`).
