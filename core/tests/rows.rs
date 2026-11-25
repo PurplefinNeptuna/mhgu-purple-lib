@@ -1,4 +1,5 @@
-//! Row flags: `ROW_LIST` (API version 5) and how it travels in a row's packed shape.
+//! Version 5 rows: the `ROW_LIST` flag and `ROW_PAGE` rows, and how each travels in a row's packed
+//! shape.
 use purple_lib_core::api::{self, OptionRow};
 
 #[test]
@@ -16,4 +17,27 @@ fn the_list_flag_is_for_labels_and_text_rows_and_survives_packing() {
     assert!(shape.list && !shape.wraps);
     assert_eq!(Shape::unpack(shape.pack()), Some(shape));
     assert!(!Shape::of(&OptionRow { flags: 0, ..labels }).list);
+}
+
+#[test]
+fn a_page_row_has_no_value_an_optional_text_and_no_flags() {
+    use purple_lib_core::values::*;
+    let open = [c"Open".as_ptr()];
+    let page = OptionRow {
+        name: c"More".as_ptr(),
+        kind: api::ROW_PAGE,
+        labels: open.as_ptr(),
+        label_count: 1,
+        ..OptionRow::EMPTY
+    };
+    assert!(api::row_acceptable(&page, false, false), "no action callback needed");
+    assert!(api::row_acceptable(&OptionRow { labels: std::ptr::null(), label_count: 0, ..page }, false, false));
+    assert!(!api::row_acceptable(&OptionRow { label_count: 2, ..page }, false, false), "one text at most");
+    assert!(!api::row_acceptable(&OptionRow { flags: api::ROW_LIST, ..page }, false, false), "no flags");
+    let shape = Shape::of(&page);
+    assert_eq!((shape.count, shape.wraps, shape.page(), shape.no_value()), (1, false, true, true));
+    assert!(!shape.action() && !shape.long_at(22), "never edited, so never a confirm popup");
+    assert_eq!(Shape::unpack(shape.pack()), Some(shape), "kind 4 needs the third kind bit");
+    let list = Shape { kind: api::ROW_TEXT, count: 65535, wraps: true, list: true };
+    assert_eq!(Shape::unpack(list.pack()), Some(list));
 }

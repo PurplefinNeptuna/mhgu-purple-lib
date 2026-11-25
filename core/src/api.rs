@@ -61,6 +61,9 @@ pub const ROW_NUMBERS: u32 = 1;
 pub const ROW_TEXT: u32 = 2;
 /// A row that calls the set's `action` when the player presses A on it; the window stays open.
 pub const ROW_ACTION: u32 = 3;
+/// Version 5: a row that opens another page, the set whose `parent` and `parent_row` name it. It has
+/// no value, like an action row.
+pub const ROW_PAGE: u32 = 4;
 /// `OptionRow::flags`: the row stops at its ends instead of wrapping.
 pub const ROW_NO_WRAP: u32 = 1;
 /// `OptionRow::flags`, labels and text rows only (version 5): A shows the row's values as a list
@@ -79,7 +82,7 @@ pub struct OptionRow {
     pub labels: *const *const c_char,
     /// Labels rows: 2..=65535.
     pub label_count: u32,
-    /// `ROW_LABELS`, `ROW_NUMBERS`, `ROW_TEXT` or `ROW_ACTION`.
+    /// `ROW_LABELS`, `ROW_NUMBERS`, `ROW_TEXT`, `ROW_ACTION` or `ROW_PAGE`.
     pub kind: u32,
     /// Numbers and text rows: 2..=65535 values.
     pub value_count: u32,
@@ -107,16 +110,16 @@ impl OptionRow {
         flags: 0,
     };
 
-    /// How many values the row has; an action row has one.
+    /// How many values the row has; an action or page row has one.
     pub fn values(&self) -> u32 {
         match self.kind {
             ROW_LABELS => self.label_count,
-            ROW_ACTION => 1,
+            ROW_ACTION | ROW_PAGE => 1,
             _ => self.value_count,
         }
     }
     pub fn wraps(&self) -> bool {
-        self.kind != ROW_ACTION && self.flags & ROW_NO_WRAP == 0
+        !matches!(self.kind, ROW_ACTION | ROW_PAGE) && self.flags & ROW_NO_WRAP == 0
     }
 }
 
@@ -152,6 +155,10 @@ pub struct Options {
     /// list is open, or null for the row's own help. Called inside the game's redraw; copied at
     /// once, so the string need only last until the next call.
     pub value_help: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, value: u32) -> *const c_char>,
+    /// Version 5, optional: this page opens from row `parent_row` of the page registered with
+    /// `parent`, a `ROW_PAGE` row, and is left out of the Mod Options list. Null for a top page.
+    pub parent: *const Options,
+    pub parent_row: u32,
 }
 
 /// A help topic added after the game's topics in one help category.
@@ -175,7 +182,7 @@ pub struct Help {
 
 #[cfg(target_pointer_width = "32")]
 const _: () = assert!(
-    core::mem::size_of::<Options>() == 44
+    core::mem::size_of::<Options>() == 52
         && core::mem::size_of::<Help>() == 28
         && core::mem::size_of::<OptionRow>() == 40
 );
@@ -279,13 +286,16 @@ pub fn row_acceptable(row: &OptionRow, has_value_text: bool, has_action: bool) -
         }
         ROW_NUMBERS => values.contains(&row.value_count) && row.step != 0,
         ROW_TEXT => values.contains(&row.value_count) && has_value_text,
-        ROW_ACTION => {
-            has_action
-                && row.flags == 0
-                && (row.label_count == 0 || (row.label_count == 1 && !row.labels.is_null() && !unsafe { *row.labels }.is_null()))
-        }
+        ROW_ACTION => has_action && row.flags == 0 && right_text(row),
+        ROW_PAGE => row.flags == 0 && right_text(row),
         _ => false,
     }
+}
+
+/// An action or page row's text on the right: none, or one non-null string.
+fn right_text(row: &OptionRow) -> bool {
+    // SAFETY: the mod promises `label_count` readable pointers at `labels`.
+    row.label_count == 0 || (row.label_count == 1 && !row.labels.is_null() && !unsafe { *row.labels }.is_null())
 }
 
 /// Every label of a labels row is non-null. Run once per row at the first update: a long row's

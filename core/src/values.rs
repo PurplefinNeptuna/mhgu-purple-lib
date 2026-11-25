@@ -150,15 +150,24 @@ pub fn number_text(first: i32, step: i32, value: u32, suffix: &[u8], out: &mut [
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shape {
     pub kind: u32,
-    /// 2..=MAX_VALUES, or 1 for an action row.
+    /// 2..=MAX_VALUES, or 1 for an action or page row.
     pub count: u32,
     pub wraps: bool,
     pub list: bool,
 }
 
 impl Shape {
+    /// A on the row calls the set's `action`.
     pub fn action(self) -> bool {
         self.kind == crate::api::ROW_ACTION
+    }
+    /// A on the row opens its child page.
+    pub fn page(self) -> bool {
+        self.kind == crate::api::ROW_PAGE
+    }
+    /// The row has no value, so `get` and `set` are never called for it: an action or page row.
+    pub fn no_value(self) -> bool {
+        self.action() || self.page()
     }
     pub fn of(row: &crate::api::OptionRow) -> Shape {
         Shape { kind: row.kind, count: row.values(), wraps: row.wraps(), list: row.flags & crate::api::ROW_LIST != 0 }
@@ -168,7 +177,7 @@ impl Shape {
     pub fn long(self) -> bool {
         match self.kind {
             crate::api::ROW_LABELS => self.count > crate::pages::MAX_LABELS as u32,
-            crate::api::ROW_ACTION => false,
+            crate::api::ROW_ACTION | crate::api::ROW_PAGE => false,
             _ => true,
         }
     }
@@ -181,13 +190,14 @@ impl Shape {
     pub fn range(self) -> Range {
         Range { count: self.count, wraps: self.wraps }
     }
-    /// One word, never 0 for a real shape: count in bits 0..16, kind in 16..18, wrap in bit 18,
-    /// list in bit 19.
+    /// One word, never 0 for a real shape: count in bits 0..16, kind in 16..19, wrap in bit 19,
+    /// list in bit 20.
     pub fn pack(self) -> u32 {
-        self.count | (self.kind & 3) << 16 | (self.wraps as u32) << 18 | (self.list as u32) << 19
+        self.count | (self.kind & 7) << 16 | (self.wraps as u32) << 19 | (self.list as u32) << 20
     }
     pub fn unpack(word: u32) -> Option<Shape> {
-        let shape = Shape { kind: word >> 16 & 3, count: word & 0xffff, wraps: word >> 18 & 1 != 0, list: word >> 19 & 1 != 0 };
+        let kind = word >> 16 & 7;
+        let shape = Shape { kind, count: word & 0xffff, wraps: word >> 19 & 1 != 0, list: word >> 20 & 1 != 0 };
         (shape.count >= 1).then_some(shape)
     }
 }

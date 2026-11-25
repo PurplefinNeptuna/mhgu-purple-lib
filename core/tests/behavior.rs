@@ -206,6 +206,8 @@ fn options(rows: u32) -> Options {
         value_text: None,
         action: None,
         value_help: None,
+        parent: std::ptr::null(),
+        parent_row: 0,
     }
 }
 fn help(category: u32, pages: u32) -> Help {

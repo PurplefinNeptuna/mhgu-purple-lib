@@ -1,0 +1,68 @@
+//! Pages inside pages: placing registered sets as top pages or children, and every refusal.
+use purple_lib_core::nesting::{place, Link, Place, Refusal, MAX_DEPTH};
+
+fn top(key: u32) -> Link {
+    Link { key, parent: 0, parent_row: 0, passed: true }
+}
+fn under(key: u32, parent: u32, parent_row: u32) -> Link {
+    Link { key, parent, parent_row, passed: true }
+}
+/// Row 0 of every set is a page row; the others are not.
+fn row_zero(_: usize, row: u32) -> bool {
+    row == 0
+}
+fn placed(links: &[Link]) -> Vec<Place> {
+    place::<16>(links, row_zero).iter().take(links.len()).map(|p| p.unwrap()).collect()
+}
+
+#[test]
+fn children_are_placed_whatever_the_registration_order() {
+    // The grandchild and the child are registered before their parents.
+    let places = placed(&[under(30, 20, 0), under(20, 10, 0), top(10)]);
+    assert_eq!(places[2], Place::Top);
+    assert_eq!(places[1], Place::Child { parent: 2, row: 0, depth: 2 });
+    assert_eq!(places[0], Place::Child { parent: 1, row: 0, depth: 3 });
+}
+
+#[test]
+fn a_child_needs_a_registered_passing_parent_and_a_page_row() {
+    let mut refused = top(10);
+    refused.passed = false;
+    let places = placed(&[refused, under(20, 10, 0), under(30, 99, 0), top(40), under(50, 40, 1)]);
+    assert_eq!(places[0], Place::Refused(Refusal::Own));
+    assert_eq!(places[1], Place::Refused(Refusal::ParentRefused));
+    assert_eq!(places[2], Place::Refused(Refusal::NoParent));
+    assert_eq!(places[4], Place::Refused(Refusal::NotAPageRow), "row 1 is not a page row");
+}
+
+#[test]
+fn the_first_registered_child_of_a_row_wins() {
+    let places = placed(&[top(10), under(20, 10, 0), under(30, 10, 0)]);
+    assert_eq!(places[1], Place::Child { parent: 0, row: 0, depth: 2 });
+    assert_eq!(places[2], Place::Refused(Refusal::SecondChild));
+}
+
+#[test]
+fn a_refused_child_leaves_its_parent_and_takes_its_own_children() {
+    let places = placed(&[top(10), under(20, 10, 1), under(30, 20, 0)]);
+    assert_eq!(places[0], Place::Top, "the parent stays");
+    assert_eq!(places[1], Place::Refused(Refusal::NotAPageRow));
+    assert_eq!(places[2], Place::Refused(Refusal::ParentRefused));
+}
+
+#[test]
+fn pages_go_eight_deep_and_no_deeper() {
+    // Keys 1..=9: page n opens from row 0 of page n - 1.
+    let chain: Vec<Link> = (1..=9).map(|k| if k == 1 { top(k) } else { under(k, k - 1, 0) }).collect();
+    let places = placed(&chain);
+    assert_eq!(places[7], Place::Child { parent: 6, row: 0, depth: MAX_DEPTH });
+    assert_eq!(places[8], Place::Refused(Refusal::TooDeep));
+}
+
+#[test]
+fn parents_that_loop_are_refused() {
+    let places = placed(&[under(10, 20, 0), under(20, 10, 0), under(30, 30, 0), top(40), under(50, 10, 0)]);
+    assert_eq!(&places[..3], [Place::Refused(Refusal::Cycle); 3]);
+    assert_eq!(places[3], Place::Top);
+    assert_eq!(places[4], Place::Refused(Refusal::Cycle), "hangs off the loop");
+}
