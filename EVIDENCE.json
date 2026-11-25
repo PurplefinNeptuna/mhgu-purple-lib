@@ -483,5 +483,20 @@
     ],
     "user": "\"in eden: also breaks at 65 chars\"; \"but both breaks in middle of word, not space\"",
     "meaning": "The help bar's width is the same on Eden as on MHGURecomp. AutoWrap 1 breaks wherever the row fills, mid-word, on both."
+  },
+  "runtime_r31_wrap_2026_11_25": {
+    "emulator": "Eden (eden_log.txt 18:13) and MHGURecomp (recomplog.txt 18:15)",
+    "installed": "Purple-lib r31, Purple-lib Tester r19",
+    "log": [
+      "[purple-lib] r31 loaded: 13 hooks; API version 5",
+      "[purple-lib] help bar text: cGUIObjMessage in cUIOKaiwaExpWindow, AutoWrap 0, AutoScale 1; AutoWrap 2 while Mod Options is open"
+    ],
+    "user": [
+      "\"break at space\"",
+      "\"still 65, but clean break at space (eden and recomp break at the different space, but still 65)\"",
+      "#2000: \"still 4 rows, but filled to brim, also again.. 4th row is outside the box, so its ugly\"",
+      "start menu help lines: \"still the same\""
+    ],
+    "meaning": "AutoWrap 2 wraps help lines at a space on both hosts, at about 65 characters a row. The box holds 3 rows; a 255-byte line takes 4 and the 4th draws outside it."
   }
 }
