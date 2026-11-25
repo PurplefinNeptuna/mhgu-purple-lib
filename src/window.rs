@@ -10,15 +10,16 @@
 use crate::native::{self, base};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
 use crate::guide::guide_sync;
+use crate::navigation::{self, current, row_at, show};
+use crate::rows::{self, changed, value_of, value_text};
 use crate::{help, picker, registry};
 use crate::EVENTS;
 use purple_lib_core::events::Event;
 use core::cell::UnsafeCell;
-use core::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
-use purple_lib_core::api::{self, OptionRow, Options};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use purple_lib_core::api::Options;
 use purple_lib_core::pages;
-use purple_lib_core::values::{self, Shape, Step, TEXT_BYTES};
-use core::ffi::CStr;
+use purple_lib_core::values::{self, Shape, Step};
 use purple_lib_core::text::{self, GUIDE_HELP, MOD_OPTIONS, MOD_OPTIONS_HELP};
 use purple_lib_core::{menu::*, pad::*, window::*};
 
@@ -29,74 +30,11 @@ unsafe impl Sync for Table {}
 static TABLE: Table = Table(UnsafeCell::new([0; WORDS]));
 static READY: AtomicBool = AtomicBool::new(false);
 
-/// The set on screen, as its position among the sets on show, when `IN_SET`; else the list is on screen.
-static SET: AtomicUsize = AtomicUsize::new(0);
-static IN_SET: AtomicBool = AtomicBool::new(false);
-/// Registry indices of the sets whose `set` ran since the window opened (bit per set).
 /// The window is open with the copy (from `prepare` for Mod Options to `restore`), and the cursor's
 /// set row there, from `v_frame`: what `purplelib_options_shown` and `purplelib_options_row` answer,
 /// from any thread.
 static OPEN: AtomicBool = AtomicBool::new(false);
 static CURSOR: AtomicU32 = AtomicU32::new(0);
-const _: () = assert!(api::MAX_SETS % 32 == 0);
-static CHANGED: [AtomicU32; api::MAX_SETS / 32] = [const { AtomicU32::new(0) }; api::MAX_SETS / 32];
-
-/// The set on screen: registry index and record. None on the list.
-pub(crate) fn current() -> Option<(usize, Options)> {
-    let count = registry::shown_sets();
-    if count == 0 || !IN_SET.load(Ordering::Relaxed) {
-        return None;
-    }
-    registry::shown(SET.load(Ordering::Relaxed) % count)
-}
-/// The row at the window's (page, row) of the set on screen: registry index, record, row index
-/// and its shape from the check.
-fn row_at(page: u32, row: u32) -> Option<(usize, Options, u32, Shape)> {
-    let (set, options) = current()?;
-    let index = pages::row_index(page, row);
-    let shape = registry::shape(set, index)?;
-    (index < options.row_count as usize).then_some((set, options, index as u32, shape))
-}
-
-/// The mod's value for a row, 0 when it is not below the row's value count.
-pub(crate) fn value_of(options: &Options, index: u32, shape: Shape) -> u32 {
-    let value = (options.get.unwrap())(options.context, index);
-    if value < shape.count { value } else { 0 }
-}
-pub(crate) fn changed(set: usize) {
-    CHANGED[set / 32].fetch_or(1 << (set % 32), Ordering::AcqRel);
-}
-
-/// Text for the three labels of a long row on each of the page's eight rows. Only the game's
-/// update and redraw write and read them, on the game's thread; the window's text setter takes
-/// the pointers, and the buffers are never freed.
-struct Texts(UnsafeCell<[[[u8; TEXT_BYTES]; 3]; pages::ROWS_PER_PAGE as usize]>);
-// SAFETY: see above.
-unsafe impl Sync for Texts {}
-static TEXTS: Texts = Texts(UnsafeCell::new([[[0; TEXT_BYTES]; 3]; pages::ROWS_PER_PAGE as usize]));
-
-/// Write the text of `value` into the buffer of label `slot` on page row `row`; its address.
-pub(crate) fn value_text(options: &Options, row: &OptionRow, index: u32, value: u32, page_row: u32, slot: usize) -> u32 {
-    // SAFETY: game thread only, as `Texts` says; nothing holds a reference across calls.
-    let out = unsafe { &mut (*TEXTS.0.get())[page_row as usize % pages::ROWS_PER_PAGE as usize][slot] };
-    if row.kind == api::ROW_LABELS {
-        // SAFETY: `labels_present` checked every label at the first update, and `value` is below
-        // the row's label count.
-        let label = unsafe { *row.labels.add(value as usize) };
-        let bytes = if label.is_null() { &[][..] } else { unsafe { CStr::from_ptr(label) }.to_bytes() };
-        values::copy_text(bytes, out);
-    } else if row.kind == api::ROW_NUMBERS {
-        let suffix = if row.suffix.is_null() { &[][..] } else { unsafe { CStr::from_ptr(row.suffix) }.to_bytes() };
-        values::number_text(row.first, row.step, value, suffix, out);
-    } else {
-        let text = registry::value_text(options, index, value);
-        // SAFETY: a NUL-terminated string from the mod, valid until its next call.
-        let bytes = if text.is_null() { &[][..] } else { unsafe { CStr::from_ptr(text) }.to_bytes() };
-        values::copy_text(bytes, out);
-    }
-    out.as_ptr() as u32
-}
-
 /// The address an instance stores for the copy: slot 0, after the two header words.
 fn ours() -> u32 {
     TABLE.0.get() as u32 + (VTABLE_HEADER_WORDS * 4) as u32
@@ -158,10 +96,9 @@ fn window(menu: u32) -> Option<u32> {
 pub fn prepare(menu: u32, mods: bool) -> bool {
     let Some(window) = window(menu) else { return false };
     if mods && available() {
-        SET.store(0, Ordering::Relaxed);
-        IN_SET.store(false, Ordering::Relaxed);
+        navigation::reset();
         picker::reset();
-        CHANGED.iter().for_each(|w| w.store(0, Ordering::Relaxed));
+        rows::clear_changed();
         CURSOR.store(0, Ordering::Relaxed);
         write_word(window, ours());
         OPEN.store(true, Ordering::Release);
@@ -212,7 +149,7 @@ pub extern "C" fn purplelib_options_row(options: *const Options) -> i32 {
 
 /// After the window closed (from `forge_onUpdate`): `closed` for every set changed while it was open.
 pub fn notify_closed() {
-    let changed: [u32; api::MAX_SETS / 32] = core::array::from_fn(|w| CHANGED[w].swap(0, Ordering::AcqRel));
+    let changed = rows::take_changed();
     for (set, options) in (0..registry::shown_sets()).filter_map(registry::shown) {
         if changed[set / 32] & (1 << (set % 32)) != 0 {
             if let Some(closed) = options.closed {
@@ -228,7 +165,7 @@ extern "C" fn v_count(_this: u32) -> u32 {
     if picker::picking().is_some() {
         return picker::count();
     }
-    if IN_SET.load(Ordering::Relaxed) { current().map_or(0, |(_, o)| o.row_count) } else { registry::shown_sets() as u32 }
+    if navigation::in_set() { current().map_or(0, |(_, o)| o.row_count) } else { registry::shown_sets() as u32 }
 }
 
 /// The game's text setter `strlen`s the title, so a null from the mod becomes an empty title.
@@ -236,7 +173,7 @@ extern "C" fn v_title(_this: u32) -> *const u8 {
     if picker::picking().is_some() {
         return picker::title();
     }
-    if !IN_SET.load(Ordering::Relaxed) {
+    if !navigation::in_set() {
         return MOD_OPTIONS[text::language_index(registry::language())].as_ptr().cast();
     }
     let title = current().map_or(core::ptr::null(), |(_, o)| (o.title.unwrap())(o.context, registry::language()));
@@ -252,7 +189,7 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
         picker::describe(record, page, row);
         return;
     }
-    if !IN_SET.load(Ordering::Relaxed) {
+    if !navigation::in_set() {
         list_row(record, page, row);
         return;
     }
@@ -369,12 +306,11 @@ extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
         picker::pick(this, page, row);
         return;
     }
-    if !IN_SET.load(Ordering::Relaxed) {
+    if !navigation::in_set() {
         browse(this);
         let n = pages::row_index(page, row);
         if let Some((_, options)) = registry::shown(n) {
-            SET.store(n, Ordering::Relaxed);
-            IN_SET.store(true, Ordering::Relaxed);
+            navigation::enter(n);
             show(this, options.row_count, (0, 0));
         }
         return;
@@ -424,7 +360,7 @@ extern "C" fn v_redraw(this: u32) {
         picker::help_line();
         return;
     }
-    if !IN_SET.load(Ordering::Relaxed) {
+    if !navigation::in_set() {
         native::help_line(MOD_OPTIONS_HELP[text::language_index(registry::language())]);
         return;
     }
@@ -434,14 +370,6 @@ extern "C" fn v_redraw(this: u32) {
             native::help_line_raw(row.help);
         }
     }
-}
-
-/// Point the window's cursor at `rows` rows, on (page, row), and redraw.
-pub(crate) fn show(this: u32, rows: u32, (page, row): (u32, u32)) {
-    native::cursor_length(this + WINDOW_CURSOR, rows);
-    write_half(this + WINDOW_PAGE, page as u16);
-    write_byte(this + WINDOW_ROW, row as u8);
-    write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
 }
 
 /// Every update while shown. B in a set: back to the list on its row, instead of the close the
@@ -461,11 +389,11 @@ extern "C" fn v_frame(this: u32) {
         guide_sync(&[]);
         return;
     }
-    if IN_SET.load(Ordering::Relaxed) && back {
-        IN_SET.store(false, Ordering::Relaxed);
+    if navigation::in_set() && back {
+        let n = navigation::leave();
         write_word(this + WINDOW_STATE, STATE_BROWSING);
         write_word(this + WINDOW_RUNNING, RUNNING_OPEN);
-        show(this, registry::shown_sets() as u32, pages::list_position(SET.load(Ordering::Relaxed)));
+        show(this, registry::shown_sets() as u32, pages::list_position(n));
         guide_sync(&[]);
         return;
     }

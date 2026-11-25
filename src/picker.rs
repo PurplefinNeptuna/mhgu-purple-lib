@@ -5,6 +5,7 @@
 use crate::native;
 use crate::registry;
 use crate::window;
+use crate::{navigation, rows};
 use core::sync::atomic::{AtomicU32, Ordering};
 use purple_lib_core::api::{OptionRow, Options};
 use purple_lib_core::pages;
@@ -25,7 +26,7 @@ pub fn reset() {
 /// when the mod now describes the row with another shape.
 fn picked() -> Option<(usize, Options, u32, OptionRow, Shape)> {
     let index = picking()?;
-    let (set, options) = window::current()?;
+    let (set, options) = navigation::current()?;
     let shape = registry::shape(set, index as usize)?;
     let row = registry::row(&options, index)?;
     (Shape::of(&row) == shape).then_some((set, options, index, row, shape))
@@ -45,7 +46,7 @@ pub fn describe(record: u32, page: u32, row: u32) {
     let Some((_, options, index, described, shape)) = picked() else { return };
     let value = pages::row_index(page, row) as u32;
     if value < shape.count {
-        window::action_record(record, window::value_text(&options, &described, index, value, row, 0));
+        window::action_record(record, rows::value_text(&options, &described, index, value, row, 0));
     }
 }
 
@@ -61,17 +62,17 @@ pub fn help_line() {
 /// A on set row `index`: show its values, the cursor on the current one.
 pub fn open(this: u32, options: &Options, index: u32, shape: Shape) {
     PICK.store(index + 1, Ordering::Relaxed);
-    let value = window::value_of(options, index, shape);
-    window::show(this, shape.count, pages::list_position(value as usize));
+    let value = rows::value_of(options, index, shape);
+    navigation::show(this, shape.count, pages::list_position(value as usize));
 }
 
 /// A on list row (page, row): set that value when it differs, then back to the set.
 pub fn pick(this: u32, page: u32, row: u32) {
     if let Some((set, options, index, _, shape)) = picked() {
         let value = pages::row_index(page, row) as u32;
-        if value < shape.count && value != window::value_of(&options, index, shape) {
+        if value < shape.count && value != rows::value_of(&options, index, shape) {
             (options.set.unwrap())(options.context, index, value);
-            window::changed(set);
+            rows::changed(set);
         }
     }
     back(this);
@@ -81,6 +82,6 @@ pub fn pick(this: u32, page: u32, row: u32) {
 pub fn back(this: u32) {
     let Some(index) = picking() else { return };
     reset();
-    let rows = window::current().map_or(0, |(_, options)| options.row_count);
-    window::show(this, rows, pages::list_position(index as usize));
+    let rows = navigation::current().map_or(0, |(_, options)| options.row_count);
+    navigation::show(this, rows, pages::list_position(index as usize));
 }
