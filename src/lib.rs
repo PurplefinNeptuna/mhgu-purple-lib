@@ -3,6 +3,7 @@
 //! `registry.rs`). With nothing registered the game's menus stay as they are. No settings, so no
 //! Plugin UI panel.
 #![no_std]
+mod disabled;
 mod help;
 mod hooks;
 mod input;

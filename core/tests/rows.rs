@@ -12,7 +12,7 @@ fn the_list_flag_is_for_labels_and_text_rows_and_survives_packing() {
     assert!(api::row_acceptable(&text, true, false));
     assert!(!api::row_acceptable(&OptionRow { kind: api::ROW_NUMBERS, value_count: 3, step: 1, ..labels }, false, false), "not on numbers rows");
     assert!(!api::row_acceptable(&OptionRow { kind: api::ROW_ACTION, label_count: 0, ..labels }, false, true), "not on action rows");
-    assert!(!api::row_acceptable(&OptionRow { flags: 4, ..labels }, false, false), "unknown flags stay refused");
+    assert!(!api::row_acceptable(&OptionRow { flags: 8, ..labels }, false, false), "unknown flags stay refused");
     let shape = Shape::of(&text);
     assert!(shape.list && !shape.wraps);
     assert_eq!(Shape::unpack(shape.pack()), Some(shape));
@@ -33,7 +33,7 @@ fn a_page_row_has_no_value_an_optional_text_and_no_flags() {
     assert!(api::row_acceptable(&page, false, false), "no action callback needed");
     assert!(api::row_acceptable(&OptionRow { labels: std::ptr::null(), label_count: 0, ..page }, false, false));
     assert!(!api::row_acceptable(&OptionRow { label_count: 2, ..page }, false, false), "one text at most");
-    assert!(!api::row_acceptable(&OptionRow { flags: api::ROW_LIST, ..page }, false, false), "no flags");
+    assert!(!api::row_acceptable(&OptionRow { flags: api::ROW_LIST, ..page }, false, false), "only the disabled flag");
     let shape = Shape::of(&page);
     assert_eq!((shape.count, shape.wraps, shape.page(), shape.no_value()), (1, false, true, true));
     assert!(!shape.action() && !shape.long_at(22), "never edited, so never a confirm popup");

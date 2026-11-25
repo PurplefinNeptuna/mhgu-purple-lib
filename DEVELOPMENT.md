@@ -1,7 +1,8 @@
 # Purple-lib: development
 
-**Current state.** r31 is in DEVELOPMENT and works on Eden and MHGURecomp: while Mod Options is open
-the help bar's text wraps at a space (`src/wrap.rs`, AutoWrap 2), and the game's own help lines stay as they were. The last accepted build is r22,
+**Current state.** r32 is in DEVELOPMENT, not run yet: it adds disabled rows (`ROW_DISABLED`,
+`src/disabled.rs`), greyed in the game's disabled colour, with A refused by the deny tone. r31 wraps
+help lines at a space on Eden and MHGURecomp. The last accepted build is r22,
 working on Eden and MHGURecomp 0.17.5 with its game actions on; its candidate stays in
 `build/purple-lib/candidates/r22/`. Purple-lib Tester (`mods/purple-lib-tester`, r16 for version 5),
 Please do Better

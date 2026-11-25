@@ -66,6 +66,13 @@ def verify():
     checked=[(const('FORGAME_VTABLE'),a,b) for a,b in slots]+menu_slots+bar+text
     for table,slot,target in checked:
         if word(table+slot)!=target: raise ValueError(f'Vtable {table:#x} slot {slot:#x} holds {word(table+slot):#x}, not {target:#x}')
+    # Disabled rows: the redraw's page-row instances, and the colour table 0x560e90 reads.
+    rows=(MOD/'core/src/disabled.rs').read_text()
+    row_table=int(re.search(r'pub const ROW_INSTANCES: u32 = (0x[0-9a-f]+);',rows)[1],16)
+    if [word(row_table+4*i) for i in range(8)]!=[3,4,5,6,9,10,11,12]:
+        raise ValueError('Options page-row instance table differs')
+    if word(0x183f1bc)!=int(re.search(r'pub const COLOURS: u32 = (0x[0-9a-f]+);',rows)[1],16):
+        raise ValueError('Colour table address differs from 0x560e90 GOT word')
     disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
     writes=[line for line in disasm.splitlines() if GE_AFFECTING.search(line)]
     if writes: raise ValueError('GE-affecting instruction emitted: '+str(writes[:5]))

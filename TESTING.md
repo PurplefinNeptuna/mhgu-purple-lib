@@ -1,25 +1,19 @@
-# Testing Purple-lib r31
+# Testing Purple-lib r32
 
-r31 changes one value: while Mod Options is open, the help bar's AutoWrap is 2 instead of 1. With 1,
-long help lines wrapped at about 65 characters but broke in the middle of words. The game handles 2
-apart, checking each character for where a break is allowed, so it may break at spaces instead.
-Install Purple-lib Tester r19 beside it.
+r32 adds disabled rows (`PURPLELIB_ROW_DISABLED`): a page can grey a row, and A on it plays the
+game's "can't" sound and does nothing. Everything else is r31's, help lines wrapping at a space
+included. Install Purple-lib Tester r20 beside it.
 
 ## Steps
 
-1. Open **Options > Mod Options** once, then close it. The log now has one of:
-   - `[purple-lib] help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 2 while Mod
-     Options is open`: the text was found. N and M are the game's own settings for the help bar.
-   - `[purple-lib] help bar text not found (step N, help bar vtable 0x...); its wrapping is left as
-     the game's`: nothing changed. Send the log; the rest of these steps will look as in r27.
-2. Open **Purple-lib Test 3**, then press A on **"List, help widths"**, the last row. Watch the help
-   bar, the text box at the bottom of the screen, and move to "80 characters". In r30 it broke into
-   two rows in the middle of a word. Report where it breaks now: at a space, mid-word, or not at all.
-3. In the same list, move from "45 characters" up: report the first one that breaks into two rows.
-4. Open **"List, 2000 values"** on the same page and move to **#2000**, the 255-byte line. Report how
-   many rows it takes, whether the text is squeezed, and whether it runs out of the box.
-5. Close the Options window, then move the cursor along the game's own start menu (Items, Equipment
-   and the rest): their help lines look as they always did.
+1. Follow step 15 of the tester's [TESTING.md](../purple-lib-tester/TESTING.md), "Disabled rows",
+   on Purple-lib Test 5. Report for each part whether it looks and sounds as written there.
+2. Look at the grey: is it the same grey as Mod Options in the start menu when no mod adds a page?
+   Is the grey row still grey with the cursor on it?
+3. On Test 5, hold Up or Down across the grey rows, and press A and Down at the same moment on the
+   row above a grey one: report anything odd.
+4. Open Purple-lib Test, Test 3 and Test 4, and the game's own Options: no row is grey, and A works
+   as before.
 
 Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing `portable/Logs/` (newest),
 MHGURecomp `recomplog.txt`.
@@ -30,7 +24,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r31 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
+| `r32 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
 | `help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 2 while Mod Options is open` | The help bar's text was found, in help bar class BAR; its own AutoWrap and AutoScale, and what Purple-lib sets |
 | `help bar text not found (step N, help bar vtable 0x...); its wrapping is left as the game's` | The lookup stopped at step N (1 the help bar or its class, 2 its GUI, 3 the instance, 4 the part, 5 not a text class): send the log |

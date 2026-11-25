@@ -289,7 +289,7 @@ fn window_row(out: &amp;mut OptionRow) {
     out.labels = OPEN_LABEL.as_ptr();
     out.label_count = OPEN_LABEL.count();
 }</code></pre>
-<p><code>label_count</code> is 0 or 1 on an action row, and <code>flags</code> stays 0. Use the row to open your own
+<p><code>label_count</code> is 0 or 1 on an action row, and <code>flags</code> is 0 or <code>PURPLELIB_ROW_DISABLED</code>. Use the row to open your own
 window, run a command such as “Restore defaults”, or anything else that isn’t a value. <a href="own-window.html">Your own
 window</a> covers the window.</p>
 <h2 id="picker-list"><a class="header" href="#picker-list">Picker list</a></h2>
@@ -321,6 +321,35 @@ pub extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -&g
         _ =&gt; core::ptr::null(),
     }
 }</code></pre>
+<h2 id="disabled-row"><a class="header" href="#disabled-row">Disabled row</a></h2>
+<p><code>PURPLELIB_ROW_DISABLED</code> (<code>ROW_DISABLED</code> in Rust, API version 5, Purple-lib r32) works on every kind
+of row. The row shows in the game’s grey, the one the start menu uses for an option you can’t pick.
+A on it plays the game’s “can’t” sound and does nothing else: no editing, list, action or page.
+The cursor still stops on it and the help bar shows its <code>help</code>, so use that line to say why it’s
+off.</p>
+<p>Purple-lib calls <code>row</code> each time it draws the page, including right after every Left or Right. So
+set the flag from your other values, and the row greys or comes back as soon as they change. The
+rule can be an on/off row or any value of any row:</p>
+<pre><code class="language-cpp">// "Mode", row 0: 0 is Off. Your set callback keeps it.
+static uint32_t g_mode;
+
+// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
+static void grey_strength(uint32_t index, PurpleLibOptionRow *out) {
+    if (index == 1 &amp;&amp; g_mode == 0) {
+        out-&gt;flags |= PURPLELIB_ROW_DISABLED;
+    }
+}
+</code></pre>
+<pre><code class="language-rust">// "Mode", row 0: 0 is Off. Your set callback keeps it.
+static MODE: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
+fn grey_strength(index: u32, out: &amp;mut OptionRow) {
+    if index == 1 &amp;&amp; MODE.load(core::sync::atomic::Ordering::Relaxed) == 0 {
+        out.flags |= ROW_DISABLED;
+    }
+}</code></pre>
+<p>Purple-lib r31 and earlier refuse the flag and drop your page.</p>
 <h2 id="page-row"><a class="header" href="#page-row">Page row</a></h2>
 <p><code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust, API version 5) opens another page, which comes back to
 this row with B. <a href="pages.html">Pages inside pages</a> covers the row and the page it opens.</p>
@@ -333,9 +362,10 @@ columns, a Chinese character counting as two. The game’s own values are never 
 any language.</p>
 <h2 id="what-must-stay-the-same"><a class="header" href="#what-must-stay-the-same">What must stay the same</a></h2>
 <p>Right after <code>purplelib_on_register</code> returns, Purple-lib asks for every row once and checks it.
-After that, each row’s kind, its label or value count and whether it wraps must stay the same for
-the rest of the run. A row that later comes back different is drawn blank. The name, the help line
-and the labels may change, for example with the game’s language.</p>
+After that, each row’s kind, its label or value count, whether it wraps and whether it has a list
+must stay the same for the rest of the run. A row that later comes back different is drawn blank.
+The name, the help line, the labels and <code>PURPLELIB_ROW_DISABLED</code> may change, for example with the
+game’s language or another row’s value.</p>
 <p>Every string except <code>value_text</code>’s must stay valid for as long as the game runs, because the
 game’s interface keeps the pointer. String literals and static arrays do. Strings are UTF-8.</p>
 <h2 id="the-examples-rows"><a class="header" href="#the-examples-rows">The example’s rows</a></h2>

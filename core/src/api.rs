@@ -12,7 +12,7 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 /// read by its `size` (`read_record`), so a mod built for an earlier header keeps working.
 /// Version 2: rows with up to 65535 values, action rows and the input hold. Version 3: Purple-lib
 /// calls `purplelib_on_register` with the `Api` table. Version 4: `help_shown` at the table's end.
-/// Version 5: the `ROW_LIST` flag.
+/// Version 5: the `ROW_LIST` and `ROW_DISABLED` flags, page rows and `value_help`.
 pub const API_VERSION: u32 = 5;
 /// What a mod exports to be handed the `Api` table.
 pub const CLIENT_EXPORT: &[u8] = b"purplelib_on_register";
@@ -69,6 +69,10 @@ pub const ROW_NO_WRAP: u32 = 1;
 /// `OptionRow::flags`, labels and text rows only (version 5): A shows the row's values as a list
 /// in the same window, and picking one sets it. An earlier Purple-lib refuses the flag.
 pub const ROW_LIST: u32 = 2;
+/// `OptionRow::flags`, any row (version 5): the row is drawn in the game's disabled colour and A on it
+/// plays the game's deny tone and does nothing. Read each time the page is drawn, so a mod may set it
+/// from other rows' values. An earlier Purple-lib refuses the flag.
+pub const ROW_DISABLED: u32 = 4;
 
 /// One Mod Options row, filled by the mod's `row` callback. Purple-lib zeroes it before each call,
 /// so a field the mod leaves alone is 0.
@@ -92,7 +96,7 @@ pub struct OptionRow {
     pub step: i32,
     /// Numbers rows: text after the number, or null.
     pub suffix: *const c_char,
-    /// `ROW_NO_WRAP`, `ROW_LIST`, both or 0.
+    /// `ROW_NO_WRAP`, `ROW_LIST` and `ROW_DISABLED`, any of them, or 0.
     pub flags: u32,
 }
 
@@ -267,10 +271,10 @@ pub fn set_help_acceptable(h: &Help) -> bool {
 /// A row as the mod described it, checked: a name and known flags, then by kind. Labels: 2..=65535
 /// labels, the first 16 non-null (all of them are checked once, by `labels_present`, at the first
 /// update). Numbers: 2..=65535 values and a step. Text: 2..=65535 values, and the set has
-/// `value_text`. Action: at most one label (the text on the right), no flags, and the set has
-/// `action`. `ROW_LIST` only on labels and text rows.
+/// `value_text`. Action: at most one label (the text on the right), and the set has `action`.
+/// `ROW_LIST` only on labels and text rows; action and page rows take only `ROW_DISABLED`.
 pub fn row_acceptable(row: &OptionRow, has_value_text: bool, has_action: bool) -> bool {
-    if row.name.is_null() || row.flags & !(ROW_NO_WRAP | ROW_LIST) != 0 {
+    if row.name.is_null() || row.flags & !(ROW_NO_WRAP | ROW_LIST | ROW_DISABLED) != 0 {
         return false;
     }
     if row.flags & ROW_LIST != 0 && !matches!(row.kind, ROW_LABELS | ROW_TEXT) {
@@ -288,8 +292,8 @@ pub fn row_acceptable(row: &OptionRow, has_value_text: bool, has_action: bool) -
         }
         ROW_NUMBERS => values.contains(&row.value_count) && row.step != 0,
         ROW_TEXT => values.contains(&row.value_count) && has_value_text,
-        ROW_ACTION => has_action && row.flags == 0 && right_text(row),
-        ROW_PAGE => row.flags == 0 && right_text(row),
+        ROW_ACTION => has_action && row.flags & !ROW_DISABLED == 0 && right_text(row),
+        ROW_PAGE => row.flags & !ROW_DISABLED == 0 && right_text(row),
         _ => false,
     }
 }

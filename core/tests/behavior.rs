@@ -277,7 +277,7 @@ fn long_rows_need_a_value_count_and_their_kind_s_fields() {
     let text = OptionRow { kind: api::ROW_TEXT, flags: api::ROW_NO_WRAP, ..numbers };
     assert!(api::row_acceptable(&text, true, false) && !text.wraps());
     assert!(!api::row_acceptable(&text, false, false), "a text row needs value_text");
-    assert!(!api::row_acceptable(&OptionRow { flags: 4, ..text }, true, false), "an unknown flag");
+    assert!(!api::row_acceptable(&OptionRow { flags: 8, ..text }, true, false), "an unknown flag");
     assert!(!api::row_acceptable(&OptionRow { kind: 3, ..text }, true, false), "an unknown kind");
 }
 

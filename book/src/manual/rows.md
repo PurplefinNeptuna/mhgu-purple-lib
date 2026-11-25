@@ -140,7 +140,7 @@ fn window_row(out: &mut OptionRow) {
 }
 ```
 
-`label_count` is 0 or 1 on an action row, and `flags` stays 0. Use the row to open your own
+`label_count` is 0 or 1 on an action row, and `flags` is 0 or `PURPLELIB_ROW_DISABLED`. Use the row to open your own
 window, run a command such as "Restore defaults", or anything else that isn't a value. [Your own
 window](own-window.md) covers the window.
 
@@ -167,6 +167,44 @@ last letters only:
 {{#include ../../../examples/rust/example.rs:value_help}}
 ```
 
+## Disabled row
+
+`PURPLELIB_ROW_DISABLED` (`ROW_DISABLED` in Rust, API version 5, Purple-lib r32) works on every kind
+of row. The row shows in the game's grey, the one the start menu uses for an option you can't pick.
+A on it plays the game's "can't" sound and does nothing else: no editing, list, action or page.
+The cursor still stops on it and the help bar shows its `help`, so use that line to say why it's
+off.
+
+Purple-lib calls `row` each time it draws the page, including right after every Left or Right. So
+set the flag from your other values, and the row greys or comes back as soon as they change. The
+rule can be an on/off row or any value of any row:
+
+```cpp
+// "Mode", row 0: 0 is Off. Your set callback keeps it.
+static uint32_t g_mode;
+
+// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
+static void grey_strength(uint32_t index, PurpleLibOptionRow *out) {
+    if (index == 1 && g_mode == 0) {
+        out->flags |= PURPLELIB_ROW_DISABLED;
+    }
+}
+```
+
+```rust
+// "Mode", row 0: 0 is Off. Your set callback keeps it.
+static MODE: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
+fn grey_strength(index: u32, out: &mut OptionRow) {
+    if index == 1 && MODE.load(core::sync::atomic::Ordering::Relaxed) == 0 {
+        out.flags |= ROW_DISABLED;
+    }
+}
+```
+
+Purple-lib r31 and earlier refuse the flag and drop your page.
+
 ## Page row
 
 `PURPLELIB_ROW_PAGE` (`ROW_PAGE` in Rust, API version 5) opens another page, which comes back to
@@ -185,9 +223,10 @@ any language.
 ## What must stay the same
 
 Right after `purplelib_on_register` returns, Purple-lib asks for every row once and checks it.
-After that, each row's kind, its label or value count and whether it wraps must stay the same for
-the rest of the run. A row that later comes back different is drawn blank. The name, the help line
-and the labels may change, for example with the game's language.
+After that, each row's kind, its label or value count, whether it wraps and whether it has a list
+must stay the same for the rest of the run. A row that later comes back different is drawn blank.
+The name, the help line, the labels and `PURPLELIB_ROW_DISABLED` may change, for example with the
+game's language or another row's value.
 
 Every string except `value_text`'s must stay valid for as long as the game runs, because the
 game's interface keeps the pointer. String literals and static arrays do. Strings are UTF-8.

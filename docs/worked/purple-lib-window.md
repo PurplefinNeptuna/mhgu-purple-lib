@@ -36,7 +36,7 @@ The runner has exactly two callers (`0x7904ac` lobby, `0x677f64` quest) and the 
 Object 31 of the start menu is `cUIOOptionWindowForGame` (vtable `0x1772c88`). `window::build`
 runs before any hook is installed, checks five ForGame slots (0x4c is ForGame's own update
 `0x5e7000`, which runs the base update while byte +0x85 is 0), copies the 0xa4-byte vtable with its two header words into plugin
-memory and replaces slots 0x60 (row count), 0x64 (title), 0x68 (describe row), 0x6c (get), 0x74
+memory and replaces slots 0x4c (update, for disabled rows), 0x60 (row count), 0x64 (title), 0x68 (describe row), 0x6c (get), 0x74
 (set), 0x90 (base redraw `0x5e635c`, then the row's help line) and 0x94 (per frame: B back to the
 list, the cancel snapshot and the hold). The
 shared base update `0x5e5840` drives input: rows 8 a page, A to edit, Left/Right call slot 0x74
@@ -111,6 +111,17 @@ row. B gives state 8 and +0x80 = 2 as in a set, and slot 0x94 goes back to the s
 `CURSOR`, `BEFORE`, the guide and the help button are left alone while `PICK` is set, and
 `prepare` and `restore` clear it. The window never confirms an edit there, so the popup rows
 never open a game popup.
+
+Disabled rows (`disabled.rs`, `core/src/disabled.rs`, version 5): the window has no disabled state
+(see `mhgu-understanding` options-and-help), so Purple-lib makes one. The redraw clears the page's
+disabled bits, the base redraw's describe of each row sets its bit from `ROW_DISABLED` (the flag is
+outside the shape, so it may change on any call), and after the base redraw every disabled row's
+name and value parts (instances `0x16256bc`, parts 1 and 2) get colour id 11, the start menu's
+disabled colour, through the `Color` setter. Each part's colour is saved before the first change
+and put back when its row is enabled again, and at the window's open and close. Slot 0x4c wraps
+ForGame's update `0x5e7000`: while browsing a page with A pressed on a disabled row, it plays tone
+3 and clears A in the menu pressed word for the call, then puts it back. So the base update plays
+no tone 1 and never edits; Up, Down and B work as usual.
 
 Shown and row (`window.rs`): `prepare` sets `OPEN` and shows the list when it puts the copy on
 the window and `restore` clears it, on the runner's close and the forced close alike; slot 0x94 writes the cursor's

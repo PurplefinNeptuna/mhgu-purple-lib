@@ -11,13 +11,12 @@ your settings in your own file (an INI, say) and read them at start, and treat t
 page and help topics as an easier way to change and explain them. Don't make a feature reachable
 only through Purple-lib, and don't list it as a requirement of your mod.
 
-This is API version 5, which Purple-lib r25 and later provide. Version 5 adds picker lists
-(`PURPLELIB_ROW_LIST`) with a help line for each value (`value_help`), and pages inside pages
-(`PURPLELIB_ROW_PAGE`, `parent` and `parent_row`). Purple-lib r19 to r22 provide version 4, which has
-everything else. Version 4 added one entry at the end of the table, `help_shown`; Purple-lib r17 and
-r18 provide version 3, which lacks it.
-Purple-lib r16 and earlier never call `purplelib_on_register`, so a mod built for this header adds
-nothing with them.
+This is API version 5, which Purple-lib r25 and later provide (disabled rows need r32). It adds
+picker lists (`PURPLELIB_ROW_LIST`) with a help line for each value (`value_help`), pages inside
+pages (`PURPLELIB_ROW_PAGE`, `parent`, `parent_row`) and disabled rows (`PURPLELIB_ROW_DISABLED`).
+Purple-lib r19 to r22 provide version 4, which has everything else. Version 4 added one entry at the
+end of the table, `help_shown`; Purple-lib r17 and r18 provide version 3, which lacks it. Purple-lib
+r16 and earlier never call `purplelib_on_register`, so your mod adds nothing with them.
 
 ## Header
 
@@ -29,7 +28,7 @@ enum {
     PURPLELIB_ROW_LABELS = 0, PURPLELIB_ROW_NUMBERS = 1, PURPLELIB_ROW_TEXT = 2, PURPLELIB_ROW_ACTION = 3,
     PURPLELIB_ROW_PAGE = 4,
 };
-enum { PURPLELIB_ROW_NO_WRAP = 1, PURPLELIB_ROW_LIST = 2 };
+enum { PURPLELIB_ROW_NO_WRAP = 1, PURPLELIB_ROW_LIST = 2, PURPLELIB_ROW_DISABLED = 4 };
 
 typedef struct {
     const char *name;            // row name
@@ -41,7 +40,7 @@ typedef struct {
     int32_t first;               // numbers rows: the number value 0 shows
     int32_t step;                // numbers rows: added per value, not 0
     const char *suffix;          // numbers rows: text after the number, or NULL
-    uint32_t flags;              // PURPLELIB_ROW_NO_WRAP, PURPLELIB_ROW_LIST, both or 0
+    uint32_t flags;              // any of the three PURPLELIB_ROW_ flags above, or 0
 } PurpleLibOptionRow;
 
 typedef struct PurpleLibOptions {
@@ -96,13 +95,11 @@ rest of this page uses those names: `api->add_options` is `purplelib_add_options
 `api->add_set_help` is `purplelib_add_set_help` and `api->help_shown` is `purplelib_help_shown`.
 `api->version` is what `purplelib_api_version` returns.
 
-The `add` functions copy the record and return false when they refuse it: a `size` below
-this header's, a missing required callback, a value outside its range, a full registry (254 option
-sets, 128 up to Purple-lib r22; 255 help topics, 255 page help topics), a call after registration closed, or a second set
-from the same `PurpleLibOptions`. A help screen holds 255 topics, the game's own
-included: topics past that are left out at the first update, the first registered kept, with a
-warning in the log. Purple-lib r17 holds only 128 help topics, 128 page help topics, 64 a page and
-64 a help screen.
+The `add` functions copy the record and return false when they refuse it: a `size` below this
+header's, a missing required callback, a value outside its range, a full registry (254 option sets;
+255 help topics, 255 page help topics), a call after registration closed, or a second set from the
+same `PurpleLibOptions`. A help screen holds 255 topics, the game's own included: topics past that
+are left out at the first update, the first registered kept, with a warning in the log.
 
 ## When to call
 
@@ -111,11 +108,10 @@ the name to the list of symbols your linker script keeps global, the one that al
 `forge_onInit`. Purple-lib reads the name from your plugin's symbol table, so a function that is
 not exported is never called.
 
-Purple-lib calls it once, from its first `forge_onUpdate`. Forge runs every plugin's
-`forge_onInit` before any `forge_onUpdate`, so what your `forge_onInit` set up is ready, and the
-plugins' load order does not matter. Register inside the call: registration closes when the
-calls return. Keep the `api` pointer for the functions you call later. The table stays valid
-for as long as the game runs.
+Purple-lib calls it once, from its first `forge_onUpdate`. Forge runs every plugin's `forge_onInit`
+before any `forge_onUpdate`, so what your `forge_onInit` set up is ready, and the plugins' load
+order does not matter. Register inside the call: registration closes when the calls return. Keep the
+`api` pointer for the functions you call later. The table stays valid for as long as the game runs.
 
 Register when `api->version` is at least the version you were built for, 5 for this header. A
 later version only adds entries at the end of the table and fields at the end of a record.
@@ -177,11 +173,16 @@ only the first four fields is a labels row that wraps.
 the game does for its own rows; without it Left on the first value goes to the last. Holding Left
 or Right keeps stepping.
 
-A value's text (a numbers row's number and suffix, or `value_text`'s string) is copied at once
-and cut at 63 bytes, at a character boundary, so `value_text`'s string need only last until your
-next call. Keep a value
-to about 11 columns, a Chinese character counting two: the game's own values are at most that
-wide in every language.
+`PURPLELIB_ROW_DISABLED` (version 5, Purple-lib r32) greys a row of any kind in the game's disabled
+colour. A on it plays the game's "can't" sound and does nothing else. The cursor still stops on it
+and its `help` shows, so say there why it is off. Purple-lib calls `row` each time it draws the
+page, after every step too, so you can set the flag from your other values: on/off or any other. An
+earlier Purple-lib refuses the flag and drops your page.
+
+A value's text (a numbers row's number and suffix, or `value_text`'s string) is copied at once and
+cut at 63 bytes, at a character boundary, so `value_text`'s string need only last until your next
+call. Keep a value to about 11 columns, a Chinese character counting two: the game's own values are
+at most that wide in every language.
 
 ### Picker lists
 
@@ -217,7 +218,7 @@ list goes back to the list. Pages go 16 deep at most, the page in the list count
 
 A page row has no value, as an action row has none: `get` and `set` are never called for it.
 `labels` holds one string shown on the right, such as "Open", or `label_count` is 0, and `flags` is
-0. Register the pages in any order: Purple-lib links them when registration closes. It then leaves
+0 or `PURPLELIB_ROW_DISABLED`. Register the pages in any order: Purple-lib links them when registration closes. It then leaves
 out, with a warning in the log, a page whose parent is not registered or was left out, whose parent
 row is not a page row, whose row already opens an earlier-registered page, that would be more than
 16 deep, or whose parents loop back to it. A page row whose page was left out is drawn blank and
@@ -336,11 +337,10 @@ two-page topic in the village and hub Help. Each function in one has a twin of t
 
 Three mods use the API and run in game:
 
-- [Purple-lib Tester](../purple-lib-tester) uses all of version 5: every row kind, picker lists
-  with help for each value, pages inside pages 16 deep, action rows that open its own window with
-  and without the input hold, a preview beside its pages that hides while their help is open, page
-  help and help topics with `open`. Its records are in `core/src/rows.rs`, `lists.rs` and
-  `pages.rs`, the calls in `src/lib.rs`.
+- [Purple-lib Tester](../purple-lib-tester) uses all of version 5: every row kind and flag, help for
+  each list value, pages 16 deep, action rows with and without the input hold, a preview that hides
+  while the page's help is open, page help and help topics with `open`. Its records are in
+  `core/src/`, the calls in `src/lib.rs`.
 - [Please do Better](../please-do-better) is a small real page: two rows in seven languages, a
   help topic for each, and a save when the window closes (`src/purple_lib.rs`,
   `core/src/purple_lib.rs`).

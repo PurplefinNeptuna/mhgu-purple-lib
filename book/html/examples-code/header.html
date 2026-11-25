@@ -277,6 +277,11 @@ enum { PURPLELIB_ROW_NO_WRAP = 1 };
  * row shows its values as a list in the same window, and A on one picks it. B goes back unchanged.
  * An earlier Purple-lib refuses the flag and drops your page, so set it only with version 5. */
 enum { PURPLELIB_ROW_LIST = 2 };
+/* PurpleLibOptionRow.flags, any row (API version 5, Purple-lib r32): the row shows greyed, and A on
+ * it plays the game's "can't" sound and does nothing. Purple-lib asks for the row each time it draws
+ * the page, so you can set the flag from another row's value. An earlier Purple-lib refuses the flag
+ * and drops your page, so set it only with version 5. */
+enum { PURPLELIB_ROW_DISABLED = 4 };
 
 /* The game's language byte, as the callbacks receive it. Any other value is English. Return your
  * English text for any language you do not translate: Purple-lib shows whatever you return. */
@@ -314,8 +319,8 @@ typedef struct {
     int32_t step;
     /* Numbers rows: text after the number, such as "%", or NULL. */
     const char *suffix;
-    /* PURPLELIB_ROW_NO_WRAP, PURPLELIB_ROW_LIST, both or 0, the same at every call; 0 for action
-     * rows. */
+    /* Any of PURPLELIB_ROW_NO_WRAP, PURPLELIB_ROW_LIST and PURPLELIB_ROW_DISABLED, or 0. The first
+     * two stay the same at every call; action and page rows take only PURPLELIB_ROW_DISABLED. */
     uint32_t flags;
 } PurpleLibOptionRow;
 

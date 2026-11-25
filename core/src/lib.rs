@@ -4,6 +4,7 @@
 //! and `help`.
 #![no_std]
 pub mod api;
+pub mod disabled;
 pub mod events;
 pub mod guide;
 pub mod help;

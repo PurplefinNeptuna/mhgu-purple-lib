@@ -224,6 +224,11 @@ pub const ROW_NO_WRAP: u32 = 1;
 /// values as a list in the same window, and A on one picks it. B goes back unchanged. An earlier
 /// Purple-lib refuses the flag and drops your page, so set it only with version 5.
 pub const ROW_LIST: u32 = 2;
+/// `OptionRow::flags`, any row (version 5, Purple-lib r32): the row shows greyed, and A on it plays
+/// the game's "can't" sound and does nothing. Purple-lib asks for the row each time it draws the
+/// page, so you can set the flag from another row's value. An earlier Purple-lib refuses the flag
+/// and drops your page, so set it only with version 5.
+pub const ROW_DISABLED: u32 = 4;
 
 /// The game's language, as the callbacks receive it. Any other value is English.
 pub const FRENCH: u32 = 2;
@@ -257,7 +262,8 @@ pub struct OptionRow {
     pub step: i32,
     /// Numbers row: text after the number, such as "%", or null.
     pub suffix: *const c_char,
-    /// `ROW_NO_WRAP`, `ROW_LIST`, both or 0. Always 0 on an action row.
+    /// Any of `ROW_NO_WRAP`, `ROW_LIST` and `ROW_DISABLED`, or 0. Action and page rows take only
+    /// `ROW_DISABLED`.
     pub flags: u32,
 }
 

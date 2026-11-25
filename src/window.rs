@@ -1,7 +1,7 @@
 //! Mod Options in the game's own Options window (start menu object 31, `cUIOOptionWindowForGame`).
 //! It opens on a list of the mods' sets, one row each; A opens a set and B in a set goes back to
 //! the list. The window is opened through the game's Options runner with its vtable pointer swapped for a
-//! copy of ForGame's whose count, title, describe, get, set, redraw and per-frame slots are ours;
+//! copy of ForGame's whose update, count, title, describe, get, set, redraw and per-frame slots are ours;
 //! those call the registered mods (`registry`). The shared base update keeps input, paging,
 //! editing and B: every Left or Right in editing calls the set slot at once, and B restores the
 //! value the row had when A was pressed. Numbers and text rows, and labels rows of more than 16
@@ -12,12 +12,12 @@ use crate::platform::{byte, half, readable, word, write_byte, write_half, write_
 use crate::guide::guide_sync;
 use crate::navigation::{self, current, row_at, show, Back};
 use crate::rows::{self, changed, value_of, value_text};
-use crate::{help, picker, registry};
+use crate::{disabled, help, picker, registry};
 use crate::EVENTS;
 use purple_lib_core::events::Event;
 use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use purple_lib_core::api::Options;
+use purple_lib_core::api::{Options, ROW_DISABLED};
 use purple_lib_core::pages;
 use purple_lib_core::values::{self, Shape, Step};
 use purple_lib_core::text::{self, GUIDE_HELP, MOD_OPTIONS, MOD_OPTIONS_HELP};
@@ -57,7 +57,8 @@ pub fn build() -> Result<(), &'static str> {
     for (i, slot) in table.iter_mut().enumerate() {
         *slot = word(source + i as u32 * 4);
     }
-    let replace: [(u32, u32); 8] = [
+    let replace: [(u32, u32); 9] = [
+        (purple_lib_core::disabled::SLOT_UPDATE, disabled::update as *const () as u32),
         (SLOT_COUNT, v_count as *const () as u32),
         (SLOT_TITLE, v_title as *const () as u32),
         (SLOT_DESCRIBE, v_describe as *const () as u32),
@@ -100,6 +101,7 @@ pub fn prepare(menu: u32, mods: bool) -> bool {
         picker::reset();
         rows::clear_changed();
         CURSOR.store(0, Ordering::Relaxed);
+        disabled::restore();
         write_word(window, ours());
         OPEN.store(true, Ordering::Release);
         crate::wrap::enable();
@@ -118,6 +120,7 @@ pub fn restore(menu: u32) -> bool {
     OPEN.store(false, Ordering::Release);
     picker::reset();
     crate::wrap::restore();
+    disabled::restore();
     write_word(window, forgame());
     true
 }
@@ -185,8 +188,9 @@ extern "C" fn v_title(_this: u32) -> *const u8 {
 /// Fill the caller's row record, kind 8 (`label[value]`). A labels row of up to 16 labels gives the
 /// window its labels and lets it step 0..count-1, wrapping unless the row stops. Any other row
 /// shows three labels around the mod's value (`values::Range::window`). A row the mod now describes with
-/// another shape than at the check is left blank.
+/// another shape than at the check is left blank. Only a page's own rows can be disabled.
 extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
+    disabled::mark(row, false);
     if picker::picking().is_some() {
         picker::describe(record, page, row);
         return;
@@ -201,6 +205,7 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
     if Shape::of(&described) != shape || shape.page() && registry::child_of(set, index).is_none() {
         return;
     }
+    disabled::mark(row, described.flags & ROW_DISABLED != 0);
     write_word(record + RECORD_NAME, described.name as u32);
     write_word(record + RECORD_KIND, KIND_LABELS);
     if shape.no_value() {
@@ -367,9 +372,12 @@ fn before_editing(set: usize, index: u32) -> Option<u32> {
     (packed != u32::MAX && packed >> 24 == set as u32 && (packed >> 16 & 0xff) == index).then_some(packed & 0xffff)
 }
 
-/// The base redraw, then the cursor row's help line, as ForGame's redraw does with its own.
+/// The base redraw, then the disabled rows' colour and the cursor row's help line, as ForGame's
+/// redraw does with its own.
 extern "C" fn v_redraw(this: u32) {
+    disabled::clear();
     native::base_redraw(this);
+    disabled::apply(this);
     if picker::picking().is_some() {
         picker::help_line(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
         return;

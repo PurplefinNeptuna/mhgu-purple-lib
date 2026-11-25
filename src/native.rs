@@ -100,3 +100,17 @@ pub fn guide_layout(guide: u32, preset: u32, flags: u32) {
 pub fn help_icon() -> u32 {
     if help_button() == HELP_BUTTON_START { ICON_PLUS } else { ICON_MINUS }
 }
+/// ForGame's update (slot 0x4c), which runs the base update.
+pub fn forgame_update(window: u32) {
+    unsafe { native!(purple_lib_core::disabled::FORGAME_UPDATE, fn(u32))(window) }
+}
+/// A `cGUIObjMessage` or `cGUIObjText` part's colour, through its DTI getter (out, holder).
+pub fn text_colour(holder: u32) -> u32 {
+    let mut colour = 0u32;
+    unsafe { native!(purple_lib_core::disabled::COLOUR_GET, fn(*mut u32, u32))(&mut colour, holder) };
+    colour
+}
+/// Set that part's colour through its DTI setter, which stores it and asks the part to redraw.
+pub fn set_text_colour(holder: u32, colour: u32) {
+    unsafe { native!(purple_lib_core::disabled::COLOUR_SET, fn(u32, *const u32))(holder, &colour) }
+}
