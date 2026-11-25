@@ -1,47 +1,75 @@
-//! Which page the Mod Options window shows: the list of the mods' sets, or one set. Only the game's
-//! update and redraw change it, on the game's thread; any thread may read it.
+//! Which page the Mod Options window shows: the list of the mods' top pages, or a page. Pages open
+//! on a stack, a top page from the list first, then each child page from a page row of the one
+//! below it (`nesting::MAX_DEPTH` at most). Only the game's update changes the stack, on the game's
+//! thread; any thread may read the page on screen.
 use crate::native;
 use crate::platform::{word, write_byte, write_half, write_word};
 use crate::registry;
-use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 use purple_lib_core::api::Options;
+use purple_lib_core::nesting::MAX_DEPTH;
 use purple_lib_core::pages;
 use purple_lib_core::values::Shape;
 use purple_lib_core::window::*;
 
-/// The set on screen, as its position among the sets on show, when `IN_SET`; else the list is on screen.
-static SET: AtomicUsize = AtomicUsize::new(0);
-static IN_SET: AtomicBool = AtomicBool::new(false);
+/// Registry indices of the open pages, the one on screen at `DEPTH - 1`. Each entry is written
+/// before `DEPTH` grows to cover it, so a reader that loads `DEPTH` first sees a whole stack.
+static STACK: [AtomicU8; MAX_DEPTH as usize] = [const { AtomicU8::new(0) }; MAX_DEPTH as usize];
+/// Pages open, 0 while the list is on screen.
+static DEPTH: AtomicUsize = AtomicUsize::new(0);
 
-/// A set is on screen, not the list.
+/// Where B on the page on screen goes back to.
+pub enum Back {
+    /// The list, with the cursor on this list position.
+    List(usize),
+    /// The page below, with the cursor on the row the page opened from.
+    Parent(usize, u32),
+}
+
+/// A page is on screen, not the list.
 pub fn in_set() -> bool {
-    IN_SET.load(Ordering::Relaxed)
+    DEPTH.load(Ordering::Acquire) > 0
 }
 /// The list, as when the window opens.
 pub fn reset() {
-    SET.store(0, Ordering::Relaxed);
-    IN_SET.store(false, Ordering::Relaxed);
+    DEPTH.store(0, Ordering::Release);
 }
-/// Show the set at list position `n`.
+/// Open the top page at list position `n` from the list.
 pub fn enter(n: usize) {
-    SET.store(n, Ordering::Relaxed);
-    IN_SET.store(true, Ordering::Relaxed);
+    if let Some((set, _)) = registry::shown(n) {
+        STACK[0].store(set as u8, Ordering::Relaxed);
+        DEPTH.store(1, Ordering::Release);
+    }
 }
-/// Back to the list; the list position of the set that was on screen.
-pub fn leave() -> usize {
-    IN_SET.store(false, Ordering::Relaxed);
-    SET.load(Ordering::Relaxed)
+/// Open the child page `set` above the page on screen; false when the stack is full, which the
+/// nesting check's depth limit rules out.
+pub fn open(set: usize) -> bool {
+    let depth = DEPTH.load(Ordering::Acquire);
+    if depth == 0 || depth >= MAX_DEPTH as usize {
+        return false;
+    }
+    STACK[depth].store(set as u8, Ordering::Relaxed);
+    DEPTH.store(depth + 1, Ordering::Release);
+    true
+}
+/// Close the page on screen.
+pub fn back() -> Back {
+    let depth = DEPTH.load(Ordering::Acquire);
+    let set = STACK[depth.saturating_sub(1)].load(Ordering::Relaxed) as usize;
+    DEPTH.store(depth.saturating_sub(1), Ordering::Release);
+    match registry::parent_of(set) {
+        Some((parent, row)) if depth > 1 => Back::Parent(parent, row),
+        _ => Back::List(registry::list_position(set).unwrap_or(0)),
+    }
 }
 
-/// The set on screen: registry index and record. None on the list.
+/// The page on screen: registry index and record. None on the list.
 pub fn current() -> Option<(usize, Options)> {
-    let count = registry::shown_sets();
-    if count == 0 || !in_set() {
-        return None;
-    }
-    registry::shown(SET.load(Ordering::Relaxed) % count)
+    let depth = DEPTH.load(Ordering::Acquire);
+    let set = STACK.get(depth.checked_sub(1)?)?.load(Ordering::Relaxed) as usize;
+    Some((set, registry::OPTIONS.get(set)?))
 }
-/// The row at the window's (page, row) of the set on screen: registry index, record, row index
+/// The row at the window's (page, row) of the page on screen: registry index, record, row index
 /// and its shape from the check.
 pub fn row_at(page: u32, row: u32) -> Option<(usize, Options, u32, Shape)> {
     let (set, options) = current()?;

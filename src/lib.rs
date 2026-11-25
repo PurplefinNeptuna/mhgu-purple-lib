@@ -18,6 +18,7 @@ mod window;
 
 use core::sync::atomic::{AtomicBool, Ordering};
 use purple_lib_core::events::{Event, Ring};
+use purple_lib_core::nesting::Refusal;
 use purple_lib_core::*;
 use purple_lib_core::{help::*, menu::*, signatures::*};
 
@@ -91,6 +92,19 @@ pub extern "C" fn forge_onInit() {
     }
 }
 
+/// Why a set that passed its own check is not shown, for the log.
+fn refusal_text(why: Refusal) -> &'static str {
+    match why {
+        Refusal::Own => "a callback returned null or a row was malformed",
+        Refusal::NoParent => "its parent is not a registered set",
+        Refusal::ParentRefused => "its parent was left out",
+        Refusal::NotAPageRow => "its parent row is not a page row",
+        Refusal::SecondChild => "another set already opens from that page row",
+        Refusal::TooDeep => "more than 8 pages deep",
+        Refusal::Cycle => "its parents loop back to it",
+    }
+}
+
 /// Hand the API to the mods that ask for it, close registration, check what was registered and
 /// publish the help topics. Runs at the first update: every plugin's `forge_onInit` has run by
 /// then, and no menu is open yet.
@@ -112,7 +126,15 @@ fn freeze() {
     if summary.sets == 0 {
         log::info!("{TAG} no Mod Options registered; Mod Options shows greyed");
     } else {
-        log::info!("{TAG} Mod Options: {} sets, {} topics in their own help", summary.sets, summary.set_topics);
+        log::info!(
+            "{TAG} Mod Options: {} sets ({} opened from page rows), {} topics in their own help",
+            summary.sets,
+            summary.nested,
+            summary.set_topics
+        );
+    }
+    for (set, why) in summary.placement.iter().enumerate().filter_map(|(i, w)| Some((i, (*w)?))) {
+        log::warn!("{TAG} Mod Options set {set} (\"{}\") left out: {}", registry::title(set), refusal_text(why));
     }
     if summary.topics == 0 {
         return;

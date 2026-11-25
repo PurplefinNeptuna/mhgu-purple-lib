@@ -10,7 +10,7 @@
 use crate::native::{self, base};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
 use crate::guide::guide_sync;
-use crate::navigation::{self, current, row_at, show};
+use crate::navigation::{self, current, row_at, show, Back};
 use crate::rows::{self, changed, value_of, value_text};
 use crate::{help, picker, registry};
 use crate::EVENTS;
@@ -150,7 +150,7 @@ pub extern "C" fn purplelib_options_row(options: *const Options) -> i32 {
 /// After the window closed (from `forge_onUpdate`): `closed` for every set changed while it was open.
 pub fn notify_closed() {
     let changed = rows::take_changed();
-    for (set, options) in (0..registry::shown_sets()).filter_map(registry::shown) {
+    for (set, options) in registry::passed_sets() {
         if changed[set / 32] & (1 << (set % 32)) != 0 {
             if let Some(closed) = options.closed {
                 closed(options.context);
@@ -193,14 +193,15 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
         list_row(record, page, row);
         return;
     }
-    let Some((_, options, index, shape)) = row_at(page, row) else { return };
+    let Some((set, options, index, shape)) = row_at(page, row) else { return };
     let Some(described) = registry::row(&options, index) else { return };
-    if Shape::of(&described) != shape {
+    // A page row whose child was refused is left blank, as a row whose shape changed.
+    if Shape::of(&described) != shape || shape.page() && registry::child_of(set, index).is_none() {
         return;
     }
     write_word(record + RECORD_NAME, described.name as u32);
     write_word(record + RECORD_KIND, KIND_LABELS);
-    if shape.action() {
+    if shape.no_value() {
         // One label, the text on the right, and nothing to step: A never reaches editing.
         let text = if described.label_count == 1 { unsafe { *described.labels } } else { c"".as_ptr() };
         write_byte(record + RECORD_WRAP, 0);
@@ -257,7 +258,7 @@ extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
         return 0;
     }
     let Some((_, options, index, shape)) = row_at(page, row) else { return 0 };
-    if shape.action() {
+    if shape.no_value() {
         0
     } else if shape.long_at(index as usize) {
         values::CURRENT
@@ -274,7 +275,7 @@ extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
         return;
     }
     let Some((set, options, index, shape)) = row_at(page, row) else { return };
-    if shape.action() {
+    if shape.no_value() {
         return;
     }
     let to = if !shape.long_at(index as usize) {
@@ -321,6 +322,18 @@ extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
         picker::open(this, &options, index, shape);
         return;
     }
+    if shape.page() {
+        browse(this);
+        // A blank page row (its child refused) does nothing; the stack is never full here, as the
+        // nesting check stops at its depth.
+        if let Some(child) = registry::child_of(set, index) {
+            if navigation::open(child) {
+                let rows = registry::OPTIONS.get(child).map_or(0, |o| o.row_count);
+                show(this, rows, (0, 0));
+            }
+        }
+        return;
+    }
     if !shape.action() {
         return;
     }
@@ -337,8 +350,7 @@ fn browse(this: u32) {
 
 /// From `forge_onUpdate`: the set's `action` for row `row`.
 pub fn action(set: usize, row: u32) {
-    let shown = (0..registry::shown_sets()).filter_map(registry::shown).find(|&(index, _)| index == set);
-    if let Some((_, options)) = shown {
+    if let Some((_, options)) = registry::passed_sets().find(|&(index, _)| index == set) {
         if let Some(action) = options.action {
             action(options.context, row);
         }
@@ -390,10 +402,15 @@ extern "C" fn v_frame(this: u32) {
         return;
     }
     if navigation::in_set() && back {
-        let n = navigation::leave();
         write_word(this + WINDOW_STATE, STATE_BROWSING);
         write_word(this + WINDOW_RUNNING, RUNNING_OPEN);
-        show(this, registry::shown_sets() as u32, pages::list_position(n));
+        match navigation::back() {
+            Back::List(n) => show(this, registry::shown_sets() as u32, pages::list_position(n)),
+            Back::Parent(parent, row) => {
+                let rows = registry::OPTIONS.get(parent).map_or(0, |o| o.row_count);
+                show(this, rows, pages::list_position(row as usize));
+            }
+        }
         guide_sync(&[]);
         return;
     }
@@ -442,7 +459,7 @@ fn remember(page: u32, row: u32) {
 /// this frame's press, applied as the base update applies a press (set, redraw bit, step tone).
 fn hold(this: u32, page: u32, row: u32, pressed: u32, repeat: u32) {
     let Some((set, options, index, shape)) = row_at(page, row) else { return };
-    if shape.action() {
+    if shape.no_value() {
         return;
     }
     if let Step::To(to) = shape.range().repeat(value_of(&options, index, shape), pressed, repeat) {

@@ -5,6 +5,7 @@ use crate::native::base;
 use crate::platform::{byte, word};
 use core::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 use purple_lib_core::api::{self, Help, Options, OptionRow, Registry, SetHelp};
+use purple_lib_core::nesting::{self, Link, Place, Refusal};
 use purple_lib_core::nro::nro_symbol;
 use purple_lib_core::pages::MAX_ROWS;
 use purple_lib_core::values::Shape;
@@ -20,9 +21,13 @@ static SET_TOPIC_COUNT: [AtomicU8; api::MAX_SETS] = [const { AtomicU8::new(0) };
 /// Per registered set and row: the row's packed `Shape` from the check, 0 for none (rows past the
 /// set's count stay 0).
 static SHAPES: [[AtomicU32; MAX_ROWS]; api::MAX_SETS] = [const { [const { AtomicU32::new(0) }; MAX_ROWS] }; api::MAX_SETS];
-/// Registered sets that passed the check, in registration order: their registry indices.
+/// Top pages that passed the check, in registration order: their registry indices. The Mod Options
+/// list shows these; a child page is reached from its parent's page row instead.
 static SHOWN: [AtomicU8; api::MAX_SETS] = [const { AtomicU8::new(0xff) }; api::MAX_SETS];
 static SHOWN_COUNT: AtomicU8 = AtomicU8::new(0);
+/// Per registered set: its parent's registry index + 1 in bits 8..16 and the parent's row in bits
+/// 0..8, or 0 for a top page or a refused set.
+static PARENT: [AtomicU32; api::MAX_SETS] = [const { AtomicU32::new(0) }; api::MAX_SETS];
 /// Calls refused at registration (closed, full, malformed or a record address used twice), for the
 /// start-up log.
 static REFUSED_AT_ADD: AtomicU32 = AtomicU32::new(0);
@@ -169,6 +174,11 @@ pub struct Summary {
     pub refused_topics: usize,
     pub set_topics: usize,
     pub refused_set_topics: usize,
+    /// Of `sets`, the child pages.
+    pub nested: usize,
+    /// Per registry index: why a set that passed its own check is not shown (`Own` is counted in
+    /// `refused_sets` instead).
+    pub placement: [Option<Refusal>; api::MAX_SETS],
 }
 
 /// Close registration and check every row and topic once, with the language at that moment. A row
@@ -186,9 +196,15 @@ pub fn freeze() -> Summary {
         refused_topics: 0,
         set_topics: 0,
         refused_set_topics: 0,
+        nested: 0,
+        placement: [None; api::MAX_SETS],
     };
-    for i in 0..OPTIONS.len() {
+    let mut links = [Link { key: 0, parent: 0, parent_row: 0, passed: false }; api::MAX_SETS];
+    for (i, link) in links.iter_mut().enumerate().take(OPTIONS.len()) {
         let Some(set) = OPTIONS.get(i) else { continue };
+        link.key = OPTIONS.key(i);
+        link.parent = set.parent as u32;
+        link.parent_row = set.parent_row;
         let mut ok = !(set.title.unwrap())(set.context, language()).is_null();
         for r in 0..set.row_count {
             match row(&set, r) {
@@ -207,15 +223,33 @@ pub fn freeze() -> Summary {
                 None => ok = false,
             }
         }
-        if ok {
-            OPTIONS.pass(i);
-            let n = SHOWN_COUNT.load(Ordering::Relaxed);
-            SHOWN[n as usize].store(i as u8, Ordering::Relaxed);
-            SHOWN_COUNT.store(n + 1, Ordering::Release);
-            summary.sets += 1;
-        } else {
-            summary.refused_sets += 1;
+        link.passed = ok;
+    }
+    let count = OPTIONS.len();
+    let page_row = |set: usize, row: u32| shape(set, row as usize).is_some_and(|s| s.page());
+    let places: [Option<Place>; api::MAX_SETS] = nesting::place(&links[..count], page_row);
+    for (i, place) in places.iter().enumerate().take(count) {
+        match place {
+            Some(Place::Top) => {
+                let n = SHOWN_COUNT.load(Ordering::Relaxed);
+                SHOWN[n as usize].store(i as u8, Ordering::Relaxed);
+                SHOWN_COUNT.store(n + 1, Ordering::Release);
+            }
+            Some(Place::Child { parent, row, .. }) => {
+                PARENT[i].store((*parent as u32 + 1) << 8 | row & 0xff, Ordering::Relaxed);
+                summary.nested += 1;
+            }
+            Some(Place::Refused(Refusal::Own)) | None => {
+                summary.refused_sets += 1;
+                continue;
+            }
+            Some(Place::Refused(why)) => {
+                summary.placement[i] = Some(*why);
+                continue;
+            }
         }
+        OPTIONS.pass(i);
+        summary.sets += 1;
     }
     for i in 0..HELP.len() {
         let Some(topic) = HELP.get(i) else { continue };
@@ -255,7 +289,33 @@ pub fn set_topics(set: usize) -> impl Iterator<Item = (usize, Help)> {
         .map(|(i, t)| (i, t.help))
 }
 
-/// Sets on show, in registration order.
+/// The parent of a child page: its registry index and the row the child opens from.
+pub fn parent_of(set: usize) -> Option<(usize, u32)> {
+    let word = PARENT.get(set)?.load(Ordering::Relaxed);
+    (word != 0).then(|| ((word >> 8) as usize - 1, word & 0xff))
+}
+/// The child page that row `row` of set `set` opens, when one passed the check.
+pub fn child_of(set: usize, row: u32) -> Option<usize> {
+    (0..OPTIONS.len()).find(|&i| OPTIONS.passed(i) && parent_of(i) == Some((set, row)))
+}
+/// The list position of a top page.
+pub fn list_position(set: usize) -> Option<usize> {
+    (0..shown_sets()).find(|&n| SHOWN[n].load(Ordering::Relaxed) as usize == set)
+}
+/// Every set that passed the check, top pages and children: registry index and record.
+pub fn passed_sets() -> impl Iterator<Item = (usize, Options)> {
+    (0..OPTIONS.len()).filter(|&i| OPTIONS.passed(i)).filter_map(|i| Some((i, OPTIONS.get(i)?)))
+}
+
+/// A set's title in the current language, for the log; empty when it has none.
+pub fn title(set: usize) -> &'static str {
+    let title = OPTIONS.get(set).map_or(core::ptr::null(), |o| (o.title.unwrap())(o.context, language()));
+    // SAFETY: a mod's title is a NUL-terminated string valid for the process (API.md).
+    let text = if title.is_null() { c"" } else { unsafe { core::ffi::CStr::from_ptr(title) } };
+    text.to_str().unwrap_or("")
+}
+
+/// Top pages on show, in registration order.
 pub fn shown_sets() -> usize {
     SHOWN_COUNT.load(Ordering::Acquire) as usize
 }
