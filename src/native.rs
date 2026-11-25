@@ -57,6 +57,17 @@ pub fn body_set(object: u32, instance: u32, text: *const core::ffi::c_char) {
 pub fn help_close(help: u32) {
     unsafe { native!(HELP_CLOSE, fn(u32, u32))(help, 0) }
 }
+/// A text holder's AutoWrap and AutoScale through its class's DTI getter (`wrap::Accessors`).
+pub fn text_wrap(getter: u32, holder: u32) -> u32 {
+    unsafe { native!(getter, fn(u32) -> u32)(holder) }
+}
+pub fn text_scale(getter: u32, holder: u32) -> u32 {
+    unsafe { native!(getter, fn(u32) -> u32)(holder) }
+}
+/// Set a text holder's AutoWrap through its class's DTI setter, which only stores the field.
+pub fn set_text_wrap(setter: u32, holder: u32, value: u32) {
+    unsafe { native!(setter, fn(u32, u32))(holder, value) }
+}
 /// `0x55d2b4(manager cell, index)` then `0x65cb3c(manager, slot)`: a UI object.
 pub fn ui_object(cell: u32, index: u32, slot: u32) -> u32 {
     let manager = unsafe { native!(UI_MANAGER, fn(u32, u32) -> u32)(cell, index) };

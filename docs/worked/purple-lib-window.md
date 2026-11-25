@@ -166,3 +166,12 @@ row 0 (set row 24) when it becomes neither 0 nor the old value (`0x5e5f74`..`0x5
 `0x5e61b0`..`0x5e61cc`; page +0x5c and row +0x59 count from 0). A three-label row's value is 1
 before and after, so labels rows on those rows use the three-label window (`Shape::long_at`), and
 numbers, text and action rows never reach the checks with a changed value.
+
+Help bar wrapping (`wrap.rs`, `core/src/wrap.rs`): the help bar is `cUIOUnderExpWindow` (vtable
+`0x1777b48`), UI object 4 of the manager behind `GUIDE_CELL`. Its set-text slot 0x64 (`0x642b6c`)
+writes instance 1, part 13 through `0x56e808`, whose lookup `0x547564` takes instance 1 from GUI
++0xf8 (below the count at +0x298) and part 13 from the instance's objects at +0xd8. `prepare` follows
+that path and, only when the holder's vtable is `cGUIObjMessage`, `cGUIObjText`, `cGUIInstMessage`
+or `cGUIInstText`, saves its AutoWrap (DTI getter) and sets it to 1 through the DTI setter, which
+only stores the 2-bit field; `restore` puts the saved value back. The help bar holds 3 rows: a 4th
+draws outside the box, and one row longer than the box is squeezed (AutoScale).

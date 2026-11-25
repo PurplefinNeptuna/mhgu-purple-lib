@@ -18,6 +18,7 @@ pub mod signatures;
 pub mod text;
 pub mod values;
 pub mod window;
+pub mod wrap;
 
 /// Every hook runs the original once with its own arguments and only reads or writes around it,
 /// so each may stack on another plugin's Forge hook (WishFinder hooks the sizers, fills and help

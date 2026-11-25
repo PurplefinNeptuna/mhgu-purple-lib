@@ -20,6 +20,12 @@ fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
     for called in [BASE_REDRAW, BASE_UPDATE, CURSOR_LENGTH, CURSOR_MODE, HELP_OPEN, HELP_BUTTON, CAPTION, NO_HELP_SET, NO_HELP_CLEAR, SUBMENU_ROWS, MENU_SOUND, HELP_BAR, TEXT_SET, BODY_SET, HELP_CLOSE] {
         assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
     }
+    // The help bar wrap's accessors and the two functions its lookup copies.
+    use purple_lib_core::wrap::*;
+    let wrap = [OBJECT_ACCESSORS, INSTANCE_ACCESSORS].map(|a| [a.get_wrap, a.set_wrap, a.get_scale]);
+    for called in wrap.into_iter().flatten().chain([HELP_BAR_SET_TEXT, GUI_SET_TEXT]) {
+        assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
+    }
     assert_eq!(SIGNATURES.last().unwrap().0, 0x172e52c, "build note last");
 }
 

@@ -1,24 +1,25 @@
-# Testing Purple-lib r27
+# Testing Purple-lib r28
 
-r27 raises three limits: a value help line keeps 255 bytes (127 before), pages go 16 deep (8 before),
-and Mod Options holds 254 pages, child pages included (128 before). It carries r26's fix: a row or
-value with no help line clears the help bar. Install Purple-lib Tester r18 beside it.
+r28 tries the game's own text wrapping on the help bar: while Mod Options is open, Purple-lib turns on
+the help bar text's AutoWrap, and turns it back when the window closes. Everything else is r27's.
+Install Purple-lib Tester r19 beside it.
 
 ## Steps
 
-1. Check the log for `[purple-lib] r27 loaded: 13 hooks; API version 5`, no `left out:` warning, and
-   `Mod Options: N sets (176 opened from page rows)` with N at least 188: more than the 128 pages
-   Purple-lib held before r27.
-2. On **Purple-lib Test 4**, open "Sixteen pages deep" and press A on "Deeper" until "Test 4:
-   level 16", which has no "Deeper" row. B goes back up one level at a time.
-3. On **Purple-lib Test 3**, open "List, 2000 values":
-   - #1 has a help line of two rows and #2 one of three. Note how many rows the bar shows for each.
-   - #100, #200 and every hundredth show their whole long line (about 180 bytes), squeezed.
-   - #500, #1000, #1500 and #2000 have lines past 255 bytes: they stop at 255, mid-word.
-4. r26's steps: on Purple-lib Test 4, "Top page value", "Child value" and "Level value" leave the
-   help bar empty, as does "No help line" on Purple-lib Test, page 1.
-5. r24's step: disable every mod that uses Purple-lib, keep Purple-lib on, and open **Options**:
-   **Mod Options** is greyed, with "Purple-lib works. No Mod has added settings." on the help bar.
+1. Open **Options > Mod Options** once, then close it. The log now has one of:
+   - `[purple-lib] help bar text: CLASS, AutoWrap N, AutoScale M; AutoWrap 1 while Mod Options is
+     open`: the text was found. N and M are the game's own settings for the help bar.
+   - `[purple-lib] help bar text not found (step N); its wrapping is left as the game's`: nothing
+     changed. Send the log; the rest of these steps will look as in r27.
+2. Open **Purple-lib Test 3**, then press A on **"List, help widths"**, the last row. Watch the help
+   bar, the text box at the bottom of the screen, and move to "80 characters". In r27 that line
+   stayed on one row, squeezed. Report whether it now breaks into two rows at full width.
+3. In the same list, move to "45 characters", then "60" and "70": report the first one that breaks
+   into two rows.
+4. Open **"List, 2000 values"** on the same page and move to **#2000**, the 255-byte line. Report how
+   many rows it takes, whether the text is squeezed, and whether it runs out of the box.
+5. Close the Options window, then move the cursor along the game's own start menu (Items, Equipment
+   and the rest): their help lines look as they always did.
 
 Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing `portable/Logs/` (newest),
 MHGURecomp `recomplog.txt`.
@@ -29,8 +30,10 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r27 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
+| `r28 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
+| `help bar text: CLASS, AutoWrap N, AutoScale M; AutoWrap 1 while Mod Options is open` | The help bar's text was found; its own AutoWrap and AutoScale, and what Purple-lib sets |
+| `help bar text not found (step N); its wrapping is left as the game's` | The lookup stopped at step N (1 help bar, 2 its GUI, 3 instance 1, 4 part 13, 5 not a text class): send the log |
 | `no Korean patch` | The item text is the game's English |
 | `purplelib_on_register called in 3 mods` | Mods that asked for the API were called: the tester, Please do Better r37 and Damage Numbers |
 | `Mod Options: 190 sets (176 opened from page rows), 14 topics in their own help` | Pages, how many open from page rows, and page help topics that passed the check: the tester's 4 top pages, 176 child pages, 8 extra sets and 5 topics; Please do Better's 1 and 2; Damage Numbers' 1 and 7 |

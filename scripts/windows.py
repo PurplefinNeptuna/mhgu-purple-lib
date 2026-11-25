@@ -39,6 +39,14 @@ WINDOWS = [
     (0x65ebf0, 'call: caption bar text (1, char*, 0, 55)'),
     (0x65efc8, 'call: set the no-help flag'),
     (0x65efcc, 'call: clear the no-help flag'),
+    (0x642b6c, 'check: cUIOUnderExpWindow set text (help bar), which writes instance 1 part 13'),
+    (0x547564, 'check: GUI text by instance and part, the lookup the help bar wrap copies'),
+    (0xa53318, 'call: cGUIObjMessage AutoWrap get (object)'),
+    (0xa53324, 'call: cGUIObjMessage AutoWrap set (object, value)'),
+    (0xa5333c, 'call: cGUIObjMessage AutoScale get (object)'),
+    (0xa3d434, 'call: cGUIInstMessage AutoWrap get (instance)'),
+    (0xa3d440, 'call: cGUIInstMessage AutoWrap set (instance, value)'),
+    (0xa3d460, 'call: cGUIInstMessage AutoScale get (instance)'),
     (0x172e52c, 'GNU note with the build ID'),
 ]
 
@@ -49,9 +57,13 @@ def main():
     print('//! first, in hook-index order.')
     print(f'pub const SIGNATURES: [(u32, [u8; 64]); {len(WINDOWS)}] = [')
     for offset, why, *_ in WINDOWS:
-        data = ','.join(f'0x{b:02x}' for b in image[offset:offset + 64])
+        window = image[offset:offset + 64]
         print(f'    // {why}')
-        print(f'    (0x{offset:x}, [{data}]),')
+        print(f'    (0x{offset:x}, [')
+        # 16 bytes a line, so every line stays within the workspace's line width.
+        for at in range(0, 64, 16):
+            print('        ' + ', '.join(f'0x{b:02x}' for b in window[at:at + 16]) + ',')
+        print('    ]),')
     print('];')
     hooks = [entry[2] for entry in WINDOWS if len(entry) == 3]
     assert [len(entry) for entry in WINDOWS[:len(hooks)]] == [3] * len(hooks), 'hook entries come first'

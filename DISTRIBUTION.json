@@ -82,7 +82,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r27 and r26 have not run. r25 ran on MHGURecomp only (pages inside pages, value help lines); r24's greyed Mod Options row has not run. No run has registered more than 128 pages. r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
+    "r28 has not run; what AutoWrap 1 does to the help bar is unknown. r27 ran on MHGURecomp only (254 pages, 16 deep, 255-byte help lines; the help bar holds 3 rows); r26's empty help lines and r24's greyed Mod Options row have not been shown. r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -192,8 +192,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r28: not built yet.",
-    "manual_summary": "r27 and r26 not run. r25 works on MHGURecomp with Purple-lib Tester r16: pages inside pages to level 8 with the title following, value help lines (a 127-byte line squeezed to one row); a row without help left the previous line, fixed in r26. r22 works on Eden and MHGURecomp 0.17.5."
+    "static_summary": "r28: pinned toolchain build, 63 core host tests, verify (41 game windows including the help bar's set text, the GUI lookup and the AutoWrap/AutoScale accessors; 11 vtable slots including cUIOUnderExpWindow slot 0x64), book check.",
+    "manual_summary": "r28 not run. r27 works on MHGURecomp with Purple-lib Tester r18 and r19: 196 sets placed, pages to depth 16, help lines of up to 3 rows unsqueezed, a 4th row out of the box, about 60 characters a row before squeezing, the 255-byte cut. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
     {
@@ -205,11 +205,11 @@
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
       "source": "build/purple-lib/candidates/r28/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": ""
+      "sha256": "d0a6e0db7622e0198c8d1a738688efef2c7224e9c8c1ae363b8b9ce3c2e81ab9"
     },
     "manifest.json": {
       "source": "build/purple-lib/candidates/r28/package/manifest.json",
-      "sha256": ""
+      "sha256": "268b0705ec8afced054419378751e7a4ee1b6e8111866ba095f8ad06360c0751"
     }
   }
 }

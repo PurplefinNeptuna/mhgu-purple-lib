@@ -102,6 +102,7 @@ pub fn prepare(menu: u32, mods: bool) -> bool {
         CURSOR.store(0, Ordering::Relaxed);
         write_word(window, ours());
         OPEN.store(true, Ordering::Release);
+        crate::wrap::enable();
     } else {
         write_word(window, forgame());
     }
@@ -116,6 +117,7 @@ pub fn restore(menu: u32) -> bool {
     }
     OPEN.store(false, Ordering::Release);
     picker::reset();
+    crate::wrap::restore();
     write_word(window, forgame());
     true
 }

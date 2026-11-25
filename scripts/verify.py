@@ -39,7 +39,7 @@ def verify():
         expected=bytes(ast.literal_eval('['+raw+']'));offset=int(offset,16)
         if len(expected)!=64 or image[offset:offset+64]!=expected: raise ValueError('Signature mismatch: '+hex(offset))
         windows.append(offset)
-    if len(windows)!=33 or len(HOOKS)!=13 or windows!=[entry[0] for entry in WINDOWS] or windows[-1]!=0x172e52c:
+    if len(HOOKS)!=13 or windows!=[entry[0] for entry in WINDOWS] or windows[-1]!=0x172e52c:
         raise ValueError('Signature table differs from scripts/windows.py')
     for index,entry in enumerate(WINDOWS[:len(HOOKS)]):
         if f'pub const {entry[2]}: usize = {index};' not in source: raise ValueError('Hook index differs from scripts/windows.py: '+entry[2])
@@ -53,7 +53,12 @@ def verify():
     menus=re.search(r'pub const MENU_SLOTS[^=]*=\s*\[(.*?)\];',lib,re.S)[1]
     menu_slots=[(const(v),int(a,16),int(b,16)) for v,a,b in re.findall(r'\((\w+), (0x[0-9a-f]+), (0x[0-9a-f]+)\)',menus)]
     if len(slots)!=6 or len(menu_slots)!=4: raise ValueError('Vtable slot tables changed')
-    for table,slot,target in [(const('FORGAME_VTABLE'),a,b) for a,b in slots]+menu_slots:
+    # The help bar's class: its set-text slot 0x64 is the function the wrap's lookup copies.
+    wrap=(MOD/'core/src/wrap.rs').read_text()
+    wconst=lambda name:int(re.search(r'pub const '+name+r': u32 = (0x[0-9a-f]+);',wrap)[1],16)
+    bar=[(wconst('HELP_BAR_VTABLE'),0x64,wconst('HELP_BAR_SET_TEXT'))]
+    checked=[(const('FORGAME_VTABLE'),a,b) for a,b in slots]+menu_slots+bar
+    for table,slot,target in checked:
         if word(table+slot)!=target: raise ValueError(f'Vtable {table:#x} slot {slot:#x} holds {word(table+slot):#x}, not {target:#x}')
     disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)
     writes=[line for line in disasm.splitlines() if GE_AFFECTING.search(line)]
@@ -76,5 +81,6 @@ def verify():
         'exports':sorted(exports),'strong_imports':sorted(imports),'signature_windows':[hex(w) for w in windows],
         'hook_addresses':[hex(h) for h in HOOKS],'hook_abi_bytes':24,'ordinary_hook_slot_bytes':16,'text_relocations':False,
         'ge_affecting_instructions':0,'runtime_test':'NOT RUN'})
-    print('PASS: native imports, C++ example, 33 game windows, 10 vtable slots, GE audit, exports and payload inventory')
+    counts=f'{len(WINDOWS)} game windows, {len(checked)} vtable slots'
+    print(f'PASS: native imports, C++ example, {counts}, GE audit, exports and payload inventory')
 if __name__=='__main__': verify()
