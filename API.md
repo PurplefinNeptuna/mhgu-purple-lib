@@ -195,13 +195,13 @@ Left and Right never step such a row, so `PURPLELIB_ROW_NO_WRAP` changes nothing
 and action rows refuse the flag. While the list is on screen, `purplelib_options_shown` stays true,
 `purplelib_options_row` is the row the list is for, and the help bar shows that row's `help`.
 
-`value_help` (version 5, optional) gives each value of a list its own help line. Purple-lib calls
-it for the value under the cursor while the list is open, from the game's update, so keep it as
-short as `get`. It copies the string at once and cuts it at 127 bytes, on a character boundary, so
-the string need only last until your next call. Return NULL, or leave `value_help` unset, to show
-the row's own `help` for that value. Keep a line to about 48 columns, a Chinese character counting
-two: that is what the help bar fits. A Purple-lib older than r25 ignores the field and shows the
-row's help, so `value_help` needs no version check.
+`value_help` (version 5, optional) gives each value of a list its own help line. Purple-lib calls it
+for the value under the cursor while the list is open, from the game's update, so keep it as short
+as `get`. It copies the string at once and cuts it at 127 bytes, on a character boundary, so the
+string need only last until your next call. Return NULL, or leave `value_help` unset, to show the
+row's own `help` for that value. The help bar keeps a line to one row: a line wider than the bar is
+squeezed sideways to fit, and gets harder to read the longer it is, so keep it short. A Purple-lib
+older than r25 ignores the field and shows the row's help, so `value_help` needs no version check.
 
 Purple-lib r22 and earlier refuse the flag, and with it your whole page. A mod that should also work
 with r19 to r22 registers at 4 and sets the flag only when `version` is 5 or more.

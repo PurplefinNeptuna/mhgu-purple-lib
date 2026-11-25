@@ -377,10 +377,11 @@ extern "C" fn v_redraw(this: u32) {
         return;
     }
     let Some((_, options, index, _)) = row_at(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32) else { return };
-    if let Some(row) = registry::row(&options, index) {
-        if !row.help.is_null() {
-            native::help_line_raw(row.help);
-        }
+    // The base redraw leaves the bar as it was, so a row with no help line writes an empty one;
+    // otherwise the previous row's line would stay.
+    match registry::row(&options, index) {
+        Some(row) if !row.help.is_null() => native::help_line_raw(row.help),
+        _ => native::help_line(c""),
     }
 }
 

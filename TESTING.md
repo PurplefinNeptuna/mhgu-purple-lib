@@ -1,23 +1,20 @@
-# Testing Purple-lib r25
+# Testing Purple-lib r26
 
-r25 completes API version 5. A picker list can show a help line for each value, and a row can open
-another page of the same mod, up to eight pages deep. It also carries r24's greyed **Mod Options**
-row and r23's picker lists, both untested. Install Purple-lib Tester r16 beside it.
+r26 fixes help lines that stayed in the help bar: a row or list value with no help line now clears
+the bar. Everything else is r25's, which ran on MHGURecomp: pages inside pages down to level 8, the
+title following each page, and value help lines, squeezed to one row when long. Install Purple-lib
+Tester r16 beside it.
 
 ## Steps
 
-1. Check the log for `[purple-lib] r25 loaded: 13 hooks; API version 5` and, with only the tester,
-   `Mod Options: 20 sets (8 opened from page rows), 5 topics in their own help` (22 sets and 14
-   topics with Please do Better and Damage Numbers too). No `left out:` warning should appear.
-2. Run Purple-lib Tester's TESTING.md steps for **Purple-lib Test 3** (help for each list value)
-   and **Purple-lib Test 4** (pages inside pages). On each child page, check that the window's title
-   changes to that page's name, and changes back on B. Do it on at least two depths.
-3. On "List, 2000 values", stop on #100 and #200: their help lines are too long for the bar. Note
-   what the bar shows (cut, shrunk, or running past the window).
-4. Run r24's step: disable every mod that uses Purple-lib, keep Purple-lib on, and open **Options**:
+1. Check the log for `[purple-lib] r26 loaded: 13 hooks; API version 5`.
+2. On **Purple-lib Test 4**, move from "Eight pages deep" down to "Top page value": the help bar
+   goes empty. The same on "Child value" and "Level value" on the child page and the levels.
+3. On **Purple-lib Test**, page 1, the last row "No help line": the bar goes empty.
+4. On **Purple-lib Test 3**, open "List, 30 labels" and move from M2 to M3: M2's own line, then the
+   row's help line. Open "List, 24 letters": the row's help line on every letter.
+5. Run r24's step: disable every mod that uses Purple-lib, keep Purple-lib on, and open **Options**:
    **Mod Options** is greyed, with "Purple-lib works. No Mod has added settings." on the help bar.
-5. Run r23's steps: the picker lists on Purple-lib Test 3, then a few rows of Purple-lib Test that
-   change with Left and Right, one cancelled with B.
 6. Please do Better's and Damage Numbers' pages, if installed, work as before.
 
 Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing `portable/Logs/` (newest),
@@ -29,7 +26,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r25 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
+| `r26 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
 | `no Korean patch` | The item text is the game's English |
 | `purplelib_on_register called in 3 mods` | Mods that asked for the API were called: the tester, Please do Better r37 and Damage Numbers |

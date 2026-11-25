@@ -76,6 +76,9 @@ pub fn help_line(page: u32, row: u32) {
         native::help_line_raw(line.as_ptr().cast());
     } else if !described.help.is_null() {
         native::help_line_raw(described.help);
+    } else {
+        // An empty line, so the previous value's line does not stay in the bar.
+        native::help_line(c"");
     }
 }
 

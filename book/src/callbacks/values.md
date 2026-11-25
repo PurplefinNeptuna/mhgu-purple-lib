@@ -87,8 +87,8 @@ moves. API version 5.
 
 Returns a UTF-8 string, or null to show the row's own `help` for that value. Purple-lib copies it at
 once, so it only has to stay valid until your next call. The copy is cut at 127 bytes, on a
-character boundary. Keep a line to about 48 columns, a Chinese character counting as two: that is
-what the help bar fits.
+character boundary. The help bar shows a line on one row: a line wider than the bar is squeezed
+sideways to fit, and gets harder to read the longer it is, so keep it short.
 
 Optional. It runs inside the game's update, so keep it as short as `get`: no file access, no locks.
 A Purple-lib older than r25 doesn't read the field and shows the row's help, so it needs no version

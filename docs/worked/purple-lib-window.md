@@ -101,7 +101,9 @@ cursor on the current value (`pages::list_position`). While `PICK` is set, slots
 and 0x90 give the value count, the row's name, one action-shaped row per value (named by
 `value_text` into `TEXTS` slot 0) and a help line; get answers 0 and set does nothing. The help line
 is the set's `value_help` for the cursor's value, copied into one 128-byte buffer (`picker::LINE`,
-the bar keeps the pointer), or the row's `help` when there is none. The base update sets the dirty
+the bar keeps the pointer), or the row's `help` when there is none, or an empty line when the row
+has none either. The base redraw leaves the bar as it was, so a page row with no `help` also writes
+an empty line; without it the previous row's line stays. The base update sets the dirty
 bit when the cursor's page or row changes and then runs slot 0x90 (`0x5e5840`), so the line follows
 the cursor. A on a
 value reaches slot 0x84 again: `set` runs when the value differs, then the set comes back on that

@@ -417,8 +417,8 @@
       "[purple-lib-tester]   row 3 \"List, 2000 values\": 1000 -> 1892 after 3 set calls",
       "[purple-lib-tester]   row 24 \"Test 4: level 8\": 1 -> 0 after 1 set calls"
     ],
-    "user": "\"ran the tester, some help lines are stuck, but i think because its empty\"; on child pages the title \"changed, and changed back when go back (B), so works well\"; a screenshot of #900 in \"List, 2000 values\".",
-    "meaning": "Pages inside pages work down to level 8, with the window title following each page both ways. A value help line of 127 bytes (#900's line, cut by Purple-lib at 127) shows whole on one line of the help bar, squeezed sideways, not clipped. A row with no help line leaves the previous row's line in the bar: Purple-lib wrote nothing for a null help (fixed in r26).",
+    "user": "\"ran the tester, some help lines are stuck, but i think because its empty\"; on child pages the title \"changed, and changed back when go back (B), so works well\"; screenshots of #900 and #100 in \"List, 2000 values\".",
+    "meaning": "Pages inside pages work down to level 8, with the window title following each page both ways. A value help line of 127 bytes (the lines of #100 and #900, cut by Purple-lib at 127) shows whole on one line of the help bar, squeezed sideways, not clipped. A row with no help line leaves the previous row's line in the bar: Purple-lib wrote nothing for a null help (fixed in r26).",
     "not_shown": "Eden, Ryubing or a Switch; the help bar in other languages; r24's greyed Mod Options row"
   }
 }
