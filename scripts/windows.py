@@ -40,6 +40,7 @@ WINDOWS = [
     (0x65efc8, 'call: set the no-help flag'),
     (0x65efcc, 'call: clear the no-help flag'),
     (0x642b6c, 'check: cUIOUnderExpWindow set text (help bar), which writes instance 1 part 13'),
+    (0x6431bc, 'check: cUIOKaiwaExpWindow set text (help bar subclass), which writes instance 9 part 1'),
     (0x547564, 'check: GUI text by instance and part, the lookup the help bar wrap copies'),
     (0xa53318, 'call: cGUIObjMessage AutoWrap get (object)'),
     (0xa53324, 'call: cGUIObjMessage AutoWrap set (object, value)'),

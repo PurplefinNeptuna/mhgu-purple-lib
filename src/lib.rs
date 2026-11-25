@@ -207,14 +207,16 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     if dropped != 0 {
         log::warn!("{TAG} {dropped} events dropped from a full ring");
     }    match wrap::take_report() {
-        Some(wrap::Found::Text { class, wrap, scale }) => log::info!(
-            "{TAG} help bar text: {}, AutoWrap {wrap}, AutoScale {scale}; AutoWrap {} while Mod Options is open",
+        Some(wrap::Found::Text { bar, class, wrap, scale }) => log::info!(
+            "{TAG} help bar text: {} in {}, AutoWrap {wrap}, AutoScale {scale}; AutoWrap {} while Mod Options is open",
             wrap::CLASSES.get(class as usize).copied().unwrap_or("?"),
+            purple_lib_core::wrap::HELP_BARS.get(bar as usize).map_or("?", |b| b.name),
             purple_lib_core::wrap::WRAP_ON
         ),
-        Some(wrap::Found::Missing(step)) => {
-            log::warn!("{TAG} help bar text not found (step {step}); its wrapping is left as the game's")
-        }
+        Some(wrap::Found::Missing(step)) => log::warn!(
+            "{TAG} help bar text not found (step {step}, help bar vtable {:#x}); its wrapping is left as the game's",
+            wrap::seen_vtable()
+        ),
         None => {}
     }
 }

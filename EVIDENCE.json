@@ -438,5 +438,15 @@
     "user": "\"rows only fit 3, no squeeze, more than that and it will overflow out of the box\"; \"width is hard, because mhgurecomp has font kerning fixes, the text is more tighter (it fit 60), so more characters can fit than in emu\"",
     "meaning": "The help bar holds 3 rows; a 4th row and beyond draw outside its box instead of being squeezed. One row fits about 60 characters on MHGURecomp before the bar squeezes it; the emulators' font is wider, so fewer fit there (not measured). A fixed character width for wrapping would differ by host.",
     "not_shown": "The width on Eden, Ryubing or a Switch; widths in other languages"
+  },
+  "runtime_r28_wrap_recomp_2026_11_25": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-25 16:43)",
+    "installed": "purple_lib.nro d0a6e0db7622e019... (r28 candidate)",
+    "log": [
+      "[purple-lib] r28 loaded: 13 hooks; API version 5",
+      "[purple-lib] help bar text not found (step 1); its wrapping is left as the game's"
+    ],
+    "user": "\"not wrapping, only squeezing\"",
+    "meaning": "UI object 4 was missing or not a cUIOUnderExpWindow (vtable 0x1777b48), so nothing was written. The DTI lists one subclass, cUIOKaiwaExpWindow (0x1777bc0), whose set-text slot 0x6431bc writes instance 9 part 1; r29 handles both and logs the vtable it sees."
   }
 }

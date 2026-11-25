@@ -1,19 +1,37 @@
 //! The help bar's text (`cUIOUnderExpWindow`, UI object 4 of the manager behind `GUIDE_CELL`) and
 //! the game's own wrapping of it. Offsets are main-relative, MHGU 1.4.0.
 //!
-//! The help bar's set-text slot `0x642b6c` writes its line through the UI text setter as instance 1,
-//! part 13 (`0x642c30`). That setter (`0x56e808`) passes the object's GUI (+0x24) to `0x547564`,
-//! which takes instance 1 from the GUI's table (+0xf8, while 1 is below the count at +0x298) and,
-//! for an instance that holds objects, part 13 from the instance's object table (+0xd8). The text
+//! The help bar is a `cUIOUnderExpWindow` or its one subclass, `cUIOKaiwaExpWindow`. Each class's
+//! set-text slot (0x64) writes the line through the UI text setter: the base class as instance 1,
+//! part 13 (`0x642c30`), the subclass as instance 9, part 1 (`0x643280`). That setter (`0x56e808`)
+//! passes the object's GUI (+0x24) to `0x547564`, which takes the instance from the GUI's table
+//! (+0xf8, while its index is below the count at +0x298) and, for an instance that holds objects,
+//! the part from the instance's object table (+0xd8). The text
 //! object found there is a `cGUIObjMessage` or `cGUIObjText`; a message instance holds the text
 //! itself. Both have the DTI properties `AutoWrap` (a 2-bit field) and `AutoScale` (one bit, the
 //! squeeze), set through the accessors below.
 
-/// The help bar: UI object 4 of the manager, and its class's vtable.
+/// The help bar: UI object 4 of the manager.
 pub const HELP_BAR_OBJECT: u32 = 4;
-pub const HELP_BAR_VTABLE: u32 = 0x1777b48;
-/// The help bar's own set-text slot (checked, not called) and the GUI lookup it relies on.
-pub const HELP_BAR_SET_TEXT: u32 = 0x642b6c;
+/// One help bar class: its vtable, its set-text slot 0x64 (checked, not called), and the instance
+/// and part that slot writes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HelpBar {
+    pub vtable: u32,
+    pub set_text: u32,
+    pub instance: u32,
+    pub part: u32,
+    pub name: &'static str,
+}
+pub const HELP_BARS: [HelpBar; 2] = [
+    HelpBar { vtable: 0x1777b48, set_text: 0x642b6c, instance: 1, part: 13, name: "cUIOUnderExpWindow" },
+    HelpBar { vtable: 0x1777bc0, set_text: 0x6431bc, instance: 9, part: 1, name: "cUIOKaiwaExpWindow" },
+];
+/// The help bar class with vtable `vtable` (main-relative), if it is one.
+pub fn help_bar(vtable: u32) -> Option<HelpBar> {
+    HELP_BARS.iter().copied().find(|bar| bar.vtable == vtable)
+}
+/// The GUI lookup the text setter uses (checked, not called).
 pub const GUI_SET_TEXT: u32 = 0x547564;
 /// UI object +0x24: its GUI. GUI +0xf8: instance table, entries below the count at +0x298.
 /// Instance +0xd8: its object table.
@@ -21,8 +39,6 @@ pub const UI_GUI: u32 = 0x24;
 pub const GUI_INSTANCES: u32 = 0xf8;
 pub const GUI_INSTANCE_COUNT: u32 = 0x298;
 pub const INSTANCE_OBJECTS: u32 = 0xd8;
-pub const TEXT_INSTANCE: u32 = 1;
-pub const TEXT_PART: u32 = 13;
 
 /// DTI vtables (`vft`) of the classes the text may be.
 pub const OBJ_MESSAGE_VTABLE: u32 = 0x178f8c8;

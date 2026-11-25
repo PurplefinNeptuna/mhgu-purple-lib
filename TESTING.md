@@ -1,16 +1,17 @@
-# Testing Purple-lib r28
+# Testing Purple-lib r29
 
-r28 tries the game's own text wrapping on the help bar: while Mod Options is open, Purple-lib turns on
-the help bar text's AutoWrap, and turns it back when the window closes. Everything else is r27's.
+r29 tries the game's own text wrapping on the help bar: while Mod Options is open, Purple-lib turns on
+the help bar text's AutoWrap, and turns it back when the window closes. r28 did not find the help bar
+(step 1): it knew only one of its two classes. Everything else is r27's.
 Install Purple-lib Tester r19 beside it.
 
 ## Steps
 
 1. Open **Options > Mod Options** once, then close it. The log now has one of:
-   - `[purple-lib] help bar text: CLASS, AutoWrap N, AutoScale M; AutoWrap 1 while Mod Options is
-     open`: the text was found. N and M are the game's own settings for the help bar.
-   - `[purple-lib] help bar text not found (step N); its wrapping is left as the game's`: nothing
-     changed. Send the log; the rest of these steps will look as in r27.
+   - `[purple-lib] help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 1 while Mod
+     Options is open`: the text was found. N and M are the game's own settings for the help bar.
+   - `[purple-lib] help bar text not found (step N, help bar vtable 0x...); its wrapping is left as
+     the game's`: nothing changed. Send the log; the rest of these steps will look as in r27.
 2. Open **Purple-lib Test 3**, then press A on **"List, help widths"**, the last row. Watch the help
    bar, the text box at the bottom of the screen, and move to "80 characters". In r27 that line
    stayed on one row, squeezed. Report whether it now breaks into two rows at full width.
@@ -30,10 +31,10 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r28 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
+| `r29 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
-| `help bar text: CLASS, AutoWrap N, AutoScale M; AutoWrap 1 while Mod Options is open` | The help bar's text was found; its own AutoWrap and AutoScale, and what Purple-lib sets |
-| `help bar text not found (step N); its wrapping is left as the game's` | The lookup stopped at step N (1 help bar, 2 its GUI, 3 instance 1, 4 part 13, 5 not a text class): send the log |
+| `help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 1 while Mod Options is open` | The help bar's text was found, in help bar class BAR; its own AutoWrap and AutoScale, and what Purple-lib sets |
+| `help bar text not found (step N, help bar vtable 0x...); its wrapping is left as the game's` | The lookup stopped at step N (1 the help bar or its class, 2 its GUI, 3 the instance, 4 the part, 5 not a text class): send the log |
 | `no Korean patch` | The item text is the game's English |
 | `purplelib_on_register called in 3 mods` | Mods that asked for the API were called: the tester, Please do Better r37 and Damage Numbers |
 | `Mod Options: 190 sets (176 opened from page rows), 14 topics in their own help` | Pages, how many open from page rows, and page help topics that passed the check: the tester's 4 top pages, 176 child pages, 8 extra sets and 5 topics; Please do Better's 1 and 2; Damage Numbers' 1 and 7 |

@@ -53,10 +53,12 @@ def verify():
     menus=re.search(r'pub const MENU_SLOTS[^=]*=\s*\[(.*?)\];',lib,re.S)[1]
     menu_slots=[(const(v),int(a,16),int(b,16)) for v,a,b in re.findall(r'\((\w+), (0x[0-9a-f]+), (0x[0-9a-f]+)\)',menus)]
     if len(slots)!=6 or len(menu_slots)!=4: raise ValueError('Vtable slot tables changed')
-    # The help bar's class: its set-text slot 0x64 is the function the wrap's lookup copies.
+    # The help bar's classes: each one's set-text slot 0x64 is the function the wrap's lookup copies.
     wrap=(MOD/'core/src/wrap.rs').read_text()
-    wconst=lambda name:int(re.search(r'pub const '+name+r': u32 = (0x[0-9a-f]+);',wrap)[1],16)
-    bar=[(wconst('HELP_BAR_VTABLE'),0x64,wconst('HELP_BAR_SET_TEXT'))]
+    bars=re.findall(r'HelpBar \{ vtable: (0x[0-9a-f]+), set_text: (0x[0-9a-f]+),',wrap)
+    if len(bars)!=2:
+        raise ValueError('Help bar class table changed')
+    bar=[(int(v,16),0x64,int(f,16)) for v,f in bars]
     checked=[(const('FORGAME_VTABLE'),a,b) for a,b in slots]+menu_slots+bar
     for table,slot,target in checked:
         if word(table+slot)!=target: raise ValueError(f'Vtable {table:#x} slot {slot:#x} holds {word(table+slot):#x}, not {target:#x}')
