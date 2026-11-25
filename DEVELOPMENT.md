@@ -1,9 +1,8 @@
 # Purple-lib: development
 
-**Current state.** r26 is in DEVELOPMENT, not run yet: a row or list value with no help line
-clears the help bar instead of leaving the previous line. r25, the rest of API version 5 (value help
-lines, pages inside pages), ran on MHGURecomp with Purple-lib Tester r16; r24's greyed Mod Options
-row is still untested. The last accepted build is r22,
+**Current state.** r27 is in DEVELOPMENT, not run yet: a value help line keeps 255 bytes, pages go
+16 deep and Mod Options holds 254 pages. r26 (help bar cleared for rows without help) is untested;
+r25, the rest of API version 5, ran on MHGURecomp with Purple-lib Tester r16. The last accepted build is r22,
 working on Eden and MHGURecomp 0.17.5 with its game actions on; its candidate stays in
 `build/purple-lib/candidates/r22/`. Purple-lib Tester (`mods/purple-lib-tester`, r16 for version 5),
 Please do Better

@@ -97,8 +97,8 @@ rest of this page uses those names: `api->add_options` is `purplelib_add_options
 `api->version` is what `purplelib_api_version` returns.
 
 The `add` functions copy the record and return false when they refuse it: a `size` below
-this header's, a missing required callback, a value outside its range, a full registry (128 option
-sets, 255 help topics, 255 page help topics), a call after registration closed, or a second set
+this header's, a missing required callback, a value outside its range, a full registry (254 option
+sets, 128 up to Purple-lib r22; 255 help topics, 255 page help topics), a call after registration closed, or a second set
 from the same `PurpleLibOptions`. A help screen holds 255 topics, the game's own
 included: topics past that are left out at the first update, the first registered kept, with a
 warning in the log. Purple-lib r17 holds only 128 help topics, 128 page help topics, 64 a page and
@@ -197,7 +197,7 @@ and action rows refuse the flag. While the list is on screen, `purplelib_options
 
 `value_help` (version 5, optional) gives each value of a list its own help line. Purple-lib calls it
 for the value under the cursor while the list is open, from the game's update, so keep it as short
-as `get`. It copies the string at once and cuts it at 127 bytes, on a character boundary, so the
+as `get`. It copies the string at once and cuts it at 255 bytes, on a character boundary, so the
 string need only last until your next call. Return NULL, or leave `value_help` unset, to show the
 row's own `help` for that value. The help bar keeps a line to one row: a line wider than the bar is
 squeezed sideways to fit, and gets harder to read the longer it is, so keep it short. A Purple-lib
@@ -213,14 +213,14 @@ A `PURPLELIB_ROW_PAGE` row (version 5) opens another page. That page is an ordin
 page holding the row and whose `parent_row` is that row's index. It has its own `title`, rows,
 `closed`, page help and preview, and it is left out of the Mod Options list. A on the page row opens
 it. B on it goes back to the parent page, with the cursor on the page row, and B on a page from the
-list goes back to the list. Pages go eight deep at most, the page in the list counting as one.
+list goes back to the list. Pages go 16 deep at most, the page in the list counting as one.
 
 A page row has no value, as an action row has none: `get` and `set` are never called for it.
 `labels` holds one string shown on the right, such as "Open", or `label_count` is 0, and `flags` is
 0. Register the pages in any order: Purple-lib links them when registration closes. It then leaves
 out, with a warning in the log, a page whose parent is not registered or was left out, whose parent
 row is not a page row, whose row already opens an earlier-registered page, that would be more than
-eight deep, or whose parents loop back to it. A page row whose page was left out is drawn blank and
+16 deep, or whose parents loop back to it. A page row whose page was left out is drawn blank and
 does nothing; the page holding it stays.
 
 Purple-lib r24 and earlier refuse a page row, and with it the page that holds it, and show every
@@ -337,7 +337,7 @@ two-page topic in the village and hub Help. Each function in one has a twin of t
 Three mods use the API and run in game:
 
 - [Purple-lib Tester](../purple-lib-tester) uses all of version 5: every row kind, picker lists
-  with help for each value, pages inside pages eight deep, action rows that open its own window with
+  with help for each value, pages inside pages 16 deep, action rows that open its own window with
   and without the input hold, a preview beside its pages that hides while their help is open, page
   help and help topics with `open`. Its records are in `core/src/rows.rs`, `lists.rs` and
   `pages.rs`, the calls in `src/lib.rs`.

@@ -918,7 +918,7 @@ pub extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&g
 <p>A row can open another page instead of holding a value. The page it opens is a whole page of its
 own, with its own title, rows, <code>get</code>, <code>set</code>, <code>closed</code>, page help and preview. It isn’t in the Mod
 Options list: the player reaches it from the row, and B takes them back to that row. B on a page
-from the list goes back to the list, as before. Pages go eight deep at most, the page in the list
+from the list goes back to the list, as before. Pages go 16 deep at most, the page in the list
 counting as one.</p>
 <p>This needs API version 5, Purple-lib r25 or later.</p>
 <h2 id="the-page-row"><a class="header" href="#the-page-row">The page row</a></h2>
@@ -1036,7 +1036,7 @@ registration closes, Purple-lib leaves a page out, with a warning in its log, wh
 <li>no registered page has its <code>parent</code> record, or that page was left out;</li>
 <li>the parent’s row <code>parent_row</code> isn’t a page row;</li>
 <li>an earlier-registered page already opens from that row;</li>
-<li>it would be more than eight pages deep;</li>
+<li>it would be more than 16 pages deep;</li>
 <li>its parents lead back to itself.</li>
 </ul>
 <p>The page row of a page left out is drawn blank and does nothing. The page that holds the row stays.</p>
@@ -1629,7 +1629,8 @@ the callbacks in <code>options</code>.</p>
 <li><code>size</code> is below 40, version 2’s record (this header’s is 52 on the Switch);</li>
 <li><code>title</code>, <code>row</code>, <code>get</code> or <code>set</code> is null;</li>
 <li><code>row_count</code> is outside 1 to 255;</li>
-<li>128 pages are already registered, counting every mod;</li>
+<li>254 pages are already registered, counting every mod and every page opened from a page row (128
+up to Purple-lib r22);</li>
 <li>registration has closed, because you called it outside <code>purplelib_on_register</code>;</li>
 <li>a page was already added from the same <code>options</code> address.</li>
 </ul>
@@ -2425,7 +2426,7 @@ moves. API version 5.</p>
 </table>
 </div>
 <p>Returns a UTF-8 string, or null to show the row’s own <code>help</code> for that value. Purple-lib copies it at
-once, so it only has to stay valid until your next call. The copy is cut at 127 bytes, on a
+once, so it only has to stay valid until your next call. The copy is cut at 255 bytes, on a
 character boundary. The help bar shows a line on one row: a line wider than the bar is squeezed
 sideways to fit, and gets harder to read the longer it is, so keep it short.</p>
 <p>Optional. It runs inside the game’s update, so keep it as short as <code>get</code>: no file access, no locks.
@@ -2906,9 +2907,9 @@ your pages apart, so that record must stay at one address. Every record pointer 
 <tr><td>Length of a value’s text</td><td>Cut at 63 bytes</td></tr>
 <tr><td>Pages in a help topic</td><td>1 to 16</td></tr>
 <tr><td>Lines on a help page</td><td>5, about 40 characters each</td></tr>
-<tr><td>Pages, counting every mod and every page opened from a page row</td><td>128</td></tr>
-<tr><td>Pages deep, the page in the Mod Options list counting as one</td><td>8</td></tr>
-<tr><td>Length of a value’s help line (<code>value_help</code>)</td><td>Cut at 127 bytes; a line wider than the help bar is squeezed to fit</td></tr>
+<tr><td>Pages, counting every mod and every page opened from a page row</td><td>254 (128 up to Purple-lib r22)</td></tr>
+<tr><td>Pages deep, the page in the Mod Options list counting as one</td><td>16</td></tr>
+<tr><td>Length of a value’s help line (<code>value_help</code>)</td><td>Cut at 255 bytes; a line wider than the help bar is squeezed to fit</td></tr>
 <tr><td>Help topics in the game’s help screens, counting every mod</td><td>255</td></tr>
 <tr><td>Topics in pages’ own help screens, counting every mod</td><td>255</td></tr>
 <tr><td>Topics in one page’s own help screen</td><td>255</td></tr>
@@ -2964,7 +2965,7 @@ shows how to register with version 3 as well. <a href="#limits">Limits</a> lists
  * - Each table entry is the Purple-lib function purplelib_ plus the entry's name: add_options is
  *   purplelib_add_options, which is the name the rules below and the book use.
  * - The add functions copy your record. They return false when they refuse it: a `size` below
- *   this header's, a missing required callback, a value out of range, a full registry (128
+ *   this header's, a missing required callback, a value out of range, a full registry (254
  *   option sets, 255 help topics, 255 page help topics), a call after registration closed, or a
  *   second set from the same PurpleLibOptions.
  * - Give each Mod Options page its own PurpleLibOptions and keep it where it is: its address is
@@ -3002,7 +3003,8 @@ shows how to register with version 3 as well. <a href="#limits">Limits</a> lists
  *   that wide. A value's text is cut at 63 bytes.
  * - Help topics go in help screens 1 to 18 (the book lists them), up to 16 pages each, five
  *   lines a page and about 40 columns a line.
- * - 128 option sets, 255 help topics and 255 page help topics from all mods together, and 255
+ * - 254 option sets (128 up to Purple-lib r22), 255 help topics and 255 page help topics from
+ *   all mods together, and 255
  *   topics a help screen with the game's own. Topics past that are left out, the first registered
  *   kept. Purple-lib r17 holds 128 of each kind of topic and 64 a screen or page.
  */

@@ -56,7 +56,7 @@ set, stores state 1 and +0x80 = 1 and pops the stack (`navigation::back`). A top
 the list on its own row, a child page to its parent with the cursor on the page row it opened from
 (`pages::list_position`). B on the list closes as before.
 
-Pages inside pages (`navigation.rs`, version 5): the stack holds up to `nesting::MAX_DEPTH` (8)
+Pages inside pages (`navigation.rs`, version 5): the stack holds up to `nesting::MAX_DEPTH` (16)
 registry indices, the one on screen last; each entry is written before the depth grows to cover it,
 so other threads read a whole stack. A on a `ROW_PAGE` row reaches slot 0x84 in state 2 as an
 action row does; the copy leaves editing, pushes the row's child (`registry::child_of`) and shows
@@ -100,7 +100,7 @@ copy leaves editing the same way, stores the row in `PICK` and shows the row's v
 cursor on the current value (`pages::list_position`). While `PICK` is set, slots 0x60, 0x64, 0x68
 and 0x90 give the value count, the row's name, one action-shaped row per value (named by
 `value_text` into `TEXTS` slot 0) and a help line; get answers 0 and set does nothing. The help line
-is the set's `value_help` for the cursor's value, copied into one 128-byte buffer (`picker::LINE`,
+is the set's `value_help` for the cursor's value, copied into one 256-byte buffer (`picker::LINE`,
 the bar keeps the pointer), or the row's `help` when there is none, or an empty line when the row
 has none either. The base redraw leaves the bar as it was, so a page row with no `help` also writes
 an empty line; without it the previous row's line stays. The base update sets the dirty

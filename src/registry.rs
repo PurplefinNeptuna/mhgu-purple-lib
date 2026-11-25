@@ -78,7 +78,7 @@ pub extern "C" fn purplelib_api_version() -> u32 {
 }
 
 /// Copies the record. False when registration has closed (after Purple-lib's first update), the
-/// registry is full (128 sets), the record is malformed, or a set was already registered from this
+/// registry is full (254 sets), the record is malformed, or a set was already registered from this
 /// record's address.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {

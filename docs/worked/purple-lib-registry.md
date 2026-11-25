@@ -24,7 +24,7 @@ line). Please do Better r32 to r36 are version 2 mods: they find the exports the
 register, r36 beside the tester on both hosts. Please do Better r37 uses the call. Please do Better
 r31 (API version 1) does not register.
 
-The add calls copy the record into a fixed registry (`core/src/api.rs` `Registry`: 128 sets, 255
+The add calls copy the record into a fixed registry (`core/src/api.rs` `Registry`: 254 sets, 255
 topics, 255 set topics; a topic's index is a byte, 0xff for none) and do not depend on Purple-lib's own `forge_onInit`, so a version 2 mod
 that found the exports itself may call them from its `forge_onInit`. `api::read_record`
 reads a record by its `size`: at least version 2's (40-byte options, 28-byte help) is accepted, and

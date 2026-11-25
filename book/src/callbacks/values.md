@@ -86,7 +86,7 @@ moves. API version 5.
 | `value` | `uint32_t` | `u32` | The value under the cursor, from 0 to the row's value count - 1. |
 
 Returns a UTF-8 string, or null to show the row's own `help` for that value. Purple-lib copies it at
-once, so it only has to stay valid until your next call. The copy is cut at 127 bytes, on a
+once, so it only has to stay valid until your next call. The copy is cut at 255 bytes, on a
 character boundary. The help bar shows a line on one row: a line wider than the bar is squeezed
 sideways to fit, and gets harder to read the longer it is, so keep it short.
 

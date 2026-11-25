@@ -422,7 +422,7 @@ fn value_texts_fit_the_buffer_without_splitting_a_character() {
 #[test]
 fn registration_closes_at_the_freeze_and_holds_every_set() {
     let registry: Registry<Options, { api::MAX_SETS }> = Registry::new();
-    assert_eq!((api::MAX_SETS, api::MAX_TOPICS, api::MAX_SET_TOPICS, api::MAX_TOPICS_A_SET), (128, 255, 255, 255));
+    assert_eq!((api::MAX_SETS, api::MAX_TOPICS, api::MAX_SET_TOPICS, api::MAX_TOPICS_A_SET), (254, 255, 255, 255));
     assert_eq!(registry.get(0).map(|o| o.row_count), None, "nothing is read before the freeze");
     for i in 0..api::MAX_SETS {
         assert_eq!(registry.add(options(2), 0, true), Ok(i));

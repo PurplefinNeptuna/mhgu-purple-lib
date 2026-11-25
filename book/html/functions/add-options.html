@@ -202,7 +202,8 @@ the callbacks in <code>options</code>.</p>
 <li><code>size</code> is below 40, version 2’s record (this header’s is 52 on the Switch);</li>
 <li><code>title</code>, <code>row</code>, <code>get</code> or <code>set</code> is null;</li>
 <li><code>row_count</code> is outside 1 to 255;</li>
-<li>128 pages are already registered, counting every mod;</li>
+<li>254 pages are already registered, counting every mod and every page opened from a page row (128
+up to Purple-lib r22);</li>
 <li>registration has closed, because you called it outside <code>purplelib_on_register</code>;</li>
 <li>a page was already added from the same <code>options</code> address.</li>
 </ul>

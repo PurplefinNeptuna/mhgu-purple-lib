@@ -220,7 +220,9 @@ pub unsafe fn read_record<T: Copy>(record: *const T, minimum: usize) -> Option<T
 }
 
 /// Option sets and help topics in all, from every mod: the registry's fixed size.
-pub const MAX_SETS: usize = 128;
+/// 254, not 255: a set's registry index travels in a byte where 0xff means none (the list, the
+/// page stack, the event ring), and a child keeps its parent's index + 1 in a byte.
+pub const MAX_SETS: usize = 254;
 /// Topics of all sets' own help screens together, and of one set's. 255 at most: a topic's registry
 /// index is stored in a byte, 0xff for none, and the game's topic count is a byte.
 pub const MAX_SET_TOPICS: usize = 255;

@@ -4,7 +4,7 @@
 //! page in place, with that page row drawn blank.
 
 /// Pages deep at most, the top page counting as 1.
-pub const MAX_DEPTH: u8 = 8;
+pub const MAX_DEPTH: u8 = 16;
 
 /// One registered set as the check sees it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

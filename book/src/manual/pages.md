@@ -3,7 +3,7 @@
 A row can open another page instead of holding a value. The page it opens is a whole page of its
 own, with its own title, rows, `get`, `set`, `closed`, page help and preview. It isn't in the Mod
 Options list: the player reaches it from the row, and B takes them back to that row. B on a page
-from the list goes back to the list, as before. Pages go eight deep at most, the page in the list
+from the list goes back to the list, as before. Pages go 16 deep at most, the page in the list
 counting as one.
 
 This needs API version 5, Purple-lib r25 or later.
@@ -146,7 +146,7 @@ registration closes, Purple-lib leaves a page out, with a warning in its log, wh
 - no registered page has its `parent` record, or that page was left out;
 - the parent's row `parent_row` isn't a page row;
 - an earlier-registered page already opens from that row;
-- it would be more than eight pages deep;
+- it would be more than 16 pages deep;
 - its parents lead back to itself.
 
 The page row of a page left out is drawn blank and does nothing. The page that holds the row stays.

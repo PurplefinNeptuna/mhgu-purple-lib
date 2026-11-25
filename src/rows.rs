@@ -9,8 +9,8 @@ use purple_lib_core::pages;
 use purple_lib_core::values::{self, Shape, TEXT_BYTES};
 
 /// Registry indices of the sets whose `set` ran since the window opened (bit per set).
-const _: () = assert!(api::MAX_SETS % 32 == 0);
-static CHANGED: [AtomicU32; api::MAX_SETS / 32] = [const { AtomicU32::new(0) }; api::MAX_SETS / 32];
+const WORDS: usize = api::MAX_SETS.div_ceil(32);
+static CHANGED: [AtomicU32; WORDS] = [const { AtomicU32::new(0) }; WORDS];
 
 pub fn changed(set: usize) {
     CHANGED[set / 32].fetch_or(1 << (set % 32), Ordering::AcqRel);
@@ -19,7 +19,7 @@ pub fn clear_changed() {
     CHANGED.iter().for_each(|w| w.store(0, Ordering::Relaxed));
 }
 /// The changed bits, cleared as they are taken.
-pub fn take_changed() -> [u32; api::MAX_SETS / 32] {
+pub fn take_changed() -> [u32; WORDS] {
     core::array::from_fn(|w| CHANGED[w].swap(0, Ordering::AcqRel))
 }
 

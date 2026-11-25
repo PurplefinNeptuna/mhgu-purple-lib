@@ -29,7 +29,8 @@ Used in: [Getting started](../manual/getting-started.md), [A Mod Options page](.
 - `size` is below 40, version 2's record (this header's is 52 on the Switch);
 - `title`, `row`, `get` or `set` is null;
 - `row_count` is outside 1 to 255;
-- 128 pages are already registered, counting every mod;
+- 254 pages are already registered, counting every mod and every page opened from a page row (128
+  up to Purple-lib r22);
 - registration has closed, because you called it outside `purplelib_on_register`;
 - a page was already added from the same `options` address.
 

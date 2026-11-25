@@ -12,7 +12,7 @@ fn row_zero(_: usize, row: u32) -> bool {
     row == 0
 }
 fn placed(links: &[Link]) -> Vec<Place> {
-    place::<16>(links, row_zero).iter().take(links.len()).map(|p| p.unwrap()).collect()
+    place::<32>(links, row_zero).iter().take(links.len()).map(|p| p.unwrap()).collect()
 }
 
 #[test]
@@ -51,12 +51,14 @@ fn a_refused_child_leaves_its_parent_and_takes_its_own_children() {
 }
 
 #[test]
-fn pages_go_eight_deep_and_no_deeper() {
-    // Keys 1..=9: page n opens from row 0 of page n - 1.
-    let chain: Vec<Link> = (1..=9).map(|k| if k == 1 { top(k) } else { under(k, k - 1, 0) }).collect();
+fn pages_go_sixteen_deep_and_no_deeper() {
+    assert_eq!(MAX_DEPTH, 16);
+    // Keys 1..=17: page n opens from row 0 of page n - 1.
+    let deepest = MAX_DEPTH as usize;
+    let chain: Vec<Link> = (1..=deepest as u32 + 1).map(|k| if k == 1 { top(k) } else { under(k, k - 1, 0) }).collect();
     let places = placed(&chain);
-    assert_eq!(places[7], Place::Child { parent: 6, row: 0, depth: MAX_DEPTH });
-    assert_eq!(places[8], Place::Refused(Refusal::TooDeep));
+    assert_eq!(places[deepest - 1], Place::Child { parent: deepest - 2, row: 0, depth: MAX_DEPTH });
+    assert_eq!(places[deepest], Place::Refused(Refusal::TooDeep));
 }
 
 #[test]

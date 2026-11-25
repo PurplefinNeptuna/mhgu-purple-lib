@@ -15,7 +15,7 @@ pub const CURRENT: u32 = 1;
 /// Bytes of one value text in Purple-lib's buffers, the terminating NUL included.
 pub const TEXT_BYTES: usize = 64;
 /// Bytes of the copied help line of a picker list value, the terminating NUL included.
-pub const HELP_BYTES: usize = 128;
+pub const HELP_BYTES: usize = 256;
 /// Menu-view pad bits (`sFestaPad` +0x6bfc pressed, +0x6c34 repeat): D-pad Left and Right, the
 /// bits the window's update steps on (`0x5e5a24`, `0x5e5a2c`).
 pub const PAD_LEFT: u32 = 0x80;

@@ -252,7 +252,7 @@ moves. API version 5.</p>
 </table>
 </div>
 <p>Returns a UTF-8 string, or null to show the row’s own <code>help</code> for that value. Purple-lib copies it at
-once, so it only has to stay valid until your next call. The copy is cut at 127 bytes, on a
+once, so it only has to stay valid until your next call. The copy is cut at 255 bytes, on a
 character boundary. The help bar shows a line on one row: a line wider than the bar is squeezed
 sideways to fit, and gets harder to read the longer it is, so keep it short.</p>
 <p>Optional. It runs inside the game’s update, so keep it as short as <code>get</code>: no file access, no locks.

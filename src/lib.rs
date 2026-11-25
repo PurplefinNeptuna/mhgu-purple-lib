@@ -92,6 +92,9 @@ pub extern "C" fn forge_onInit() {
     }
 }
 
+// The TooDeep text below names the limit.
+const _: () = assert!(purple_lib_core::nesting::MAX_DEPTH == 16);
+
 /// Why a set that passed its own check is not shown, for the log.
 fn refusal_text(why: Refusal) -> &'static str {
     match why {
@@ -100,7 +103,7 @@ fn refusal_text(why: Refusal) -> &'static str {
         Refusal::ParentRefused => "its parent was left out",
         Refusal::NotAPageRow => "its parent row is not a page row",
         Refusal::SecondChild => "another set already opens from that page row",
-        Refusal::TooDeep => "more than 8 pages deep",
+        Refusal::TooDeep => "more than 16 pages deep",
         Refusal::Cycle => "its parents loop back to it",
     }
 }

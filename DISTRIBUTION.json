@@ -82,7 +82,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r26 has not run. r25 ran on MHGURecomp only (pages inside pages, value help lines); r24's greyed Mod Options row has not run. r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
+    "r27 and r26 have not run. r25 ran on MHGURecomp only (pages inside pages, value help lines); r24's greyed Mod Options row has not run. No run has registered more than 128 pages. r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -192,8 +192,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r27: not built yet.",
-    "manual_summary": "r26 not run. r25 works on MHGURecomp with Purple-lib Tester r16: pages inside pages to level 8 with the title following, value help lines (a 127-byte line squeezed to one row); a row without help left the previous line, fixed in r26. r22 works on Eden and MHGURecomp 0.17.5."
+    "static_summary": "r27: pinned toolchain build, 63 core host tests (the registry holds 254 sets, 16 pages deep and no deeper, a help line cut at 255 bytes on a character boundary), verify (33 game windows, 10 vtable slots, C++ example), book check.",
+    "manual_summary": "r27 and r26 not run. r25 works on MHGURecomp with Purple-lib Tester r16: pages inside pages to level 8 with the title following, value help lines (a 127-byte line squeezed to one row); a row without help left the previous line, fixed in r26. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
     {
@@ -205,11 +205,11 @@
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
       "source": "build/purple-lib/candidates/r27/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": ""
+      "sha256": "2bdc3a6ce4b6263be624e9cbba24df0e0550c72df81703a5aa11dc16ee02d989"
     },
     "manifest.json": {
       "source": "build/purple-lib/candidates/r27/package/manifest.json",
-      "sha256": ""
+      "sha256": "b86f9857366d3db24cfca585ddff21c7da375ac6c2e116298f3758091ba0e4b3"
     }
   }
 }
