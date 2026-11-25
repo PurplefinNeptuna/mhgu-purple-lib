@@ -2,19 +2,19 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "r28: an experiment with the game's own text wrapping. While Mod Options is open, Purple-lib turns on AutoWrap on the help bar's text object, after checking the object's class, and logs its original AutoWrap and AutoScale values; it restores them when the window closes. The rest is r27's.",
+  "reason": "r29: the help bar wrap experiment, corrected. The help bar may be cUIOKaiwaExpWindow, a subclass whose text is instance 9 part 1, which r28 refused at its first step; r29 knows both classes and logs the object's vtable when it is neither.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r28",
+  "version": "r29",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r28-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r28/delivery",
+  "archive": "purple-lib-r29-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r29/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r28 has not run. See EVIDENCE.json.",
+  "runtime_test": "r29 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -95,7 +95,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r28.zip": {
+    "purple-lib-api-r29.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -192,7 +192,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r28: pinned toolchain build, 63 core host tests, verify (41 game windows including the help bar's set text, the GUI lookup and the AutoWrap/AutoScale accessors; 11 vtable slots including cUIOUnderExpWindow slot 0x64), book check.",
+    "static_summary": "r29: not built yet.",
     "manual_summary": "r28 not run. r27 works on MHGURecomp with Purple-lib Tester r18 and r19: 196 sets placed, pages to depth 16, help lines of up to 3 rows unsqueezed, a 4th row out of the box, about 60 characters a row before squeezing, the 255-byte cut. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
@@ -204,12 +204,12 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r28/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "d0a6e0db7622e0198c8d1a738688efef2c7224e9c8c1ae363b8b9ce3c2e81ab9"
+      "source": "build/purple-lib/candidates/r29/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r28/package/manifest.json",
-      "sha256": "268b0705ec8afced054419378751e7a4ee1b6e8111866ba095f8ad06360c0751"
+      "source": "build/purple-lib/candidates/r29/package/manifest.json",
+      "sha256": ""
     }
   }
 }
