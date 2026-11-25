@@ -176,21 +176,25 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="add_set_help"><a class="header" href="#add_set_help">add_set_help</a></h1>
-<pre><code class="language-c">bool (*add_set_help)(const PurpleLibOptions *options, const PurpleLibHelp *help);   /* api-&gt;add_set_help */
+<!-- check: copy -->
+<pre><code class="language-cpp">bool (*add_set_help)(const PurpleLibOptions *options, const PurpleLibHelp *help);   // api-&gt;add_set_help
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub fn add_set_help(api: &amp;Api, options: &amp;'static Options, help: &amp;Help) -&gt; bool   // purplelib.rs</code></pre>
 <p>Adds a topic to your page’s own help screen. While your page is on screen, the button guide shows
-<strong>Mod Help</strong> on the game’s help button, (−), or (+) if the player swapped the two in the game’s
+<strong>Mod Help</strong> on the game’s help button: (−), or (+) if the player swapped the two in the game’s
 settings. Pressing it opens a help screen titled with your page’s <code>title</code> that holds only your
 page’s topics. Closing it returns to your page as it was.</p>
+<p>Used in: <a href="../manual/page-help.html">The page’s own help</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>options</code></td><td><code>const PurpleLibOptions *</code></td><td>The page the topic belongs to. Pass the same address you gave <a href="add-options.html"><code>add_options</code></a>.</td></tr>
-<tr><td><code>help</code></td><td><code>const PurpleLibHelp *</code></td><td>The topic: its title, pages and optional <code>open</code>. Its <code>category</code> must be 0. See <a href="../records/help.html">PurpleLibHelp</a>.</td></tr>
+<tr><td><code>options</code></td><td><code>const PurpleLibOptions *</code></td><td><code>&amp;'static Options</code></td><td>The page the topic belongs to. Pass the same address you gave <a href="add-options.html"><code>add_options</code></a>.</td></tr>
+<tr><td><code>help</code></td><td><code>const PurpleLibHelp *</code></td><td><code>&amp;Help</code></td><td>The topic: its title, pages and optional <code>open</code>. Its <code>category</code> must be 0. See <a href="../records/help.html">PurpleLibHelp</a>.</td></tr>
 </tbody>
 </table>
 </div>
@@ -198,9 +202,9 @@ page’s topics. Closing it returns to your page as it was.</p>
 <p><code>true</code> when Purple-lib accepted the topic, <code>false</code> when it refused it. It refuses when:</p>
 <ul>
 <li><code>options</code> was not added with <code>add_options</code> first;</li>
-<li><code>help</code> is <code>NULL</code> or not aligned to 4 bytes;</li>
+<li><code>help</code> is null or not aligned to 4 bytes;</li>
 <li><code>help-&gt;size</code> is smaller than <code>sizeof(PurpleLibHelp)</code> in this header (28 on the Switch);</li>
-<li><code>help-&gt;title</code> or <code>help-&gt;page</code> is <code>NULL</code>;</li>
+<li><code>help-&gt;title</code> or <code>help-&gt;page</code> is null;</li>
 <li><code>help-&gt;category</code> is not 0;</li>
 <li><code>help-&gt;page_count</code> is outside 1 to 16;</li>
 <li>the page already has 255 topics, or all pages together have 255;</li>
@@ -209,42 +213,63 @@ page’s topics. Closing it returns to your page as it was.</p>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>
 <p>Only inside <a href="on-register.html"><code>purplelib_on_register</code></a>, after <code>add_options</code> for the same page.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
-<p>Right after <code>purplelib_on_register</code> returns, Purple-lib drops the topic, with a warning in its
-log, if <code>title</code> or any of its pages returns <code>NULL</code>.</p>
+<p>Purple-lib copies the topic. Right after <code>purplelib_on_register</code> returns, it drops the topic, with
+a warning in its log, if <code>title</code> or any of its pages returns null.</p>
 <p>Topics appear in the order you add them. Their pages and the optional <code>open</code> work as in any help
 topic; see <a href="../callbacks/help.html">Help callbacks</a>.</p>
 <p>If you draw something beside your page, hide it while this help is open: see
 <a href="help-shown.html"><code>help_shown</code></a>.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses OPTIONS -->
-<pre><code class="language-c">static const char *about_title(void *ctx, uint32_t language) { return "About the rows"; }
-
-static const char *const ABOUT[] = {
-    "Volume runs from 0% to 100% in steps\r\nof 5; hold Left or Right to run it.",
-    "Letter picks one of the 24 Greek\r\nletters; it wraps around.",
+<pre><code class="language-cpp">const char *const ABOUT[] = {
+    "Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
+    "Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
 };
+const char *about_title(void *, uint32_t) { return "About the rows"; }
+const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? ABOUT[index] : nullptr; }
 
-static const char *about_page(void *ctx, uint32_t language, uint32_t index) {
-    return index &lt; 2 ? ABOUT[index] : NULL;
-}
+// In order: size, context, category (0, the page's own help), page count, title, page, open.
+const PurpleLibHelp PAGE_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, about_title, about_page, nullptr};
 
-static const PurpleLibHelp PAGE_HELP = {
-    .size = sizeof(PurpleLibHelp),
-    .context = NULL,
-    .category = 0,          /* 0: the page's own help */
-    .page_count = 2,
-    .title = about_title,
-    .page = about_page,
-    .open = NULL,
-};
-
-void purplelib_on_register(const PurpleLibApi *api) {
-    if (api == NULL || api-&gt;version &lt; PURPLELIB_API_VERSION) return;
+extern "C" void purplelib_on_register(const PurpleLibApi *api) {
+    if (!api || api-&gt;version &lt; PURPLELIB_API_VERSION) return;
     if (api-&gt;add_options(&amp;OPTIONS) &amp;&amp; !api-&gt;add_set_help(&amp;OPTIONS, &amp;PAGE_HELP)) {
-        /* The page is in, its help topic was refused: log it. */
+        // The page is in, but its help topic was refused: log it.
     }
 }
 </code></pre>
+<pre><code class="language-rust">static ABOUT: [&amp;CStr; 2] = [
+    c"Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
+    c"Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+];
+extern "C" fn about_title(_: *mut c_void, _: u32) -&gt; *const c_char {
+    c"About the rows".as_ptr()
+}
+extern "C" fn about_page(_: *mut c_void, _: u32, index: u32) -&gt; *const c_char {
+    ABOUT.get(index as usize).map_or(core::ptr::null(), |p| p.as_ptr())
+}
+
+static PAGE_HELP: Help = Help {
+    size: core::mem::size_of::&lt;Help&gt;() as u32,
+    context: core::ptr::null_mut(),
+    // 0: the page's own help.
+    category: 0,
+    page_count: 2,
+    title: Some(about_title),
+    page: Some(about_page),
+    open: None,
+};
+
+/// # Safety
+/// `api` is null or Purple-lib's table.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn purplelib_on_register(api: *const Api) {
+    // SAFETY: the caller's contract.
+    let Some(api) = (unsafe { keep(api) }) else { return };
+    if add_options(api, &amp;OPTIONS) &amp;&amp; !add_set_help(api, &amp;OPTIONS, &amp;PAGE_HELP) {
+        // The page is in, but its help topic was refused: log it.
+    }
+}</code></pre>
 
                     </main>
 
@@ -297,6 +322,7 @@ void purplelib_on_register(const PurpleLibApi *api) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

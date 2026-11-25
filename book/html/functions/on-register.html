@@ -176,76 +176,91 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="purplelib_on_register"><a class="header" href="#purplelib_on_register">purplelib_on_register</a></h1>
-<pre><code class="language-c">void purplelib_on_register(const PurpleLibApi *api);
+<!-- check: copy -->
+<pre><code class="language-cpp">void purplelib_on_register(const PurpleLibApi *api);
 </code></pre>
-<p>You write this function and export it from your plugin. Purple-lib calls it once at start and
-passes its table of functions. This is the only place where you can register pages and help
-topics.</p>
+<!-- check: copy -->
+<pre><code class="language-rust">pub unsafe extern "C" fn purplelib_on_register(api: *const Api)   // you write this</code></pre>
+<p>You write and export this function. Purple-lib calls it once at start and hands it its table of
+functions. It is the only place where you can register pages and help topics.</p>
+<p>Used in: <a href="../manual/getting-started.html">Getting started</a>.</p>
 <h2 id="parameters"><a class="header" href="#parameters">Parameters</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>api</code></td><td><code>const PurpleLibApi *</code></td><td>Purple-lib’s <a href="../records/api.html">table of functions</a>. It stays valid for as long as the game runs.</td></tr>
+<tr><td><code>api</code></td><td><code>const PurpleLibApi *</code></td><td><code>*const Api</code></td><td>Purple-lib’s table. See <a href="../records/api.html">PurpleLibApi</a>.</td></tr>
 </tbody>
 </table>
 </div>
-<h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p>Nothing.</p>
-<h2 id="when-purple-lib-calls-it"><a class="header" href="#when-purple-lib-calls-it">When Purple-lib calls it</a></h2>
-<p>Purple-lib calls it once, from its first <code>forge_onUpdate</code>. Forge runs every plugin’s
-<code>forge_onInit</code> before any <code>forge_onUpdate</code>, so whatever your <code>forge_onInit</code> set up is ready, and the
-order the plugins load in doesn’t matter.</p>
+<h2 id="when-it-is-called"><a class="header" href="#when-it-is-called">When it is called</a></h2>
+<p>Once, from Purple-lib’s first <code>forge_onUpdate</code>. Forge runs every plugin’s <code>forge_onInit</code> before any
+<code>forge_onUpdate</code>. So whatever your <code>forge_onInit</code> set up is ready, in any load order.</p>
 <p>Registration closes when the call returns. A call to <code>add_options</code>, <code>add_help</code> or <code>add_set_help</code>
 after that returns false.</p>
-<p>If your plugin’s second <code>forge_onUpdate</code> comes and this function still hasn’t been called, then
-Purple-lib is not installed, is older than r17, or refused to start. In the last case Purple-lib’s
-log says why.</p>
+<p>Purple-lib looks the name up in your plugin’s symbol table, so the function must be exported. In
+C++, add it to your export list beside <code>forge_onInit</code>; the header declares it <code>extern "C"</code>. In
+Rust, <code>#[unsafe(no_mangle)] pub unsafe extern "C"</code> exports it.</p>
 <h2 id="what-to-do-in-it"><a class="header" href="#what-to-do-in-it">What to do in it</a></h2>
 <ol>
-<li>Check <code>api-&gt;version</code>. Register only when it is at least the version your header was built for
-(<code>PURPLELIB_API_VERSION</code>, 4 for this book). A later version is fine.</li>
-<li>Keep the <code>api</code> pointer if you will call <a href="hold-input.html"><code>hold_input</code></a>,
+<li>Check <code>version</code>. Register only when it is at least <code>PURPLELIB_API_VERSION</code>, 4 for this book. A
+later version is fine. In Rust, <code>keep</code> does this check.</li>
+<li>Keep the table if you will call <a href="hold-input.html"><code>hold_input</code></a>,
 <a href="options-shown.html"><code>options_shown</code></a>, <a href="options-row.html"><code>options_row</code></a> or
-<a href="help-shown.html"><code>help_shown</code></a> later.</li>
+<a href="help-shown.html"><code>help_shown</code></a> later. In Rust, <code>keep</code> keeps it, and <code>api()</code> returns it.</li>
 <li>Register: <a href="add-options.html"><code>add_options</code></a> for your page, then
 <a href="add-set-help.html"><code>add_set_help</code></a> for the page’s own help, and <a href="add-help.html"><code>add_help</code></a> for
 topics in the game’s help screens.</li>
 <li>Check what each one returns and log the result, so a refusal shows up in your log.</li>
 </ol>
-<h2 id="exporting-it"><a class="header" href="#exporting-it">Exporting it</a></h2>
-<p>Add <code>purplelib_on_register</code> to the symbols your linker script keeps global, next to
-<code>forge_onInit</code>. In C++, declare it <code>extern "C"</code> (the header does this for you). Purple-lib looks
-the name up in your plugin’s symbol table, so if the name isn’t exported the function is never
-called.</p>
+<!-- check: copy -->
+<pre><code class="language-rust">pub unsafe fn keep(api: *const Api) -&gt; Option&lt;&amp;'static Api&gt;   // purplelib.rs</code></pre>
+<p><code>keep</code> returns the table when its version is 4 or later, and <code>None</code> for null or an older
+Purple-lib.</p>
+<h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
+<p>The table stays valid for as long as the game runs, so you may keep the pointer.</p>
+<p>If your second <code>forge_onUpdate</code> comes and this function hasn’t been called, Purple-lib is missing,
+older than r17, or refused to start. In the last case its log says why.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
-<!-- check: uses OPTIONS PAGE_HELP HELP -->
-<pre><code class="language-c">static const PurpleLibApi *g_api = NULL;
+<!-- check: uses OPTIONS -->
+<pre><code class="language-cpp">extern const PurpleLibHelp HELP;
+extern const PurpleLibHelp PAGE_HELP;
+const PurpleLibApi *g_api = nullptr;
 
-void purplelib_on_register(const PurpleLibApi *api) {
-    if (api == NULL || api-&gt;version &lt; PURPLELIB_API_VERSION) {
-        /* Purple-lib is too old for this header: keep working without it. */
-        return;
-    }
+extern "C" void purplelib_on_register(const PurpleLibApi *api) {
+    // Purple-lib is too old for this header: keep working without it.
+    if (!api || api-&gt;version &lt; PURPLELIB_API_VERSION) return;
     g_api = api;
-    bool page = api-&gt;add_options(&amp;OPTIONS);
-    bool page_help = page &amp;&amp; api-&gt;add_set_help(&amp;OPTIONS, &amp;PAGE_HELP);
-    bool topic = api-&gt;add_help(&amp;HELP);
-    /* Log page, page_help and topic with forge_log_info / forge_log_warn. */
+    const bool page = api-&gt;add_options(&amp;OPTIONS);
+    const bool page_help = page &amp;&amp; api-&gt;add_set_help(&amp;OPTIONS, &amp;PAGE_HELP);
+    const bool topic = api-&gt;add_help(&amp;HELP);
+    if (!page_help || !topic) {
+        // Log which record was refused, with forge_log_warn.
+    }
 }
 </code></pre>
-<h2 id="supporting-purple-lib-r17-and-r18"><a class="header" href="#supporting-purple-lib-r17-and-r18">Supporting Purple-lib r17 and r18</a></h2>
-<p>Those versions pass a version 3 table, which ends before <code>help_shown</code>. To support them, register
-when <code>version</code> is 3 or more, and call <code>help_shown</code> only when <code>version</code> is 4 or more. See
-<a href="help-shown.html">help_shown</a>.</p>
+<pre><code class="language-rust">/// # Safety
+/// `api` is null or Purple-lib's table.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn purplelib_on_register(api: *const Api) {
+    // Purple-lib is too old for this module: keep working without it.
+    // SAFETY: the caller's contract.
+    let Some(api) = (unsafe { keep(api) }) else { return };
+    let page = add_options(api, &amp;OPTIONS);
+    let page_help = page &amp;&amp; add_set_help(api, &amp;OPTIONS, &amp;PAGE_HELP);
+    let topic = add_help(api, &amp;HELP);
+    if !page_help || !topic {
+        // Log which record was refused, with forge-rs's log macros.
+    }
+}</code></pre>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../guide/pages.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../records/api.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -259,7 +274,7 @@ when <code>version</code> is 3 or more, and call <code>help_shown</code> only wh
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../guide/pages.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../records/api.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
@@ -292,6 +307,7 @@ when <code>version</code> is 3 or more, and call <code>help_shown</code> only wh
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

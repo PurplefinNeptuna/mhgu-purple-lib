@@ -26,16 +26,23 @@ plugin. Native constants sit in one core module per game object: `menu` (start m
 scripts/windows.py > core/src/signatures.rs`): the 64-byte windows and the hook index constants,
 each hook's index being its place in that script's `WINDOWS`. Never edit that file by hand. The research behind every address, with the decompiled sources and the
 scanners, is `work/mod-menus/` (PLAN.md).
-`book/` is an mdBook 0.5 for mod authors: a guide, a page per API function, the callbacks,
-records and limits, written by hand from API.md and `examples/cpp/purplelib.h`, plus README.md and
-the three examples included as they are. An API change goes into the book, and its rebuilt
+`book/` is an mdBook 0.5 for mod authors, laid out as WishFinder's. A numbered manual teaches one
+task per chapter with C++ and Rust tabs (`book/theme/tabs.js`), plus an FAQ and a glossary. The
+API reference has a page per function and callback with both signatures, the records, constants
+and behavior pages. Complete examples include the four example files as they are. It is written
+by hand from API.md and the examples. An API change goes into the book, and its rebuilt
 `book/html/`, in the same commit.
-`python3 book/build.py` compiles every C example in the book as C11 and C++20 against
-`examples/cpp/purplelib.h` (a fragment names its context in a `<!-- check: -->` comment), compares
-each copied struct with the header, builds the static HTML into `book/html/` (committed, stable file
-names, byte-identical on rebuild; `index.html` opens from disk), fails on any mdBook error, checks
-every local link and anchor, and checks that the `archives` entry lists exactly what the kit ships
-(`--sync` rewrites it).
+`python3 book/build.py` checks every page's code before building. The book has C++ and Rust blocks
+only, and a plain C block outside Complete examples fails. A page's C++ blocks compile as one unit
+against `examples/cpp/purplelib.h` with the C++ plugin template's flags. Its Rust blocks are
+type-checked as one module beside `purplelib.rs` and `example.rs`. `{{#include file:anchor}}`
+regions of the examples are expanded first. A block names the C++ context it relies on in a
+`<!-- check: uses ... -->` comment. A `<!-- check: copy -->` block must appear in the header or
+`example.cpp`, or in `purplelib.rs` or `example.rs`. Each copied C++ struct is compared with the
+header's. The script then builds the static HTML into `book/html/` (committed, stable file names,
+byte-identical on rebuild; `index.html` opens from disk) and fails on any mdBook error. It numbers
+only the manual in the sidebar, checks every local link and anchor, and checks that the `archives`
+entry lists exactly what the kit ships (`--sync` rewrites it).
 
 ## How it works
 
@@ -43,15 +50,19 @@ Design, hooks and native detail are in `docs/worked/`: [Purple-lib: hooks and th
 
 ## Examples
 
-`examples/cpp/` (header and plugin source) and `examples/rust/purple_lib_client.rs` define
-`purplelib_on_register` and register a five-row page (two labels rows, a numbers row, a text row,
-an action row), a page help topic and a two-page topic. `verify.py` compiles the C++ example with
-the workspace's C++ plugin template flags under `-Werror`, requires it to define
-`purplelib_on_register` as a global function and refuses any undefined symbol but the linker's
-`_GLOBAL_OFFSET_TABLE_`. The host tests include the Rust example as a module: its records pass
-`api::options_acceptable`/`help_acceptable` and a real `Registry`, its rows pass `row_acceptable`
-in English and French, and its `purplelib_on_register`, called with an `api::Api` whose add
-functions use the real record reader and checks, registers all three records and refuses an older
+`examples/cpp/` (header and plugin source), `examples/rust/purplelib.rs` (bindings) and
+`examples/rust/example.rs` (plugin) register a five-row page (two labels rows, a numbers row, a
+text row, an action row), a page help topic and a two-page topic. Each function in `example.cpp`
+has a twin in `example.rs` with the same name, inputs and result. `purplelib.rs` cannot export
+`purplelib_on_register` for the plugin, because registration happens inside that call; its `keep`
+checks the version and keeps the table, and the plugin's own export calls it. `verify.py`
+compiles the C++ example with the workspace's C++ plugin template flags under `-Werror`, requires
+it to define `purplelib_on_register` as a global function and refuses any undefined symbol but the
+linker's `_GLOBAL_OFFSET_TABLE_`. `build.py test` builds the Rust pair as a `no_std` rlib.
+`core/tests/examples.rs` includes both as modules: the records pass
+`api::options_acceptable`/`help_acceptable` and a real `Registry`, the rows pass `row_acceptable`
+in English and French, and `purplelib_on_register`, called with an `api::Api` whose add functions
+use the real record reader and checks, registers all three records and refuses null and an older
 version. `nro_symbol` finds the eight exports in this build's NRO at the addresses
 `arm-none-eabi-nm` gives (`build.py test` writes the listing).
 

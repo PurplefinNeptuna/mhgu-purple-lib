@@ -1,76 +1,99 @@
 # purplelib_on_register
 
-```c
+<!-- check: copy -->
+```cpp
 void purplelib_on_register(const PurpleLibApi *api);
 ```
 
-You write this function and export it from your plugin. Purple-lib calls it once at start and
-passes its table of functions. This is the only place where you can register pages and help
-topics.
+<!-- check: copy -->
+```rust
+pub unsafe extern "C" fn purplelib_on_register(api: *const Api)   // you write this
+```
+
+You write and export this function. Purple-lib calls it once at start and hands it its table of
+functions. It is the only place where you can register pages and help topics.
+
+Used in: [Getting started](../manual/getting-started.md).
 
 ## Parameters
 
-| Name | Type | Description |
-| --- | --- | --- |
-| `api` | `const PurpleLibApi *` | Purple-lib's [table of functions](../records/api.md). It stays valid for as long as the game runs. |
+| Name | C++ | Rust | Description |
+| --- | --- | --- | --- |
+| `api` | `const PurpleLibApi *` | `*const Api` | Purple-lib's table. See [PurpleLibApi](../records/api.md). |
 
-## Returns
+## When it is called
 
-Nothing.
-
-## When Purple-lib calls it
-
-Purple-lib calls it once, from its first `forge_onUpdate`. Forge runs every plugin's
-`forge_onInit` before any `forge_onUpdate`, so whatever your `forge_onInit` set up is ready, and the
-order the plugins load in doesn't matter.
+Once, from Purple-lib's first `forge_onUpdate`. Forge runs every plugin's `forge_onInit` before any
+`forge_onUpdate`. So whatever your `forge_onInit` set up is ready, in any load order.
 
 Registration closes when the call returns. A call to `add_options`, `add_help` or `add_set_help`
 after that returns false.
 
-If your plugin's second `forge_onUpdate` comes and this function still hasn't been called, then
-Purple-lib is not installed, is older than r17, or refused to start. In the last case Purple-lib's
-log says why.
+Purple-lib looks the name up in your plugin's symbol table, so the function must be exported. In
+C++, add it to your export list beside `forge_onInit`; the header declares it `extern "C"`. In
+Rust, `#[unsafe(no_mangle)] pub unsafe extern "C"` exports it.
 
 ## What to do in it
 
-1. Check `api->version`. Register only when it is at least the version your header was built for
-   (`PURPLELIB_API_VERSION`, 4 for this book). A later version is fine.
-2. Keep the `api` pointer if you will call [`hold_input`](hold-input.md),
+1. Check `version`. Register only when it is at least `PURPLELIB_API_VERSION`, 4 for this book. A
+   later version is fine. In Rust, `keep` does this check.
+2. Keep the table if you will call [`hold_input`](hold-input.md),
    [`options_shown`](options-shown.md), [`options_row`](options-row.md) or
-   [`help_shown`](help-shown.md) later.
+   [`help_shown`](help-shown.md) later. In Rust, `keep` keeps it, and `api()` returns it.
 3. Register: [`add_options`](add-options.md) for your page, then
    [`add_set_help`](add-set-help.md) for the page's own help, and [`add_help`](add-help.md) for
    topics in the game's help screens.
 4. Check what each one returns and log the result, so a refusal shows up in your log.
 
-## Exporting it
+<!-- check: copy -->
+```rust
+pub unsafe fn keep(api: *const Api) -> Option<&'static Api>   // purplelib.rs
+```
 
-Add `purplelib_on_register` to the symbols your linker script keeps global, next to
-`forge_onInit`. In C++, declare it `extern "C"` (the header does this for you). Purple-lib looks
-the name up in your plugin's symbol table, so if the name isn't exported the function is never
-called.
+`keep` returns the table when its version is 4 or later, and `None` for null or an older
+Purple-lib.
+
+## Notes
+
+The table stays valid for as long as the game runs, so you may keep the pointer.
+
+If your second `forge_onUpdate` comes and this function hasn't been called, Purple-lib is missing,
+older than r17, or refused to start. In the last case its log says why.
 
 ## Example
 
-<!-- check: uses OPTIONS PAGE_HELP HELP -->
-```c
-static const PurpleLibApi *g_api = NULL;
+<!-- check: uses OPTIONS -->
+```cpp
+extern const PurpleLibHelp HELP;
+extern const PurpleLibHelp PAGE_HELP;
+const PurpleLibApi *g_api = nullptr;
 
-void purplelib_on_register(const PurpleLibApi *api) {
-    if (api == NULL || api->version < PURPLELIB_API_VERSION) {
-        /* Purple-lib is too old for this header: keep working without it. */
-        return;
-    }
+extern "C" void purplelib_on_register(const PurpleLibApi *api) {
+    // Purple-lib is too old for this header: keep working without it.
+    if (!api || api->version < PURPLELIB_API_VERSION) return;
     g_api = api;
-    bool page = api->add_options(&OPTIONS);
-    bool page_help = page && api->add_set_help(&OPTIONS, &PAGE_HELP);
-    bool topic = api->add_help(&HELP);
-    /* Log page, page_help and topic with forge_log_info / forge_log_warn. */
+    const bool page = api->add_options(&OPTIONS);
+    const bool page_help = page && api->add_set_help(&OPTIONS, &PAGE_HELP);
+    const bool topic = api->add_help(&HELP);
+    if (!page_help || !topic) {
+        // Log which record was refused, with forge_log_warn.
+    }
 }
 ```
 
-## Supporting Purple-lib r17 and r18
-
-Those versions pass a version 3 table, which ends before `help_shown`. To support them, register
-when `version` is 3 or more, and call `help_shown` only when `version` is 4 or more. See
-[help_shown](help-shown.md).
+```rust
+/// # Safety
+/// `api` is null or Purple-lib's table.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn purplelib_on_register(api: *const Api) {
+    // Purple-lib is too old for this module: keep working without it.
+    // SAFETY: the caller's contract.
+    let Some(api) = (unsafe { keep(api) }) else { return };
+    let page = add_options(api, &OPTIONS);
+    let page_help = page && add_set_help(api, &OPTIONS, &PAGE_HELP);
+    let topic = add_help(api, &HELP);
+    if !page_help || !topic {
+        // Log which record was refused, with forge-rs's log macros.
+    }
+}
+```

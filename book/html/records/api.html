@@ -176,7 +176,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="purplelibapi"><a class="header" href="#purplelibapi">PurpleLibApi</a></h1>
-<pre><code class="language-c">typedef struct {
+<pre><code class="language-cpp">typedef struct {
     uint32_t version;
     bool (*add_options)(const PurpleLibOptions *options);
     bool (*add_help)(const PurpleLibHelp *help);
@@ -187,42 +187,55 @@
     bool (*help_shown)(const PurpleLibOptions *options);
 } PurpleLibApi;
 </code></pre>
-<p>The table of Purple-lib’s functions that <a href="../functions/on-register.html"><code>purplelib_on_register</code></a>
-receives. It stays valid for as long as the game runs, so you can keep the pointer and call its
-functions later. Its size is 32 bytes on the Switch.</p>
+<!-- check: copy -->
+<pre><code class="language-rust">#[repr(C)]
+pub struct Api {
+    pub version: u32,
+    pub add_options: extern "C" fn(*const Options) -&gt; bool,
+    pub add_help: extern "C" fn(*const Help) -&gt; bool,
+    pub hold_input: extern "C" fn(),
+    pub options_shown: extern "C" fn(*const Options) -&gt; bool,
+    pub options_row: extern "C" fn(*const Options) -&gt; i32,
+    pub add_set_help: extern "C" fn(*const Options, *const Help) -&gt; bool,
+    pub help_shown: extern "C" fn(*const Options) -&gt; bool,
+}</code></pre>
+<p>The table of functions Purple-lib hands your plugin through
+<a href="../functions/on-register.html"><code>purplelib_on_register</code></a>. It stays valid for as long as the game
+runs, so keep the pointer. It is 32 bytes on the Switch.</p>
+<p>In Rust, call the safe functions in <code>purplelib.rs</code> instead of the fields: <code>add_options(api, &amp;OPTIONS)</code> calls <code>api.add_options</code>.</p>
+<h2 id="functions"><a class="header" href="#functions">Functions</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Field</th><th>Description</th></tr>
+<tr><th>Function</th><th>C++ returns</th><th>Rust returns</th><th>What it does</th></tr>
 </thead>
 <tbody>
-<tr><td><code>version</code></td><td>The installed Purple-lib’s API version: 3 for r17 and r18, 4 from r19.</td></tr>
-<tr><td><code>add_options</code></td><td><a href="../functions/add-options.html">add_options</a>: add a Mod Options page.</td></tr>
-<tr><td><code>add_help</code></td><td><a href="../functions/add-help.html">add_help</a>: add a topic to one of the game’s help screens.</td></tr>
-<tr><td><code>hold_input</code></td><td><a href="../functions/hold-input.html">hold_input</a>: keep the controller away from the game while your window is open.</td></tr>
-<tr><td><code>options_shown</code></td><td><a href="../functions/options-shown.html">options_shown</a>: is your page on screen?</td></tr>
-<tr><td><code>options_row</code></td><td><a href="../functions/options-row.html">options_row</a>: the cursor’s row on your page.</td></tr>
-<tr><td><code>add_set_help</code></td><td><a href="../functions/add-set-help.html">add_set_help</a>: add a topic to your page’s own help.</td></tr>
-<tr><td><code>help_shown</code></td><td><a href="../functions/help-shown.html">help_shown</a>: is your page’s own help open? Version 4 only.</td></tr>
+<tr><td><a href="../functions/add-options.html"><code>add_options</code></a></td><td><code>bool</code></td><td><code>bool</code></td><td>Adds a Mod Options page.</td></tr>
+<tr><td><a href="../functions/add-set-help.html"><code>add_set_help</code></a></td><td><code>bool</code></td><td><code>bool</code></td><td>Adds a topic to a page’s own help.</td></tr>
+<tr><td><a href="../functions/add-help.html"><code>add_help</code></a></td><td><code>bool</code></td><td><code>bool</code></td><td>Adds a topic to one of the game’s help screens.</td></tr>
+<tr><td><a href="../functions/hold-input.html"><code>hold_input</code></a></td><td>nothing</td><td>nothing</td><td>Keeps the controller away from the game while your window is open.</td></tr>
+<tr><td><a href="../functions/options-shown.html"><code>options_shown</code></a></td><td><code>bool</code></td><td><code>bool</code></td><td>Whether your page is on screen.</td></tr>
+<tr><td><a href="../functions/options-row.html"><code>options_row</code></a></td><td><code>int32_t</code></td><td><code>Option&lt;u32&gt;</code></td><td>The cursor’s row on your page.</td></tr>
+<tr><td><a href="../functions/help-shown.html"><code>help_shown</code></a></td><td><code>bool</code></td><td><code>bool</code></td><td>Whether your page’s own help is open. Version 4 only.</td></tr>
 </tbody>
 </table>
 </div>
-<p>Each entry is also a function exported by Purple-lib, named <code>purplelib_</code> followed by the entry’s
-name: <code>api-&gt;add_options</code> is <code>purplelib_add_options</code>, and <code>api-&gt;version</code> is what
-<code>purplelib_api_version</code> returns. Call them through the table, which works without linking against
-Purple-lib.</p>
-<p>A later API version only adds entries at the end of the table, so the entries above keep their
-places.</p>
+<p><code>version</code> is the installed Purple-lib’s API version: 3 for r17 and r18, 4 from r19.</p>
+<h2 id="names"><a class="header" href="#names">Names</a></h2>
+<p>Each entry is also a function Purple-lib exports, named <code>purplelib_</code> and the entry’s name:
+<code>api-&gt;add_options</code> is <code>purplelib_add_options</code>. <code>version</code> is what <code>purplelib_api_version</code> returns.
+Call them through the table, which works without linking against Purple-lib.</p>
+<p>A later API version only adds entries at the end of the table, so these keep their places.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../callbacks/help.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../manual/glossary.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../records/options.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../functions/on-register.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -232,11 +245,11 @@ places.</p>
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../callbacks/help.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../manual/glossary.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../records/options.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../functions/on-register.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -265,6 +278,7 @@ places.</p>
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

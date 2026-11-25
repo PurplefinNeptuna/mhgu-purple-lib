@@ -1,6 +1,6 @@
 # PurpleLibOptions
 
-```c
+```cpp
 typedef struct {
     uint32_t size;
     void *context;
@@ -15,12 +15,29 @@ typedef struct {
 } PurpleLibOptions;
 ```
 
-One Mod Options page, passed to [`add_options`](../functions/add-options.md). Its size is 40 bytes
-on the Switch.
+<!-- check: copy -->
+```rust
+#[repr(C)]
+pub struct Options {
+    pub size: u32,
+    pub context: *mut c_void,
+    pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
+    pub row_count: u32,
+    pub row: Option<extern "C" fn(*mut c_void, u32, u32, *mut OptionRow) -> bool>,
+    pub get: Option<extern "C" fn(*mut c_void, u32) -> u32>,
+    pub set: Option<extern "C" fn(*mut c_void, u32, u32)>,
+    pub closed: Option<extern "C" fn(*mut c_void)>,
+    pub value_text: Option<extern "C" fn(*mut c_void, u32, u32, u32) -> *const c_char>,
+    pub action: Option<extern "C" fn(*mut c_void, u32)>,
+}
+```
+
+One Mod Options page, passed to [`add_options`](../functions/add-options.md). It is 40 bytes on the
+Switch.
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `size` | Yes | `sizeof(PurpleLibOptions)`. |
+| `size` | Yes | `sizeof(PurpleLibOptions)`, or `size_of::<Options>()` in Rust. |
 | `context` | No | Any pointer. Purple-lib passes it back to every callback and never reads it. |
 | `title` | Yes | [title](../callbacks/page.md#title): the page's name. |
 | `row_count` | Yes | How many rows the page has, 1 to 255. It can't change later. |
@@ -39,8 +56,11 @@ Purple-lib copies the record, but it uses the record's address to know which pag
 Declare it `static` or global, never on the stack, and pass the same address every time. Each page
 needs its own record: a second `add_options` with the same address is refused.
 
+In Rust, `Options` may live in a `static`, and `add_options` and `add_set_help` take only a
+`&'static Options`.
+
 ## Newer versions
 
 Purple-lib reads the record by its `size`. If a later version adds fields at the end, a record
-built with this header is shorter, and Purple-lib treats the missing fields as 0 or `NULL`. Any
-such field is optional, so your plugin keeps working.
+built with this header is shorter, and Purple-lib treats the missing fields as 0 or null. Any such
+field is optional, so your plugin keeps working.

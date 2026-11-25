@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>How a Mod Options page works - Purple-lib</title>
+        <title>FAQ - Purple-lib</title>
 
 
         <!-- Custom HTML head -->
@@ -175,61 +175,71 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="how-a-mod-options-page-works"><a class="header" href="#how-a-mod-options-page-works">How a Mod Options page works</a></h1>
-<h2 id="what-the-player-sees"><a class="header" href="#what-the-player-sees">What the player sees</a></h2>
-<p>Once at least one mod has registered a page, choosing <strong>Options</strong> in the start menu offers two
-rows: <strong>Options</strong>, the game’s own, and <strong>Mod Options</strong>. Mod Options opens the game’s Options
-window on a list of the registered pages, one row each, named by each page’s
-<a href="../callbacks/page.html#title"><code>title</code></a>. A on a row opens that page, and B on a page goes back to
-the list.</p>
-<p>A page shows eight rows at a time. Left and Right turn the pages of rows, and Right on the last
-page goes back to the first. To change a value the player presses A, then Left and Right, then A
-to keep it or B to put it back. Holding Left or Right keeps stepping.</p>
-<h2 id="what-purple-lib-calls-and-when"><a class="header" href="#what-purple-lib-calls-and-when">What Purple-lib calls, and when</a></h2>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>When</th><th>Purple-lib calls</th></tr>
-</thead>
-<tbody>
-<tr><td>Once, at start</td><td><a href="../functions/on-register.html"><code>purplelib_on_register</code></a>, where you register</td></tr>
-<tr><td>Right after that call</td><td><a href="../callbacks/page.html#title"><code>title</code></a>, every <a href="../callbacks/page.html#row"><code>row</code></a>, each text row’s first and last <a href="../callbacks/page.html#value_text"><code>value_text</code></a>, and each help topic’s <code>title</code> and pages, once, to check them</td></tr>
-<tr><td>While drawing the page</td><td><code>title</code>, <code>row</code>, <a href="../callbacks/page.html#get"><code>get</code></a> and, for text rows, <a href="../callbacks/page.html#value_text"><code>value_text</code></a></td></tr>
-<tr><td>Each step while the player changes a value</td><td><a href="../callbacks/page.html#set"><code>set</code></a> with the new value</td></tr>
-<tr><td>The player cancels a change with B</td><td><code>set</code> again, with the old value</td></tr>
-<tr><td>A on an action row</td><td><a href="../callbacks/page.html#action"><code>action</code></a></td></tr>
-<tr><td>The window closes after at least one <code>set</code></td><td><a href="../callbacks/page.html#closed"><code>closed</code></a></td></tr>
-</tbody>
-</table>
-</div>
-<p>Purple-lib never stores your values. It asks <code>get</code> whenever it draws a row and calls <code>set</code> when
-the player changes one, so your plugin always holds the value on screen. There is no confirm step:
-apply each value as soon as <code>set</code> receives it.</p>
-<h2 id="indexes-and-values"><a class="header" href="#indexes-and-values">Indexes and values</a></h2>
-<p>Every index Purple-lib passes counts from 0. Row 0 is the first row of the first page of rows,
-and row 8 is the first row of the second. A value counts from 0 too: for a labels row it is an
-index into your labels, and for a numbers or text row it runs from 0 to <code>value_count - 1</code>.</p>
-<h2 id="where-callbacks-run"><a class="header" href="#where-callbacks-run">Where callbacks run</a></h2>
-<p><code>get</code> and <code>set</code> run inside the game’s own update. Keep them short there: no file access, no locks
-and no logging. Store the value and return.</p>
-<p><code>closed</code>, <code>action</code> and the help topic’s <a href="../callbacks/help.html#open"><code>open</code></a> run from Purple-lib’s
-<code>forge_onUpdate</code>, so they can do slower work such as saving a file. <code>title</code>, <code>row</code> and the help
-callbacks can run in either place.</p>
-<h2 id="strings"><a class="header" href="#strings">Strings</a></h2>
-<p>Every string you return must stay valid for as long as the game runs, because the game’s
-interface keeps the pointer. Use string literals, static arrays, or strings you allocate once and
-never free. The one exception is <code>value_text</code>, whose string Purple-lib copies at once. Strings are
-UTF-8.</p>
+                        <h1 id="faq"><a class="header" href="#faq">FAQ</a></h1>
+<p>Short answers to the questions mod authors ask most. Each links to the details.</p>
+<ol>
+<li><a href="#purplelib_on_register-is-never-called"><code>purplelib_on_register</code> is never called</a></li>
+<li><a href="#add_options-returned-false"><code>add_options</code> returned false</a></li>
+<li><a href="#my-page-was-accepted-but-isnt-in-mod-options">My page was accepted but isn’t in Mod Options</a></li>
+<li><a href="#a-row-is-drawn-blank">A row is drawn blank</a></li>
+<li><a href="#where-do-i-save-my-settings">Where do I save my settings?</a></li>
+<li><a href="#the-players-buttons-reach-the-game-behind-my-window">The player’s buttons reach the game behind my window</a></li>
+<li><a href="#my-window-ignores-the-controller-on-mhgurecomp">My window ignores the controller on MHGURecomp</a></li>
+<li><a href="#y-moves-the-focus-away-from-my-window">Y moves the focus away from my window</a></li>
+<li><a href="#my-korean-text-shows-in-english">My Korean text shows in English</a></li>
+<li><a href="#can-i-call-purple-lib-from-another-thread">Can I call Purple-lib from another thread?</a></li>
+<li><a href="#does-my-mod-need-purple-lib">Does my mod need Purple-lib?</a></li>
+</ol>
+<h2 id="purplelib_on_register-is-never-called"><a class="header" href="#purplelib_on_register-is-never-called"><code>purplelib_on_register</code> is never called</a></h2>
+<p>Your plugin doesn’t export it, or Purple-lib is missing, older than r17 or refused to start. When it
+refused, its log says why. Purple-lib calls the function on its first update, so if your second
+<code>forge_onUpdate</code> comes without a call, it won’t come. See <a href="getting-started.html">Getting started</a>.</p>
+<h2 id="add_options-returned-false"><a class="header" href="#add_options-returned-false"><code>add_options</code> returned false</a></h2>
+<p>Purple-lib refused the page. The common causes are a call outside <code>purplelib_on_register</code>, a
+<code>size</code> smaller than <code>sizeof(PurpleLibOptions)</code>, a missing <code>title</code>, <code>row</code>, <code>get</code> or <code>set</code>, and a
+second page from the same record address. See <a href="../functions/add-options.html#returns"><code>add_options</code></a>
+for the full list.</p>
+<h2 id="my-page-was-accepted-but-isnt-in-mod-options"><a class="header" href="#my-page-was-accepted-but-isnt-in-mod-options">My page was accepted but isn’t in Mod Options</a></h2>
+<p>Purple-lib checks every page once, right after <code>purplelib_on_register</code> returns. It drops a page
+whose <code>title</code> is null, whose <code>row</code> returns false or breaks a rule, whose text row has no
+<code>value_text</code>, or whose action row has no <code>action</code>. Its log has a warning for each. See
+<a href="../functions/add-options.html#notes"><code>add_options</code></a>.</p>
+<h2 id="a-row-is-drawn-blank"><a class="header" href="#a-row-is-drawn-blank">A row is drawn blank</a></h2>
+<p>The row’s kind, its label or value count, or whether it wraps changed after the start-up check.
+Those must stay as they were. See <a href="rows.html#what-must-stay-the-same">What must stay the same</a>.</p>
+<h2 id="where-do-i-save-my-settings"><a class="header" href="#where-do-i-save-my-settings">Where do I save my settings?</a></h2>
+<p>In <code>closed</code>, or in your own <code>forge_onUpdate</code> after <code>closed</code> sets a flag. Never in <code>set</code>: it runs
+inside the game’s update at every step. See <a href="page.html#saving-when-the-window-closes">Saving when the window
+closes</a>.</p>
+<h2 id="the-players-buttons-reach-the-game-behind-my-window"><a class="header" href="#the-players-buttons-reach-the-game-behind-my-window">The player’s buttons reach the game behind my window</a></h2>
+<p>Call <code>hold_input</code> every frame while the window is open. See <a href="own-window.html#holding-the-input">Holding the
+input</a>.</p>
+<h2 id="my-window-ignores-the-controller-on-mhgurecomp"><a class="header" href="#my-window-ignores-the-controller-on-mhgurecomp">My window ignores the controller on MHGURecomp</a></h2>
+<p>ImGui gets no controller input there while its overlay is closed. Read your buttons with Forge’s
+input instead of ImGui’s navigation. See <a href="own-window.html#reading-the-buttons">Reading the buttons</a>.</p>
+<h2 id="y-moves-the-focus-away-from-my-window"><a class="header" href="#y-moves-the-focus-away-from-my-window">Y moves the focus away from my window</a></h2>
+<p>Original Forge feeds the controller to ImGui, and Y is ImGui’s menu key. Leave Y out of your
+window’s controls. See <a href="own-window.html#leave-y-out-of-your-controls">Leave Y out of your controls</a>.</p>
+<h2 id="my-korean-text-shows-in-english"><a class="header" href="#my-korean-text-shows-in-english">My Korean text shows in English</a></h2>
+<p>Purple-lib reports Korean from r21 on. Earlier versions pass English. See
+<a href="languages.html#korean">Languages</a>.</p>
+<h2 id="can-i-call-purple-lib-from-another-thread"><a class="header" href="#can-i-call-purple-lib-from-another-thread">Can I call Purple-lib from another thread?</a></h2>
+<p><code>hold_input</code>, <code>options_shown</code>, <code>options_row</code> and <code>help_shown</code> may be called at any time, from any
+thread. The three add functions work only inside <code>purplelib_on_register</code>. See <a href="../reference/threads.html">When callbacks
+run</a>.</p>
+<h2 id="does-my-mod-need-purple-lib"><a class="header" href="#does-my-mod-need-purple-lib">Does my mod need Purple-lib?</a></h2>
+<p>It shouldn’t. Keep your settings in your own file and treat the page as an easier way to change
+them. See <a href="getting-started.html#when-purple-lib-isnt-there">When Purple-lib isn’t there</a>.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../guide/getting-started.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../manual/getting-started.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../functions/on-register.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../manual/page.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -239,11 +249,11 @@ UTF-8.</p>
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../guide/getting-started.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../manual/getting-started.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../functions/on-register.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../manual/page.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -272,6 +282,7 @@ UTF-8.</p>
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

@@ -176,7 +176,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="purpleliboptionrow"><a class="header" href="#purpleliboptionrow">PurpleLibOptionRow</a></h1>
-<pre><code class="language-c">typedef struct {
+<pre><code class="language-cpp">typedef struct {
     const char *name;
     const char *help;
     const char *const *labels;
@@ -189,85 +189,60 @@
     uint32_t flags;
 } PurpleLibOptionRow;
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">#[repr(C)]
+pub struct OptionRow {
+    pub name: *const c_char,
+    pub help: *const c_char,
+    pub labels: *const *const c_char,
+    pub label_count: u32,
+    pub kind: u32,
+    pub value_count: u32,
+    pub first: i32,
+    pub step: i32,
+    pub suffix: *const c_char,
+    pub flags: u32,
+}</code></pre>
 <p>One row of a page, filled by your <a href="../callbacks/page.html#row"><code>row</code></a> callback. Purple-lib sets every
 field to 0 before each call, so you only fill the fields your row’s kind uses.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Field</th><th>Used by</th><th>Description</th></tr>
+<tr><th>Field</th><th>C++</th><th>Rust</th><th>Used by</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>name</code></td><td>Every row</td><td>The row’s name, on the left. Required.</td></tr>
-<tr><td><code>help</code></td><td>Every row</td><td>The line in the help bar while the cursor is on the row, or <code>NULL</code> for none.</td></tr>
-<tr><td><code>labels</code></td><td>Labels, action</td><td>Labels row: one string for each value, none of them <code>NULL</code>. Action row: one string shown on the right, such as “Open”, or <code>NULL</code> when <code>label_count</code> is 0.</td></tr>
-<tr><td><code>label_count</code></td><td>Labels, action</td><td>Labels row: 2 to 65535. Action row: 0 or 1.</td></tr>
-<tr><td><code>kind</code></td><td>Every row</td><td><code>PURPLELIB_ROW_LABELS</code> (0, the default), <code>_NUMBERS</code>, <code>_TEXT</code> or <code>_ACTION</code>.</td></tr>
-<tr><td><code>value_count</code></td><td>Numbers, text</td><td>How many values the row has, 2 to 65535.</td></tr>
-<tr><td><code>first</code></td><td>Numbers</td><td>The number shown for value 0.</td></tr>
-<tr><td><code>step</code></td><td>Numbers</td><td>Added for each value. Not 0; a negative step counts down.</td></tr>
-<tr><td><code>suffix</code></td><td>Numbers</td><td>Text after the number, such as “%”, or <code>NULL</code>.</td></tr>
-<tr><td><code>flags</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> or 0. Must be 0 on an action row.</td></tr>
+<tr><td><code>name</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Every row</td><td>The row’s name, on the left. Required.</td></tr>
+<tr><td><code>help</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Every row</td><td>The line in the help bar while the cursor is on the row, or null for none.</td></tr>
+<tr><td><code>labels</code></td><td><code>const char *const *</code></td><td><code>*const *const c_char</code></td><td>Labels, action</td><td>Labels row: one string for each value, none of them null. Action row: one string shown on the right, such as “Open”, or null when <code>label_count</code> is 0.</td></tr>
+<tr><td><code>label_count</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, action</td><td>Labels row: 2 to 65535. Action row: 0 or 1.</td></tr>
+<tr><td><code>kind</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Every row</td><td>Labels (0, the default), numbers, text or action. See <a href="#row-kinds">Row kinds</a>.</td></tr>
+<tr><td><code>value_count</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Numbers, text</td><td>How many values the row has, 2 to 65535.</td></tr>
+<tr><td><code>first</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>The number shown for value 0.</td></tr>
+<tr><td><code>step</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>Added for each value. Not 0; a negative step counts down.</td></tr>
+<tr><td><code>suffix</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Numbers</td><td>Text after the number, such as “%”, or null.</td></tr>
+<tr><td><code>flags</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust) or 0. Must be 0 on an action row.</td></tr>
 </tbody>
 </table>
 </div>
 <p>Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
-<code>kind</code>, or with a flag bit other than <code>PURPLELIB_ROW_NO_WRAP</code>, and drops the page it belongs to.</p>
+<code>kind</code>, or with a flag bit other than <code>PURPLELIB_ROW_NO_WRAP</code>, and drops the page it belongs to.
+In Rust, a <a href="index.html"><code>Labels</code></a> static fills <code>labels</code> and <code>label_count</code>.</p>
 <h2 id="row-kinds"><a class="header" href="#row-kinds">Row kinds</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Kind</th><th>Value <code>v</code> shows</th><th>Fields to fill</th></tr>
+<tr><th>Kind</th><th>C++</th><th>Rust</th><th>Value <code>v</code> shows</th><th>Fields to fill</th></tr>
 </thead>
 <tbody>
-<tr><td><code>PURPLELIB_ROW_LABELS</code></td><td><code>labels[v]</code></td><td><code>labels</code>, <code>label_count</code></td></tr>
-<tr><td><code>PURPLELIB_ROW_NUMBERS</code></td><td><code>first + v * step</code>, then <code>suffix</code></td><td><code>value_count</code>, <code>first</code>, <code>step</code>, <code>suffix</code></td></tr>
-<tr><td><code>PURPLELIB_ROW_TEXT</code></td><td>what <code>value_text</code> returns for <code>v</code></td><td><code>value_count</code>, and the page’s <code>value_text</code></td></tr>
-<tr><td><code>PURPLELIB_ROW_ACTION</code></td><td>the label on the right, if any; no value</td><td><code>labels</code> and <code>label_count</code> (optional), and the page’s <code>action</code></td></tr>
+<tr><td>0</td><td><code>PURPLELIB_ROW_LABELS</code></td><td><code>ROW_LABELS</code></td><td><code>labels[v]</code></td><td><code>labels</code>, <code>label_count</code></td></tr>
+<tr><td>1</td><td><code>PURPLELIB_ROW_NUMBERS</code></td><td><code>ROW_NUMBERS</code></td><td><code>first + v * step</code>, then <code>suffix</code></td><td><code>value_count</code>, <code>first</code>, <code>step</code>, <code>suffix</code></td></tr>
+<tr><td>2</td><td><code>PURPLELIB_ROW_TEXT</code></td><td><code>ROW_TEXT</code></td><td>what <code>value_text</code> returns for <code>v</code></td><td><code>value_count</code>, and the page’s <code>value_text</code></td></tr>
+<tr><td>3</td><td><code>PURPLELIB_ROW_ACTION</code></td><td><code>ROW_ACTION</code></td><td>the label on the right, if any; no value</td><td><code>labels</code> and <code>label_count</code> (optional), and the page’s <code>action</code></td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="labels-row"><a class="header" href="#labels-row">Labels row</a></h3>
-<p>A fixed list of choices, such as Off/On or Low/Medium/High.</p>
-<!-- check: in-row -->
-<pre><code class="language-c">static const char *const STRENGTH[] = {"Low", "Medium", "High"};
-
-out-&gt;name = "Strength";
-out-&gt;labels = STRENGTH;
-out-&gt;label_count = 3;
-</code></pre>
-<h3 id="numbers-row"><a class="header" href="#numbers-row">Numbers row</a></h3>
-<p>A range of numbers. This one shows 0% to 100% in steps of 5 (21 values) and stops at both ends:</p>
-<!-- check: in-row -->
-<pre><code class="language-c">out-&gt;name = "Volume";
-out-&gt;kind = PURPLELIB_ROW_NUMBERS;
-out-&gt;value_count = 21;
-out-&gt;first = 0;
-out-&gt;step = 5;
-out-&gt;suffix = "%";
-out-&gt;flags = PURPLELIB_ROW_NO_WRAP;
-</code></pre>
-<h3 id="text-row"><a class="header" href="#text-row">Text row</a></h3>
-<p>Values whose text your code makes, through the page’s
-<a href="../callbacks/page.html#value_text"><code>value_text</code></a>. This one has the 24 Greek letters and wraps
-around:</p>
-<!-- check: in-row -->
-<pre><code class="language-c">out-&gt;name = "Letter";
-out-&gt;kind = PURPLELIB_ROW_TEXT;
-out-&gt;value_count = 24;
-</code></pre>
-<h3 id="action-row"><a class="header" href="#action-row">Action row</a></h3>
-<p>A row that does something when the player presses A, through the page’s
-<a href="../callbacks/page.html#action"><code>action</code></a>. It has no value, so <code>get</code> and <code>set</code> are never called for
-it, and Left and Right do nothing on it.</p>
-<!-- check: in-row -->
-<pre><code class="language-c">static const char *const OPEN[] = {"Open"};
-
-out-&gt;name = "Window";
-out-&gt;help = "Opens the example's own window.";
-out-&gt;kind = PURPLELIB_ROW_ACTION;
-out-&gt;labels = OPEN;
-out-&gt;label_count = 1;
-</code></pre>
+<p>An action row has no value, so <code>get</code> and <code>set</code> are never called for it, and Left and Right do
+nothing on it. <a href="../manual/rows.html">Rows</a> fills one row of each kind.</p>
 <h2 id="wrapping"><a class="header" href="#wrapping">Wrapping</a></h2>
 <p>By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> the row stops at both ends and hides the arrow
@@ -328,6 +303,7 @@ in any language.</p>
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

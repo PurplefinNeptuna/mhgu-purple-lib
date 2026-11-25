@@ -178,40 +178,51 @@
                         <h1 id="page-callbacks"><a class="header" href="#page-callbacks">Page callbacks</a></h1>
 <p>These are the functions you write and put in <a href="../records/options.html">PurpleLibOptions</a>. Purple-lib
 calls them to draw your page and change your settings. Every one receives the record’s <code>context</code>
-unchanged as its first argument, so you can point it at your own state, or leave it <code>NULL</code> and use
+unchanged as its first argument, so you can point it at your own state, or leave it null and use
 globals.</p>
 <h2 id="title"><a class="header" href="#title">title</a></h2>
-<pre><code class="language-c">const char *title(void *context, uint32_t language);
+<!-- check: copy -->
+<pre><code class="language-cpp">const char *(*title)(void *context, uint32_t language);
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub title: Option&lt;extern "C" fn(*mut c_void, u32) -&gt; *const c_char&gt;,</code></pre>
 <p>Returns the page’s title. It shows as the page’s row in the Mod Options list and as the window
 title while the page is open. Usually this is your mod’s name.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>context</code></td><td>The record’s <code>context</code>.</td></tr>
-<tr><td><code>language</code></td><td>The game’s language. See <a href="../reference/languages.html">Languages</a>.</td></tr>
+<tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
+<tr><td><code>language</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The game’s language. See <a href="../reference/languages.html">Languages</a>.</td></tr>
 </tbody>
 </table>
 </div>
 <p>Returns a UTF-8 string that stays valid for as long as the game runs. Required. Purple-lib drops
-the page if it returns <code>NULL</code> at start; a <code>NULL</code> later shows an empty title.</p>
-<h2 id="row"><a class="header" href="#row">row</a></h2>
-<pre><code class="language-c">bool row(void *context, uint32_t language, uint32_t index, PurpleLibOptionRow *out);
+the page if it returns null at start; a null later shows an empty title.</p>
+<pre><code class="language-cpp">const char *title(void *, uint32_t) { return "My Mod"; }
 </code></pre>
-<p>Describes one row: its name, its help line, its kind and how its values are shown.</p>
+<pre><code class="language-rust">extern "C" fn title(_: *mut c_void, _: u32) -&gt; *const c_char {
+    c"My Mod".as_ptr()
+}</code></pre>
+<h2 id="row"><a class="header" href="#row">row</a></h2>
+<!-- check: copy -->
+<pre><code class="language-cpp">bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibOptionRow *out);
+</code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub row: Option&lt;extern "C" fn(*mut c_void, u32, u32, *mut OptionRow) -&gt; bool&gt;,</code></pre>
+<p>Describes one row: its name, its help line, its kind and how its values show.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>context</code></td><td>The record’s <code>context</code>.</td></tr>
-<tr><td><code>language</code></td><td>The game’s language, for the row’s name, help line and labels.</td></tr>
-<tr><td><code>index</code></td><td>The row, from 0 to <code>row_count - 1</code>.</td></tr>
-<tr><td><code>out</code></td><td>The row to fill. Purple-lib sets every field to 0 before the call.</td></tr>
+<tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
+<tr><td><code>language</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The game’s language, for the row’s name, help line and labels.</td></tr>
+<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The row, from 0 to <code>row_count - 1</code>.</td></tr>
+<tr><td><code>out</code></td><td><code>PurpleLibOptionRow *</code></td><td><code>*mut OptionRow</code></td><td>The row to fill. Purple-lib sets every field to 0 before the call.</td></tr>
 </tbody>
 </table>
 </div>
@@ -222,9 +233,9 @@ row kind.</p>
 <p>The row’s kind, its label or value count and its <code>PURPLELIB_ROW_NO_WRAP</code> flag must stay as they
 were at the start-up check; a row that comes back different is drawn blank. The name, help line
 and labels can change, for example with <code>language</code>.</p>
-<pre><code class="language-c">static const char *const OFF_ON[] = {"Off", "On"};
+<pre><code class="language-cpp">const char *const OFF_ON[] = {"Off", "On"};
 
-static bool row(void *ctx, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
+bool row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
     switch (index) {
     case 0:
         out-&gt;name = "Enabled";
@@ -233,9 +244,10 @@ static bool row(void *ctx, uint32_t language, uint32_t index, PurpleLibOptionRow
         out-&gt;label_count = 2;
         return true;
     case 1:
+        // 0% to 100%.
         out-&gt;name = "Volume";
         out-&gt;kind = PURPLELIB_ROW_NUMBERS;
-        out-&gt;value_count = 21;          /* 0% to 100% */
+        out-&gt;value_count = 21;
         out-&gt;first = 0;
         out-&gt;step = 5;
         out-&gt;suffix = "%";
@@ -246,18 +258,47 @@ static bool row(void *ctx, uint32_t language, uint32_t index, PurpleLibOptionRow
     }
 }
 </code></pre>
+<pre><code class="language-rust">static OFF_ON: Labels&lt;2&gt; = Labels::new([c"Off", c"On"]);
+
+extern "C" fn row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt; bool {
+    // SAFETY: Purple-lib passes a writable, zeroed row.
+    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    match index {
+        0 =&gt; {
+            out.name = c"Enabled".as_ptr();
+            out.help = c"Turn the example on or off.".as_ptr();
+            out.labels = OFF_ON.as_ptr();
+            out.label_count = OFF_ON.count();
+        }
+        // 0% to 100%.
+        1 =&gt; {
+            out.name = c"Volume".as_ptr();
+            out.kind = ROW_NUMBERS;
+            out.value_count = 21;
+            out.first = 0;
+            out.step = 5;
+            out.suffix = c"%".as_ptr();
+            out.flags = ROW_NO_WRAP;
+        }
+        _ =&gt; return false,
+    }
+    true
+}</code></pre>
 <h2 id="get"><a class="header" href="#get">get</a></h2>
-<pre><code class="language-c">uint32_t get(void *context, uint32_t index);
+<!-- check: copy -->
+<pre><code class="language-cpp">uint32_t (*get)(void *context, uint32_t index);
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub get: Option&lt;extern "C" fn(*mut c_void, u32) -&gt; u32&gt;,</code></pre>
 <p>Returns the current value of row <code>index</code>.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>context</code></td><td>The record’s <code>context</code>.</td></tr>
-<tr><td><code>index</code></td><td>The row.</td></tr>
+<tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
+<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The row.</td></tr>
 </tbody>
 </table>
 </div>
@@ -265,65 +306,87 @@ static bool row(void *ctx, uint32_t language, uint32_t index, PurpleLibOptionRow
 outside that range shows as the row’s first value. Required. It is never called for action rows.</p>
 <p>It runs inside the game’s update, so keep it short: read your value and return it, without file
 access, locks or logging.</p>
-<pre><code class="language-c">static volatile uint32_t g_settings[2] = {1, 20};
+<pre><code class="language-cpp">volatile uint32_t g_settings[2] = {1, 20};
 
-static uint32_t get(void *ctx, uint32_t index) {
-    return index &lt; 2 ? g_settings[index] : 0;
-}
+uint32_t get(void *, uint32_t index) { return index &lt; 2 ? g_settings[index] : 0; }
 </code></pre>
+<pre><code class="language-rust">static SETTINGS: [core::sync::atomic::AtomicU32; 2] =
+    [core::sync::atomic::AtomicU32::new(1), core::sync::atomic::AtomicU32::new(20)];
+
+extern "C" fn get(_: *mut c_void, index: u32) -&gt; u32 {
+    SETTINGS.get(index as usize).map_or(0, |s| s.load(core::sync::atomic::Ordering::Relaxed))
+}</code></pre>
 <h2 id="set"><a class="header" href="#set">set</a></h2>
-<pre><code class="language-c">void set(void *context, uint32_t index, uint32_t value);
+<!-- check: copy -->
+<pre><code class="language-cpp">void (*set)(void *context, uint32_t index, uint32_t value);
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub set: Option&lt;extern "C" fn(*mut c_void, u32, u32)&gt;,</code></pre>
 <p>Applies a new value to row <code>index</code>. Required.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>context</code></td><td>The record’s <code>context</code>.</td></tr>
-<tr><td><code>index</code></td><td>The row.</td></tr>
-<tr><td><code>value</code></td><td>The new value, below the row’s label count or value count.</td></tr>
+<tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
+<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The row.</td></tr>
+<tr><td><code>value</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The new value, below the row’s label count or value count.</td></tr>
 </tbody>
 </table>
 </div>
-<p>Purple-lib calls it for every step while the player changes the row, including each step while
-Left or Right is held. If the player cancels with B, it calls <code>set</code> once more with the old value.
-There is no confirm step, so apply the value right away. That way your mod is always in the state
-the window shows.</p>
+<p>Purple-lib calls it at every step while the player changes the row, including each step while Left
+or Right is held. If the player cancels with B, it calls <code>set</code> once more with the old value. There
+is no confirm step, so apply the value right away. That way your mod is always in the state the
+window shows.</p>
 <p>It runs inside the game’s update, with the same rules as <code>get</code>. Don’t save your file here; save in
 <code>closed</code>.</p>
-<!-- check: uses g_settings -->
-<pre><code class="language-c">static void set(void *ctx, uint32_t index, uint32_t value) {
+<pre><code class="language-cpp">void set(void *, uint32_t index, uint32_t value) {
     if (index &lt; 2) g_settings[index] = value;
 }
 </code></pre>
+<pre><code class="language-rust">extern "C" fn set(_: *mut c_void, index: u32, value: u32) {
+    if let Some(setting) = SETTINGS.get(index as usize) {
+        setting.store(value, core::sync::atomic::Ordering::Relaxed);
+    }
+}</code></pre>
 <h2 id="closed"><a class="header" href="#closed">closed</a></h2>
-<pre><code class="language-c">void closed(void *context);
+<!-- check: copy -->
+<pre><code class="language-cpp">void (*closed)(void *context);
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub closed: Option&lt;extern "C" fn(*mut c_void)&gt;,</code></pre>
 <p>Called after the Options window closes, but only if <code>set</code> ran for this page while it was open.
-Optional: leave it <code>NULL</code> if you don’t need it.</p>
+Optional: leave it null (<code>None</code> in Rust) if you don’t need it.</p>
 <p>It runs from Purple-lib’s <code>forge_onUpdate</code>, so this is the place to save your settings file. You
 can also set a flag and save from your own <code>forge_onUpdate</code>.</p>
-<pre><code class="language-c">static volatile bool g_save_pending = false;
+<pre><code class="language-cpp">volatile bool g_save_pending = false;
 
-static void closed(void *ctx) { g_save_pending = true; }
+void closed(void *) { g_save_pending = true; }
 </code></pre>
+<pre><code class="language-rust">static SAVE_PENDING: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+extern "C" fn closed(_: *mut c_void) {
+    SAVE_PENDING.store(true, core::sync::atomic::Ordering::Release);
+}</code></pre>
 <h2 id="value_text"><a class="header" href="#value_text">value_text</a></h2>
-<pre><code class="language-c">const char *value_text(void *context, uint32_t language, uint32_t index, uint32_t value);
+<!-- check: copy -->
+<pre><code class="language-cpp">const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub value_text: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,</code></pre>
 <p>Returns the text for one value of a text row (<code>PURPLELIB_ROW_TEXT</code>). Use it when the values are
 too many or too varied for a list of labels.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>context</code></td><td>The record’s <code>context</code>.</td></tr>
-<tr><td><code>language</code></td><td>The game’s language.</td></tr>
-<tr><td><code>index</code></td><td>The row.</td></tr>
-<tr><td><code>value</code></td><td>The value to name, from 0 to the row’s <code>value_count - 1</code>.</td></tr>
+<tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
+<tr><td><code>language</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The game’s language.</td></tr>
+<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The row.</td></tr>
+<tr><td><code>value</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The value to name, from 0 to the row’s <code>value_count - 1</code>.</td></tr>
 </tbody>
 </table>
 </div>
@@ -332,31 +395,46 @@ call: a shared buffer you overwrite each time is fine. The copy is cut at 63 byt
 boundary. Keep a value to about 11 columns, a Chinese character counting as two; the game’s own
 values are never wider than that.</p>
 <p>Required when the page has a text row. At start Purple-lib asks for each text row’s first and
-last value, and drops the page if either is <code>NULL</code>. A <code>NULL</code> for any value after that shows as an
+last value, and drops the page if either is null. A null for any value after that shows as an
 empty value.</p>
-<pre><code class="language-c">static const char *const LETTERS[24] = {
+<pre><code class="language-cpp">const char *const LETTERS[24] = {
     "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta",
     "Iota", "Kappa", "Lambda", "Mu", "Nu", "Xi", "Omicron", "Pi",
     "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega",
 };
 
-static const char *value_text(void *ctx, uint32_t language, uint32_t index, uint32_t value) {
-    return index == 3 &amp;&amp; value &lt; 24 ? LETTERS[value] : NULL;
+const char *value_text(void *, uint32_t, uint32_t index, uint32_t value) {
+    return index == 3 &amp;&amp; value &lt; 24 ? LETTERS[value] : nullptr;
 }
 </code></pre>
+<pre><code class="language-rust">static LETTERS: [&amp;CStr; 24] = [
+    c"Alpha", c"Beta", c"Gamma", c"Delta", c"Epsilon", c"Zeta", c"Eta", c"Theta",
+    c"Iota", c"Kappa", c"Lambda", c"Mu", c"Nu", c"Xi", c"Omicron", c"Pi",
+    c"Rho", c"Sigma", c"Tau", c"Upsilon", c"Phi", c"Chi", c"Psi", c"Omega",
+];
+
+extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&gt; *const c_char {
+    match (index, LETTERS.get(value as usize)) {
+        (3, Some(letter)) =&gt; letter.as_ptr(),
+        _ =&gt; core::ptr::null(),
+    }
+}</code></pre>
 <h2 id="action"><a class="header" href="#action">action</a></h2>
-<pre><code class="language-c">void action(void *context, uint32_t index);
+<!-- check: copy -->
+<pre><code class="language-cpp">void (*action)(void *context, uint32_t index);
 </code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub action: Option&lt;extern "C" fn(*mut c_void, u32)&gt;,</code></pre>
 <p>Called when the player presses A on an action row (<code>PURPLELIB_ROW_ACTION</code>). The Options window
 stays open, with the cursor on the row.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Name</th><th>Description</th></tr>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>context</code></td><td>The record’s <code>context</code>.</td></tr>
-<tr><td><code>index</code></td><td>The action row that was pressed.</td></tr>
+<tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
+<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The action row that was pressed.</td></tr>
 </tbody>
 </table>
 </div>
@@ -364,18 +442,25 @@ stays open, with the cursor on the row.</p>
 <p>Use it to open your own window, run a command such as “Restore defaults”, or anything else that
 isn’t a value. While a window you opened this way is on screen, call
 <a href="../functions/hold-input.html"><code>hold_input</code></a> every frame.</p>
-<pre><code class="language-c">static volatile bool g_window_open = false;
+<pre><code class="language-cpp">volatile bool g_window_open = false;
 
-static void action(void *ctx, uint32_t index) {
+void action(void *, uint32_t index) {
     if (index == 4) g_window_open = true;
 }
 </code></pre>
+<pre><code class="language-rust">static WINDOW_OPEN: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+extern "C" fn action(_: *mut c_void, index: u32) {
+    if index == 4 {
+        WINDOW_OPEN.store(true, core::sync::atomic::Ordering::Release);
+    }
+}</code></pre>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../functions/help-shown.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../callbacks/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -389,7 +474,7 @@ static void action(void *ctx, uint32_t index) {
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../functions/help-shown.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../callbacks/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
@@ -422,6 +507,7 @@ static void action(void *ctx, uint32_t index) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

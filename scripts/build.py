@@ -68,6 +68,11 @@ def test():
     symbols=WORK_ROOT/'symbols.txt'
     symbols.write_text(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-n',elf],text=True))
     env.update(PURPLE_NRO=str(staged),PURPLE_SYMBOLS=str(symbols))
+    # The Rust API example goes into a forge-rs plugin, so it must build without std, laid out as a
+    # plugin's lib.rs declares the bindings and the example.
+    nostd=WORK_ROOT/'example-no-std';nostd.mkdir(parents=True,exist_ok=True)
+    (nostd/'lib.rs').write_text('#![no_std]\n'+''.join('#[path = "%s"]\npub mod %s;\n'%(MOD/'examples/rust'/(name+'.rs'),name) for name in ('purplelib','example')))
+    run([rust/'rustc','--edition','2024','--crate-type','rlib','-D','warnings','--out-dir',nostd,nostd/'lib.rs'],cwd=MOD.parent,env=env)
     run([rust/'cargo','test','--locked','--config',MOD/'.cargo/vendor.toml','--manifest-path',MOD/'core/Cargo.toml',
          '--target','x86_64-unknown-linux-gnu'],cwd=MOD.parent,env=env)
     verify()

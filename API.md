@@ -286,20 +286,25 @@ pass the English byte, so a mod that translates into Korean shows English with t
 
 ## Examples
 
-Two complete, built and tested examples add the same page and help topic: two labels rows, a
-numbers row (0% to 100% in steps of 5, stopping at the ends) and a text row (the 24 Greek letters,
-wrapping), and a two-page topic:
+Two complete, built and tested examples add the same page and help topics: two labels rows, a
+numbers row (0% to 100% in steps of 5, stopping at the ends), a text row (the 24 Greek letters,
+wrapping) and an action row that opens a window, a page help topic, and a two-page topic in the
+village and hub Help. Every function in one has a twin with the same name, inputs and result in
+the other.
 
 - C++: [`examples/cpp/example.cpp`](examples/cpp/example.cpp) with the header
   [`examples/cpp/purplelib.h`](examples/cpp/purplelib.h) (also usable from C). It is written as the
   workspace's C++ plugin template is (`g++ -std=c++17`, no exceptions, no RTTI, no standard
-  library) and ends with the `purplelib_on_register` that registers and the `forge_onUpdate`
-  that saves. Purple-lib's `verify` builds it for the Switch with the template's flags and checks
-  that it defines `purplelib_on_register` and imports nothing.
-- Rust with forge-rs: [`examples/rust/purple_lib_client.rs`](examples/rust/purple_lib_client.rs).
-  Copy it into your plugin's `src/`; its header comment shows the Forge callbacks that use it.
-  Purple-lib's host tests register its records through the real checks and call its
-  `purplelib_on_register` with the table as Purple-lib builds it.
+  library) and ends with the exported `purplelib_on_register`, `forge_onUpdate` and
+  `forge_onImGuiFreeRender`. Purple-lib's `verify` builds it for the Switch with the template's
+  flags and checks that it defines `purplelib_on_register` and imports nothing.
+- Rust with forge-rs: [`examples/rust/purplelib.rs`](examples/rust/purplelib.rs), the bindings
+  (records, constants, the table, `keep`/`api()` and a safe function per table entry), and
+  [`examples/rust/example.rs`](examples/rust/example.rs), the plugin, which exports
+  `purplelib_on_register`. Both go in a plugin's `src/`; the example's header comment shows the
+  Forge callbacks that use it. `test` builds the pair without `std`, and the host tests register
+  its records through the real checks and call its `purplelib_on_register` with the table as
+  Purple-lib builds it.
 
 Three mods use the API and run in game:
 

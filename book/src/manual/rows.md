@@ -1,0 +1,187 @@
+# Rows
+
+Your `row` callback describes one row each time Purple-lib asks: its name, its help line, its kind
+and how its values show. Purple-lib sets every field of the row to 0 before the call, so you fill
+only the fields your row's kind uses.
+
+1. [The four kinds](#the-four-kinds)
+2. [Labels row](#labels-row)
+3. [Numbers row](#numbers-row)
+4. [Text row](#text-row)
+5. [Action row](#action-row)
+6. [Wrapping and width](#wrapping-and-width)
+7. [What must stay the same](#what-must-stay-the-same)
+8. [The example's rows](#the-examples-rows)
+
+## The four kinds
+
+| Kind | Value `v` shows | Fields to fill |
+| --- | --- | --- |
+| Labels (0, the default) | `labels[v]` | `labels`, `label_count` |
+| Numbers | `first + v * step`, then `suffix` | `value_count`, `first`, `step`, `suffix` |
+| Text | what `value_text` returns for `v` | `value_count`, and the page's `value_text` |
+| Action | the label on the right, if any; no value | `labels` and `label_count` (optional), and the page's `action` |
+
+Every row also needs a `name`. `help` is the line in the help bar while the cursor is on the row,
+or null for none.
+
+## Labels row
+
+A fixed list of choices, such as Off/On or Low/Medium/High. A row that sets only `name`, `help`,
+`labels` and `label_count` is a labels row, because its `kind` stays 0.
+
+```cpp
+const char *const LEVELS[] = {"Low", "Medium", "High"};
+
+void strength_row(PurpleLibOptionRow *out) {
+    out->name = "Strength";
+    out->labels = LEVELS;
+    out->label_count = 3;
+}
+```
+
+```rust
+static LEVELS: Labels<3> = Labels::new([c"Low", c"Medium", c"High"]);
+
+fn strength_row(out: &mut OptionRow) {
+    out.name = c"Strength".as_ptr();
+    out.labels = LEVELS.as_ptr();
+    out.label_count = LEVELS.count();
+}
+```
+
+Every label must be set; a null label drops the page.
+
+## Numbers row
+
+A range of numbers. This one shows 0% to 100% in steps of 5, which makes 21 values, and stops at
+both ends:
+
+```cpp
+void volume_row(PurpleLibOptionRow *out) {
+    out->name = "Volume";
+    out->kind = PURPLELIB_ROW_NUMBERS;
+    out->value_count = 21;
+    out->first = 0;
+    out->step = 5;
+    out->suffix = "%";
+    out->flags = PURPLELIB_ROW_NO_WRAP;
+}
+```
+
+```rust
+fn volume_row(out: &mut OptionRow) {
+    out.name = c"Volume".as_ptr();
+    out.kind = ROW_NUMBERS;
+    out.value_count = 21;
+    out.first = 0;
+    out.step = 5;
+    out.suffix = c"%".as_ptr();
+    out.flags = ROW_NO_WRAP;
+}
+```
+
+`step` is never 0. A negative step counts down.
+
+## Text row
+
+Values whose text your code makes, through the page's `value_text`. Use it when the values are too
+many or too varied for a list of labels. This one has the 24 Greek letters and wraps around:
+
+```cpp
+void letter_row(PurpleLibOptionRow *out) {
+    out->name = "Letter";
+    out->kind = PURPLELIB_ROW_TEXT;
+    out->value_count = 24;
+}
+```
+
+```rust
+fn letter_row(out: &mut OptionRow) {
+    out.name = c"Letter".as_ptr();
+    out.kind = ROW_TEXT;
+    out.value_count = 24;
+}
+```
+
+Purple-lib copies the string `value_text` returns at once. So unlike every other string, it only
+has to stay valid until your next call, and a shared buffer you overwrite each time is fine.
+
+## Action row
+
+A row that does something when the player presses A, through the page's `action`. It has no value,
+so `get` and `set` are never called for it, and Left and Right do nothing on it. The Options window
+stays open, with the cursor on the row.
+
+```cpp
+const char *const OPEN_LABEL[] = {"Open"};
+
+void window_row(PurpleLibOptionRow *out) {
+    out->name = "Window";
+    out->help = "Opens the example's own window.";
+    out->kind = PURPLELIB_ROW_ACTION;
+    out->labels = OPEN_LABEL;
+    out->label_count = 1;
+}
+```
+
+```rust
+static OPEN_LABEL: Labels<1> = Labels::new([c"Open"]);
+
+fn window_row(out: &mut OptionRow) {
+    out.name = c"Window".as_ptr();
+    out.help = c"Opens the example's own window.".as_ptr();
+    out.kind = ROW_ACTION;
+    out.labels = OPEN_LABEL.as_ptr();
+    out.label_count = OPEN_LABEL.count();
+}
+```
+
+`label_count` is 0 or 1 on an action row, and `flags` stays 0. Use the row to open your own
+window, run a command such as "Restore defaults", or anything else that isn't a value. [Your own
+window](own-window.md) covers the window.
+
+## Wrapping and width
+
+By default a row wraps around: Left on the first value goes to the last, and Right on the last
+goes to the first. With `PURPLELIB_ROW_NO_WRAP` (`ROW_NO_WRAP` in Rust) the row stops at both
+ends and hides the arrow there, as the game does with its own rows.
+
+A number with its suffix, or a `value_text` string, is cut at 63 bytes. Keep any value to about 11
+columns, a Chinese character counting as two. The game's own values are never wider than that, in
+any language.
+
+## What must stay the same
+
+Right after `purplelib_on_register` returns, Purple-lib asks for every row once and checks it.
+After that, each row's kind, its label or value count and whether it wraps must stay the same for
+the rest of the run. A row that later comes back different is drawn blank. The name, the help line
+and the labels may change, for example with the game's language.
+
+Every string except `value_text`'s must stay valid for as long as the game runs, because the
+game's interface keeps the pointer. String literals and static arrays do. Strings are UTF-8.
+
+## The example's rows
+
+The example plugins fill all five rows in one callback. Only the first row has French; the
+[Languages](languages.md) chapter explains `language`.
+
+```cpp
+{{#include ../../../examples/cpp/example.cpp:labels}}
+
+{{#include ../../../examples/cpp/example.cpp:row}}
+
+{{#include ../../../examples/cpp/example.cpp:value_text}}
+```
+
+```rust
+{{#include ../../../examples/rust/example.rs:labels}}
+
+{{#include ../../../examples/rust/example.rs:row}}
+
+{{#include ../../../examples/rust/example.rs:value_text}}
+```
+
+Reference: [`PurpleLibOptionRow`](../records/option-row.md), [`row`](../callbacks/page.md#row),
+[`value_text`](../callbacks/page.md#value_text), [`action`](../callbacks/page.md#action),
+[Limits](../reference/limits.md)

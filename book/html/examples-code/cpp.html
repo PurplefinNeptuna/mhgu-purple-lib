@@ -176,62 +176,52 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="c-plugin"><a class="header" href="#c-plugin">C++ plugin</a></h1>
-<p>A complete page: two labels rows, a numbers row (0% to 100% in steps of 5, stopping at the
-ends), a text row (the 24 Greek letters), an action row that opens a window, a help topic for the
-page and a topic in the village and hub Help. It builds like the C++ plugin template
-(<code>g++ -std=c++17</code>, no exceptions, no RTTI, no standard library).</p>
+<p>A complete page: two labels rows, a numbers row (0% to 100% in steps of 5, stopping at the ends),
+a text row (the 24 Greek letters) and an action row that opens a window. It also adds a help topic
+for the page and a topic in the village and hub Help, and draws a preview beside the page while its
+help is closed.</p>
+<p>It builds like the C++ plugin template (<code>g++ -std=c++17</code>, no exceptions, no RTTI, no standard
+library). Purple-lib’s <code>verify</code> compiles it for the Switch with the template’s flags and checks that
+it defines <code>purplelib_on_register</code> and imports nothing.</p>
 <pre><code class="language-cpp">// Purple-lib example for a C++ Forge plugin.
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //
-// This file adds one Mod Options page (five rows, with a help topic of its own) and one help topic
-// (two pages) through Purple-lib. The plugin still loads when Purple-lib is not installed, and we
-// recommend that yours does its whole job without it too: keep your settings in your own file and
-// treat the Mod Options page as an easier way to change them. It builds
-// like the C++ plugin template: g++ -std=c++17, no exceptions, no RTTI, no standard library. Copy
-// the `purple` namespace into your plugin.cpp, with purplelib_on_register and the Forge callbacks
-// at the bottom of this file, and add purplelib_on_register to the symbols your plugin exports
-// (the template's src/exports.txt, beside forge_onInit).
+// One Mod Options page with five rows and a help topic of its own, and one two-page topic in the
+// village and hub Help. Each function here has the same name, inputs and result as its Rust twin
+// in example.rs.
 //
-// What happens, in order:
+// - `title`, `row`, `value_text`, `get`, `set`, `action` and `closed` are the page's callbacks.
+// - `about_title` and `about_page` are the page's own help topic, `help_page` the Help topic's.
+// - `register_with` checks the table's version, keeps it and registers the three records.
+// - `take_save` says once that the window closed after a change, so your update can save.
+// - `window_open` and `close_window` track the window the Window row opens.
+// - `preview_row` is the row a preview beside the page should show, or -1 for no preview.
 //
-// 1. Forge loads every plugin and runs every forge_onInit.
-// 2. Purple-lib's first forge_onUpdate finds purplelib_on_register in your plugin's symbol table
-//    and calls it with its table of functions.
-// 3. purplelib_on_register checks the API version, keeps the table, then passes OPTIONS, HELP and
-//    SET_HELP, which Purple-lib copies.
-// 4. Purple-lib then checks the rows once and shows them. From then on it calls the
-//    callbacks below: `title`, `row` and `value_text` to draw, `get` and `set` as the player
-//    changes values, `closed` when the window closes after a change, `action` when the player
-//    presses A on the "Window" row.
-// 5. Your forge_onUpdate saves when `closed` flagged it, and your forge_onImGuiFreeRender draws
-//    the window `action` opened, calling the table's hold_input every frame it is open.
-//
-// purplelib.h documents each record field; the Purple-lib book has the full rules.
+// The plugin still loads without Purple-lib, and we recommend that yours does its whole job
+// without it too: keep your settings in your own file and treat the page as an easier way to
+// change them. It builds like the C++ plugin template: g++ -std=c++17, no exceptions, no RTTI, no
+// standard library. Add purplelib_on_register to the symbols your plugin exports (the template's
+// src/exports.txt, beside forge_onInit). The Forge callbacks at the bottom use the rest.
 #include &lt;stdint.h&gt;
 #include "purplelib.h"
 
-namespace purple {
+// ---- 1. The settings ---------------------------------------------------------------------------
 
-// ---- The mod's settings ------------------------------------------------------------------------
-//
-// This example keeps four settings: Enabled (Off/On) and Strength (Low/Medium/High), two labels
-// rows; Volume (0% to 100% in steps of 5), a numbers row that stops at both ends; and Letter (the
-// 24 Greek letters), a text row that wraps. A value is 0-based in every row. Purple-lib never
-// stores them: it asks `get` when it draws and calls `set` when the player changes one. A fifth
-// row, Window, is an action row that opens the mod's own window.
-
-// Your mod's own state. `set` and `get` run inside the game's update, so they only store and read
-// these values: no file access, no locks, no logging there.
-// Volume is 0..20 (0% to 100%); Letter is an index into LETTERS.
+// ANCHOR: settings
+// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
+// 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
+// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
+// calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile bool g_save_pending = false;
 volatile bool g_window_open = false;
-// Purple-lib's table, kept by purplelib_on_register; nullptr until then, so for the whole run when
-// Purple-lib is missing.
+// Purple-lib's table, kept by register_with. nullptr for the whole run without Purple-lib.
 const PurpleLibApi *g_api = nullptr;
+// ANCHOR_END: settings
 
-// Every string handed to Purple-lib stays valid for the whole run, because the game's interface
-// keeps the pointers: string literals and static arrays are.
+// ANCHOR: labels
+// Every string handed to Purple-lib must stay valid for the whole run, because the game's
+// interface keeps the pointers. String literals and static arrays do.
 const char *const OFF_ON[] = {"Off", "On"};
 const char *const OFF_ON_FR[] = {"Désactivé", "Activé"};
 const char *const STRENGTH[] = {"Low", "Medium", "High"};
@@ -240,17 +230,18 @@ const char *const LETTERS[24] = {
     "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota", "Kappa", "Lambda", "Mu",
     "Nu", "Xi", "Omicron", "Pi", "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega",
 };
-const char *const PAGES[] = {
-    "Example Mod adds a page under\r\nOptions &gt; Mod Options.",
-    "Its settings apply as soon as you\r\nchange them.",
-};
+// ANCHOR_END: labels
 
-// The window title, and here also the help topic's title.
+// ---- 2. The page's callbacks -------------------------------------------------------------------
+
+// ANCHOR: title
+// The page's name in the Mod Options list and its window title. The Help topic uses it too.
 const char *title(void *, uint32_t) { return "Example Mod"; }
+// ANCHOR_END: title
 
-// Describe one row in the game's language. Purple-lib zeroes `out` first, so a labels row sets
-// only the first four fields. This example translates only the first row into French; everything
-// else returns English, which Purple-lib shows in every language.
+// ANCHOR: row
+// Describes one row in the game's language. Purple-lib zeroes `out` first, so a labels row fills
+// only its first four fields. Only the first row has French; the rest is English in every language.
 bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
     const bool french = language == PURPLELIB_FRENCH;
     switch (index) {
@@ -261,14 +252,13 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;label_count = 2;
         return true;
     case 1:
-        out-&gt;name = "Strength";
         // No help-bar line for this row.
-        out-&gt;help = nullptr;
+        out-&gt;name = "Strength";
         out-&gt;labels = STRENGTH;
         out-&gt;label_count = 3;
         return true;
     case 2:
-        // 21 values, shown as 0 + value * 5 and "%": 0% to 100%, stopping at both ends.
+        // 21 values shown as 0 + value * 5, then "%". It stops at both ends.
         out-&gt;name = "Volume";
         out-&gt;kind = PURPLELIB_ROW_NUMBERS;
         out-&gt;value_count = 21;
@@ -278,13 +268,13 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;flags = PURPLELIB_ROW_NO_WRAP;
         return true;
     case 3:
-        // 24 values, named by value_text; Left on Alpha wraps to Omega.
+        // 24 values named by value_text. Left on Alpha wraps to Omega.
         out-&gt;name = "Letter";
         out-&gt;kind = PURPLELIB_ROW_TEXT;
         out-&gt;value_count = 24;
         return true;
     case 4:
-        // A opens the mod's own window, through `action`; "Open" shows on the right.
+        // A calls `action`. "Open" shows on the right.
         out-&gt;name = "Window";
         out-&gt;help = "Opens the example's own window.";
         out-&gt;kind = PURPLELIB_ROW_ACTION;
@@ -295,110 +285,148 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         return false;
     }
 }
+// ANCHOR_END: row
 
-// A text row's value: here, the Greek letter at that index.
+// ANCHOR: value_text
+// The text row's value: the Greek letter at that index.
 const char *value_text(void *, uint32_t, uint32_t index, uint32_t value) {
     return index == 3 &amp;&amp; value &lt; 24 ? LETTERS[value] : nullptr;
 }
+// ANCHOR_END: value_text
 
-// The current value of a row, below its value count.
+// ANCHOR: get_set
+// A row's value, below its count.
 uint32_t get(void *, uint32_t index) { return index &lt; 4 ? g_settings[index] : 0; }
 
-// Apply a value at once. Purple-lib calls this for every step, held steps included, and with the
-// old value when the player cancels with B, so the mod is always in the state the window shows.
+// Applies a value at once. Purple-lib calls this at every step, held steps included, and with the
+// old value when the player cancels with B. So the mod is always in the state the window shows.
 void set(void *, uint32_t index, uint32_t value) {
     if (index &lt; 4) g_settings[index] = value;
 }
+// ANCHOR_END: get_set
 
-// A was pressed on the Window row: open the window forge_onImGuiFreeRender draws.
+// ANCHOR: action
+// A on the Window row opens the window forge_onImGuiFreeRender draws.
 void action(void *, uint32_t index) {
     if (index == 4) g_window_open = true;
 }
 
+// Whether the window is open, and a way to close it.
+bool window_open() { return g_window_open; }
+void close_window() { g_window_open = false; }
+// ANCHOR_END: action
+
+// ANCHOR: closed
 // The window closed after a change. This runs from Purple-lib's forge_onUpdate, so it could save
-// here; this example flags its own forge_onUpdate instead, to keep file access in one place.
+// here. The example flags its own forge_onUpdate instead, to keep file access in one place.
 void closed(void *) { g_save_pending = true; }
 
-// The page's own help topic: its title and pages.
-const char *const ROW_PAGES[] = {
-    "Volume runs from 0% to 100% in steps\r\nof 5; hold Left or Right to run it.",
-    "Letter picks one of the 24 Greek\r\nletters; it wraps around.",
+// True once after the window closed with changes.
+bool take_save() {
+    const bool save = g_save_pending;
+    g_save_pending = false;
+    return save;
+}
+// ANCHOR_END: closed
+
+// ---- 3. Help topics ----------------------------------------------------------------------------
+
+// ANCHOR: help
+// The Help topic's two pages, or nullptr past the end.
+const char *const PAGES[] = {
+    "Example Mod adds a page under\r\nOptions &gt; Mod Options.",
+    "Its settings apply as soon as you\r\nchange them.",
 };
-const char *row_help_title(void *, uint32_t) { return "About the rows"; }
-const char *row_help_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? ROW_PAGES[index] : nullptr; }
-
-// One help page, or nullptr past the end.
 const char *help_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? PAGES[index] : nullptr; }
+// ANCHOR_END: help
 
-// The records Purple-lib copies. Fields in order: size, context, title, row count, row, get, set,
-// closed, value_text, action; then size, context, category (18 is the village and hub Help), page
-// count, title, page, open (nullptr: show the pages).
-const PurpleLibOptions OPTIONS = {sizeof(PurpleLibOptions), nullptr, title, 5, row, get, set, closed, value_text, action};
+// ANCHOR: about
+// The page's own help topic.
+const char *const ABOUT[] = {
+    "Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
+    "Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+};
+const char *about_title(void *, uint32_t) { return "About the rows"; }
+const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? ABOUT[index] : nullptr; }
+// ANCHOR_END: about
+
+// ---- 4. Registration ---------------------------------------------------------------------------
+
+// ANCHOR: records
+// The records Purple-lib copies. PurpleLibOptions holds, in order: size, context, title, row
+// count, row, get, set, closed, value_text, action. PurpleLibHelp holds size, context, category,
+// page count, title, page, open. Category 18 is the village and hub Help, and 0 the page's own
+// help. A null `open` shows the pages.
+const PurpleLibOptions OPTIONS = {
+    sizeof(PurpleLibOptions), nullptr, title, 5, row, get, set, closed, value_text, action,
+};
 const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18, 2, title, help_page, nullptr};
-// A topic of the page's own help screen, which the help button opens: category 0.
-const PurpleLibHelp SET_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, row_help_title, row_help_page, nullptr};
+const PurpleLibHelp PAGE_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, about_title, about_page, nullptr};
+// ANCHOR_END: records
 
-// ---- Registration ------------------------------------------------------------------------------
-
-// Waiting: Purple-lib has not called yet. After your second forge_onUpdate that means it is not
-// installed, or is older than API version 3; the mod keeps working without it.
+// ANCHOR: register
+// Waiting: Purple-lib hasn't called yet. After your second forge_onUpdate, that means it isn't
+// installed, is older than r17 or refused to start. The mod keeps working without it.
 enum class Registered { Waiting, OlderVersion, Refused, Done };
 Registered g_registered = Registered::Waiting;
 
-// Register the three records with Purple-lib's table.
-void register_with(const PurpleLibApi *api) {
-    // An older Purple-lib lacks what this header uses: do not register. A newer one is fine.
-    // `version` is the table's first word in every version.
-    if (!api || api-&gt;version &lt; PURPLELIB_API_VERSION) {
-        g_registered = Registered::OlderVersion;
-        return;
-    }
+// Checks the version, keeps the table and registers the three records. Call it only from
+// purplelib_on_register: registration is open during that call alone.
+Registered register_with(const PurpleLibApi *api) {
+    // An older Purple-lib lacks what this header uses. A newer one is fine.
+    if (!api || api-&gt;version &lt; PURPLELIB_API_VERSION) return Registered::OlderVersion;
     g_api = api;
-    const bool options = api-&gt;add_options(&amp;OPTIONS);
-    // The page's help topics go after the page itself.
-    const bool help = api-&gt;add_help(&amp;HELP) &amp;&amp; options &amp;&amp; api-&gt;add_set_help(&amp;OPTIONS, &amp;SET_HELP);
-    g_registered = options &amp;&amp; help ? Registered::Done : Registered::Refused;
+    const bool page = api-&gt;add_options(&amp;OPTIONS);
+    // The page's own topic goes after the page.
+    const bool page_help = page &amp;&amp; api-&gt;add_set_help(&amp;OPTIONS, &amp;PAGE_HELP);
+    const bool help = api-&gt;add_help(&amp;HELP);
+    return page &amp;&amp; page_help &amp;&amp; help ? Registered::Done : Registered::Refused;
 }
 
-// End of namespace purple.
+// How the registration went.
+Registered registered() { return g_registered; }
+// ANCHOR_END: register
+
+// ---- 5. Drawing beside the page ----------------------------------------------------------------
+
+// ANCHOR: preview
+// The row a preview beside the page should show: the cursor's row while the page is on screen and
+// its own help isn't covering it, or -1 for no preview.
+int32_t preview_row() {
+    if (!g_api || !g_api-&gt;options_shown(&amp;OPTIONS) || g_api-&gt;help_shown(&amp;OPTIONS)) return -1;
+    return g_api-&gt;options_row(&amp;OPTIONS);
 }
+// ANCHOR_END: preview
 
 // ---- What the plugin exports (the template's plugin.cpp has the rest) ---------------------------
 
-// Purple-lib calls this once, from its first forge_onUpdate, with its table of functions. It finds
-// the function by this name in your plugin's symbol table. Registration is open only during this
-// call.
+// ANCHOR: exports
+// Purple-lib calls this once, from its first forge_onUpdate, with its table. It finds the function
+// by this name in your plugin's symbol table.
 extern "C" void purplelib_on_register(const PurpleLibApi *api) {
-    purple::register_with(api);
-    // Log purple::g_registered with Forge's forge_log_info / forge_log_warn (forge/log.h).
+    g_registered = register_with(api);
+    // Log registered() with Forge's forge_log_info or forge_log_warn (forge/log.h).
 }
 
-// Save after Mod Options closed with changes.
 extern "C" void forge_onUpdate(float) {
-    if (purple::g_save_pending) {
-        purple::g_save_pending = false;
+    if (take_save()) {
         // Write your settings file here.
     }
 }
 
-// Your own window, opened by the Window row, and a preview beside the Options window while this
-// example's page is on screen and its help is not covering it.
 extern "C" void forge_onImGuiFreeRender() {
-    if (purple::g_api &amp;&amp; purple::g_api-&gt;options_shown(&amp;purple::OPTIONS) &amp;&amp;
-        !purple::g_api-&gt;help_shown(&amp;purple::OPTIONS)) {
-        // The cursor's row on the page, for the preview to show what it changes.
-        const int32_t row = purple::g_api-&gt;options_row(&amp;purple::OPTIONS);
-        // Draw the preview here with ImGui; it takes no input, so the Options window keeps working.
-        (void)row;
+    const int32_t cursor = preview_row();
+    if (cursor &gt;= 0) {
+        // Draw the preview here with ImGui, showing what row `cursor` changes. It takes no input.
     }
-    if (purple::g_window_open) {
+    if (window_open()) {
         // Keep the game from reacting to the buttons while the window is open.
-        if (purple::g_api) purple::g_api-&gt;hold_input();
-        // Draw the window here with ImGui, reading its buttons with forge_input_isDown
-        // (forge/input.h): ImGui's controller navigation gets no input on MHGURecomp with its
-        // overlay closed. Set purple::g_window_open = false when it closes.
+        if (g_api) g_api-&gt;hold_input();
+        // Draw the window here with ImGui. Read its buttons with forge_input_isDown (forge/input.h),
+        // and call close_window() when the player closes it.
     }
 }
+// ANCHOR_END: exports
 </code></pre>
 
                     </main>
@@ -409,7 +437,7 @@ extern "C" void forge_onImGuiFreeRender() {
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../examples-code/rust.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../examples-code/rust-bindings.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -423,7 +451,7 @@ extern "C" void forge_onImGuiFreeRender() {
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../examples-code/rust.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../examples-code/rust-bindings.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
@@ -452,6 +480,7 @@ extern "C" void forge_onImGuiFreeRender() {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

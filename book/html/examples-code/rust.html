@@ -176,328 +176,119 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="rust-plugin"><a class="header" href="#rust-plugin">Rust plugin</a></h1>
-<p>The same page and topics for a forge-rs plugin. Copy the file into your plugin’s <code>src/</code>; the
-comment at its top shows the Forge callbacks that use it.</p>
+<p>The same page and topics as the C++ plugin, for forge-rs. It uses
+<a href="rust-bindings.html"><code>purplelib.rs</code></a>, so put both files in your plugin’s <code>src/</code>. It exports
+<code>purplelib_on_register</code>, and the comment at its top shows the Forge callbacks that use the rest. It
+builds without <code>std</code>.</p>
+<p>Purple-lib’s host tests run its records through Purple-lib’s own checks. They also call its
+<code>purplelib_on_register</code> with a table built the way Purple-lib builds its own.</p>
 <pre><code class="language-rust">//! Purple-lib example for a Rust Forge plugin (forge-rs).
 //! Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //!
-//! This module adds one Mod Options page (five rows, with a help topic of its own) and one help
-//! topic (two pages) through Purple-lib. The plugin still loads when Purple-lib is not installed.
-//! We recommend that yours does its whole job without it too: keep your settings in your own
-//! file and treat the Mod Options page as an easier way to change them.
-//! Purple-lib puts other mods' settings in the game's own Options window, under Options &gt; Mod
-//! Options, and their topics in the game's help screens. Your plugin does not link against it:
-//! it exports `purplelib_on_register`, which Purple-lib calls with a table of its functions.
+//! One Mod Options page with five rows and a help topic of its own, and one two-page topic in the
+//! village and hub Help. Each function here has the same name, inputs and result as its C++ twin
+//! in example.cpp.
 //!
-//! Copy this file into your plugin's `src/`, add `purplelib_on_register` to the symbols your
-//! plugin's linker script exports (beside `forge_onInit`), and use it from your Forge callbacks:
+//! - `title`, `row`, `value_text`, `get`, `set`, `action` and `closed` are the page's callbacks.
+//! - `about_title` and `about_page` are the page's own help topic, `help_page` the Help topic's.
+//! - `register_with` checks the table's version, keeps it and registers the three records.
+//! - `take_save` says once that the window closed after a change, so your update can save.
+//! - `window_open` and `close_window` track the window the Window row opens.
+//! - `preview_row` is the row a preview beside the page should show, or `None` for no preview.
+//!
+//! It also exports `purplelib_on_register`. Put it in your plugin's `src/` beside `purplelib.rs`,
+//! with Forge callbacks that use it:
 //!
 //! ```ignore
-//! mod purple_lib_client;
-//!
-//! #[unsafe(no_mangle)]
-//! pub extern "C" fn forge_onInit() {
-//!     forge::log::init().expect("Failed to initialize the Forge logger");
-//!     // Nothing to do for Purple-lib here: it calls `purplelib_on_register` below by itself.
-//! }
+//! mod example;
+//! mod purplelib;
 //!
 //! #[unsafe(no_mangle)]
 //! pub extern "C" fn forge_onUpdate(_delta: f32) {
-//!     // `purple_lib_client::registered()` says how the registration went. It is still `Waiting`
-//!     // at your second update when Purple-lib is not installed or is older than API version 3:
-//!     // the mod keeps working without it.
-//!     // Save after Mod Options closed with changes.
-//!     if purple_lib_client::take_save() {
+//!     if example::take_save() {
 //!         // Write your settings file here.
 //!     }
 //! }
 //!
-//! // Your own window, opened by the "Window" row, and a preview beside the Options window while
-//! // your page is on screen and its help is not covering it. The plugin needs forge-rs's `imgui`
-//! // feature.
+//! // The plugin needs forge-rs's `imgui` feature for this one.
 //! #[unsafe(no_mangle)]
 //! pub extern "C" fn forge_onImGuiFreeRender() {
-//!     if purple_lib_client::page_shown() &amp;&amp; !purple_lib_client::help_shown() {
-//!         // Draw a preview of your settings; `purple_lib_client::page_row()` is the cursor's row.
-//!         // It takes no input, so the Options window keeps working under it.
+//!     if let Some(_cursor) = example::preview_row() {
+//!         // Draw the preview here, showing what row `_cursor` changes. It takes no input.
 //!     }
-//!     if purple_lib_client::window_open() {
+//!     if example::window_open() {
 //!         // Keep the game from reacting to the buttons while the window is open.
-//!         purple_lib_client::hold_input();
-//!         // Draw the window here, reading its buttons with `forge::input::Input` (ImGui's
-//!         // controller navigation gets no input on MHGURecomp with its overlay closed); call
-//!         // `purple_lib_client::close_window()` when it closes.
+//!         if let Some(api) = purplelib::api() {
+//!             purplelib::hold_input(api);
+//!         }
+//!         // Draw the window here. Read its buttons with `forge::input::Input`, and call
+//!         // `example::close_window()` when the player closes it.
 //!     }
 //! }
 //! ```
 //!
-//! What happens, in order:
-//!
-//! 1. Forge loads every plugin and runs every `forge_onInit`.
-//! 2. Purple-lib's first `forge_onUpdate` finds `purplelib_on_register` in your plugin's symbol
-//!    table and calls it with its `Api` table.
-//! 3. `purplelib_on_register` checks the API version, keeps the table, then passes `OPTIONS`,
-//!    `HELP` and `SET_HELP`, which Purple-lib copies.
-//! 4. Purple-lib then checks the rows once and shows them. From then on it calls the
-//!    callbacks below: `title`, `row` and `value_text` to draw, `get` and `set` as the player
-//!    changes values, `closed` when the window closes after a change, `action` when the player
-//!    presses A on the "Window" row.
-//! 5. Your `forge_onUpdate` saves when `closed` flagged it, and your ImGui callback draws the
-//!    window `action` opened, calling `hold_input` every frame it is open.
-//!
-//! The rules, in short (the Purple-lib book has them in full):
-//!
-//! - Register inside `purplelib_on_register`, the only time Purple-lib accepts it. It is called
-//!   once, from Purple-lib's first `forge_onUpdate`, after every plugin's `forge_onInit`. Load
-//!   order does not matter.
-//! - Register when the table's `version` is `API_VERSION` (4) or more. A later Purple-lib only
-//!   adds entries at the end of the table and fields at the end of a record, and reads your record
-//!   by its `size`, so this file keeps working with it.
-//! - Each table entry is the Purple-lib function `purplelib_` plus the entry's name: `add_options`
-//!   is `purplelib_add_options`, which is the name the rules below and the book use.
-//! - The add functions return false when they refuse a record: a `size` below this version's, a
-//!   missing required callback, a value out of range, a full registry (128 option sets, 255 help
-//!   topics, 255 page help topics), a call after registration closed, or a second set from the
-//!   same `Options`.
-//! - Give each Mod Options page its own `Options` static: its address is how
-//!   `purplelib_options_shown`, `purplelib_options_row` and `purplelib_add_set_help` know the page.
-//! - Every string a callback returns, except `value_text`'s, stays valid for as long as the game
-//!   runs: the game's interface keeps the pointers. `value_text`'s string is copied at once.
-//!   Strings are UTF-8 and NUL-terminated.
-//! - `get` and `set` run inside the game's update: keep them short, with no file access, no locks
-//!   and no logging. `closed`, `action` and `open` run from Purple-lib's `forge_onUpdate`.
-//! - While your own window is open, call `purplelib_hold_input` every frame: the game then gets no
-//!   controller input, and your window, which reads Forge's input, still does. When the calls stop,
-//!   the game gets its input back once every button is up.
-//! - `purplelib_options_shown(&amp;OPTIONS)` says whether the Options window is showing your page
-//!   right now, and `purplelib_options_row(&amp;OPTIONS)` which row the cursor is on (-1 when not
-//!   shown). Pass the same record you registered. Ask every frame from your ImGui callback to draw
-//!   something beside the page, such as a preview. Stop drawing it when shown turns false: the
-//!   player switched to another mod's page or closed the window. `purplelib_help_shown(&amp;OPTIONS)`
-//!   is true while your page's own help screen covers it: hide the preview then too.
-//! - `purplelib_add_set_help(&amp;OPTIONS, &amp;topic)` gives your page its own help screen. While the page
-//!   is on screen, the game's help button opens it: (−), or (+) if the player swapped the two. It is
-//!   titled with your page's title and holds only your topics. Call it after
-//!   `purplelib_add_options`, with `category` 0.
-//! - Read your own window's buttons with Forge's input (`forge::input::Input`), not with ImGui's
-//!   controller navigation: on MHGURecomp, ImGui gets no controller input while its overlay (its
-//!   settings or the Forge menu) is closed, and Forge's input works on every host.
-//! - Leave Y out of your window's controls. Original Forge (Switch, Eden, Ryujinx) feeds the
-//!   controller to ImGui every frame, and Y is ImGui's menu key: a tap toggles the menu layer,
-//!   holding it opens ImGui's window switcher, where L and R move the focus to another window.
-//!
-//! Limits:
-//!
-//! - Up to 255 rows a set, 8 to a page.
-//! - A labels, numbers or text row has 2 to 65535 values.
-//! - About 11 columns a value, a Chinese character counting two: the game's own values are at most
-//!   that wide. A value's text is cut at 63 bytes.
-//! - Help topics go in help screens 1 to 18 (the book lists them), up to 16 pages each, five
-//!   lines a page and about 40 columns a line.
-//! - 128 option sets, 255 help topics and 255 page help topics from all mods together, and 255
-//!   topics a help screen with the game's own. Topics past that are left out, the first registered
-//!   kept. Purple-lib r17 holds 128 of each kind of topic and 64 a screen or page.
-//!
-//! The module needs only `core`.
-use core::ffi::{CStr, c_char, c_void};
-use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU32, Ordering};
+//! The plugin still loads without Purple-lib, and we recommend that yours does its whole job
+//! without it too: keep your settings in your own file and treat the page as an easier way to
+//! change them. It builds without `std`.
+use crate::purplelib::*;
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-// ---- The API, version 4 ----
+// ---- 1. The settings ---------------------------------------------------------------------------
 
-/// Register when Purple-lib reports this version or a later one, which still reads these records.
-pub const API_VERSION: u32 = 4;
+// ANCHOR: settings
+// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
+// 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
+// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
+// calls `set`.
+static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
+static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
+// ANCHOR_END: settings
 
-/// Row kinds (`OptionRow::kind`). In every kind a value is 0-based, below the row's value count.
-/// A labels row shows `labels[value]`; a numbers row shows `first + value * step` and `suffix`; a
-/// text row shows what `Options::value_text` returns for the value.
-pub const ROW_LABELS: u32 = 0;
-pub const ROW_NUMBERS: u32 = 1;
-pub const ROW_TEXT: u32 = 2;
-/// A row that calls `Options::action` when the player presses A on it; the Options window stays
-/// open. It has no value: `get` and `set` are never called for it.
-pub const ROW_ACTION: u32 = 3;
-/// `OptionRow::flags`: stop at the first and last value instead of wrapping around.
-pub const ROW_NO_WRAP: u32 = 1;
-
-/// One row of your Mod Options page, filled by your `row` callback. Purple-lib zeroes it before
-/// each call, so fields you leave alone are 0.
-#[repr(C)]
-pub struct OptionRow {
-    /// The row's name, on the left.
-    pub name: *const c_char,
-    /// The help-bar line while the cursor is on the row, or null for none.
-    pub help: *const c_char,
-    /// Labels rows: `label_count` strings, one per value. Action rows: one string, the text on the
-    /// right (such as "Open"), or none.
-    pub labels: *const *const c_char,
-    /// Labels rows: 2..=65535, the same at every call. Action rows: 0 or 1.
-    pub label_count: u32,
-    /// `ROW_LABELS` (0), `ROW_NUMBERS`, `ROW_TEXT` or `ROW_ACTION`.
-    pub kind: u32,
-    /// Numbers and text rows: 2..=65535 values, the same at every call.
-    pub value_count: u32,
-    /// Numbers rows: the number value 0 shows.
-    pub first: i32,
-    /// Numbers rows: added for each value, not 0 (negative counts down).
-    pub step: i32,
-    /// Numbers rows: text after the number, such as "%", or null.
-    pub suffix: *const c_char,
-    /// `ROW_NO_WRAP` or 0, the same at every call; 0 for action rows.
-    pub flags: u32,
-}
-
-/// Your Mod Options page set. The window shows eight rows a page; Mod Options lists every
-/// registered set by its title, and A on that row opens it.
-#[repr(C)]
-pub struct Options {
-    /// `size_of::&lt;Options&gt;()`: 40 on the Switch.
-    pub size: u32,
-    /// Passed back unchanged to every callback.
-    pub context: *mut c_void,
-    /// The window title and the set's row in the list, usually your mod's name.
-    pub title: Option&lt;extern "C" fn(*mut c_void, u32) -&gt; *const c_char&gt;,
-    /// 1..=255 rows, fixed at registration.
-    pub row_count: u32,
-    /// Describe a row; return false only for an index you do not have.
-    pub row: Option&lt;extern "C" fn(*mut c_void, u32, u32, *mut OptionRow) -&gt; bool&gt;,
-    /// A row's current value, below its label or value count. Runs inside the game's update.
-    pub get: Option&lt;extern "C" fn(*mut c_void, u32) -&gt; u32&gt;,
-    /// Apply a value at once: called for every step while the player changes the row, held steps
-    /// included, and with the old value when they cancel with B. Runs inside the game's update.
-    pub set: Option&lt;extern "C" fn(*mut c_void, u32, u32)&gt;,
-    /// Optional: after the window closes, only when `set` ran while it was open. Runs from
-    /// Purple-lib's `forge_onUpdate`.
-    pub closed: Option&lt;extern "C" fn(*mut c_void)&gt;,
-    /// Required when a row is `ROW_TEXT`: the text of `value` in row `index`. Purple-lib copies it
-    /// at once, so it need only stay valid until your next call. Purple-lib's first update asks
-    /// for each text row's first and last value and drops the set if either is null.
-    pub value_text: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,
-    /// Required when a row is `ROW_ACTION`: the player pressed A on row `index`. Runs from
-    /// Purple-lib's `forge_onUpdate`.
-    pub action: Option&lt;extern "C" fn(*mut c_void, u32)&gt;,
-}
-
-/// A help topic. In one of the game's help screens it comes after the game's own topics.
-#[repr(C)]
-pub struct Help {
-    /// `size_of::&lt;Help&gt;()`: 28 on the Switch.
-    pub size: u32,
-    /// Passed back unchanged to every callback.
-    pub context: *mut c_void,
-    /// The help screen, 1..=18: 18 is the Help in the village and the hub, 5 the Smithy's, 16 the
-    /// Courier's (the book lists all). 0, the touch panels' own help, is refused; for
-    /// `purplelib_add_set_help` it must be 0.
-    pub category: u32,
-    /// 1..=16 pages.
-    pub page_count: u32,
-    /// The topic's name in the topic list and the page title.
-    pub title: Option&lt;extern "C" fn(*mut c_void, u32) -&gt; *const c_char&gt;,
-    /// One page: up to five lines joined with "\r\n", about 40 columns a line.
-    pub page: Option&lt;extern "C" fn(*mut c_void, u32, u32) -&gt; *const c_char&gt;,
-    /// Optional: when set, choosing the topic closes the help and calls this instead of showing
-    /// pages, for a mod with its own window. Runs from Purple-lib's `forge_onUpdate`.
-    pub open: Option&lt;extern "C" fn(*mut c_void)&gt;,
-}
-
-/// Purple-lib's functions, as it passes them to `purplelib_on_register`. The table stays valid for
-/// as long as the game runs. Each entry is the function `purplelib_` plus the entry's name.
-#[repr(C)]
-pub struct Api {
-    /// The API version of the Purple-lib that is installed: 4 or more once you registered.
-    pub version: u32,
-    /// Copies your page set; false when it refuses the record.
-    pub add_options: extern "C" fn(*const Options) -&gt; bool,
-    /// Copies a help topic for one of the game's help screens; false when it refuses the record.
-    pub add_help: extern "C" fn(*const Help) -&gt; bool,
-    /// Call every frame your own window is open.
-    pub hold_input: extern "C" fn(),
-    /// Whether the Options window shows the page registered with this record now.
-    pub options_shown: extern "C" fn(*const Options) -&gt; bool,
-    /// The cursor's row on that page, or -1 when it is not on screen.
-    pub options_row: extern "C" fn(*const Options) -&gt; i32,
-    /// Copies a topic of that page's own help screen; false when it refuses the record.
-    pub add_set_help: extern "C" fn(*const Options, *const Help) -&gt; bool,
-    /// Version 4: whether that page's own help screen is open now.
-    pub help_shown: extern "C" fn(*const Options) -&gt; bool,
-}
-
-/// The game's language byte, as the callbacks receive it: 2 French, 3 Spanish, 4 German,
-/// 5 Italian, 7 Traditional and 8 Simplified Chinese, 6 Korean (a Korean patch over the English
-/// text; Purple-lib r21 and later), anything else English. Return your English
-/// text for any language you do not translate: Purple-lib shows whatever you return.
-const FRENCH: u32 = 2;
-
-// ---- The mod's settings ----
-//
-// This example keeps four settings: Enabled (Off/On) and Strength (Low/Medium/High), two labels
-// rows; Volume (0% to 100% in steps of 5), a numbers row that stops at both ends; and Letter (the
-// 24 Greek letters), a text row that wraps. A value is 0-based in every row. Purple-lib never
-// stores them: it asks `get` when it draws and calls `set` when the player changes one. A fifth
-// row, Window, is an action row that opens the mod's own window.
-
-/// Your mod's own state. `get` and `set` run inside the game's update, so they only read and
-/// store these values.
-static ENABLED: AtomicU32 = AtomicU32::new(1);
-static STRENGTH: AtomicU32 = AtomicU32::new(2);
-/// 0..=20: 0% to 100%.
-static VOLUME: AtomicU32 = AtomicU32::new(16);
-/// 0..=23, an index into `LETTERS`.
-static LETTER: AtomicU32 = AtomicU32::new(0);
-static SETTINGS: [&amp;AtomicU32; 4] = [&amp;ENABLED, &amp;STRENGTH, &amp;VOLUME, &amp;LETTER];
-static SAVE: AtomicBool = AtomicBool::new(false);
-static WINDOW: AtomicBool = AtomicBool::new(false);
-/// Purple-lib's table, kept by `purplelib_on_register`; null until then, so for the whole run when
-/// Purple-lib is missing.
-static API: AtomicPtr&lt;Api&gt; = AtomicPtr::new(core::ptr::null_mut());
-/// A `Registered`, as `registered` decodes it.
-static REGISTERED: AtomicU32 = AtomicU32::new(0);
-
-/// The table, once Purple-lib has passed one of a version this file can use.
-fn api() -&gt; Option&lt;&amp;'static Api&gt; {
-    // SAFETY: null, or the table `purplelib_on_register` was given, valid for the whole run.
-    unsafe { API.load(Ordering::Acquire).as_ref() }
-}
-
-/// Label pointer arrays. Every string handed to Purple-lib stays valid for the whole run, because
-/// the game's interface keeps the pointers: `c"..."` literals in statics are.
-struct Labels([*const c_char; 3]);
-// SAFETY: pointers to static strings, never written.
-unsafe impl Sync for Labels {}
-static OFF_ON: Labels = Labels([c"Off".as_ptr(), c"On".as_ptr(), core::ptr::null()]);
-static OFF_ON_FR: Labels = Labels([c"Désactivé".as_ptr(), c"Activé".as_ptr(), core::ptr::null()]);
-static LEVELS: Labels = Labels([c"Low".as_ptr(), c"Medium".as_ptr(), c"High".as_ptr()]);
-static OPEN: Labels = Labels([c"Open".as_ptr(), core::ptr::null(), core::ptr::null()]);
+// ANCHOR: labels
+// Every string handed to Purple-lib must stay valid for the whole run, because the game's
+// interface keeps the pointers. `c"..."` literals do.
+static OFF_ON: Labels&lt;2&gt; = Labels::new([c"Off", c"On"]);
+static OFF_ON_FR: Labels&lt;2&gt; = Labels::new([c"Désactivé", c"Activé"]);
+static STRENGTH: Labels&lt;3&gt; = Labels::new([c"Low", c"Medium", c"High"]);
+static OPEN: Labels&lt;1&gt; = Labels::new([c"Open"]);
 static LETTERS: [&amp;CStr; 24] = [
     c"Alpha", c"Beta", c"Gamma", c"Delta", c"Epsilon", c"Zeta", c"Eta", c"Theta", c"Iota", c"Kappa", c"Lambda", c"Mu",
     c"Nu", c"Xi", c"Omicron", c"Pi", c"Rho", c"Sigma", c"Tau", c"Upsilon", c"Phi", c"Chi", c"Psi", c"Omega",
 ];
+// ANCHOR_END: labels
 
-/// The window title, and here also the help topic's title.
-extern "C" fn title(_: *mut c_void, _: u32) -&gt; *const c_char {
+// ---- 2. The page's callbacks -------------------------------------------------------------------
+
+// ANCHOR: title
+/// The page's name in the Mod Options list and its window title. The Help topic uses it too.
+pub extern "C" fn title(_: *mut c_void, _: u32) -&gt; *const c_char {
     c"Example Mod".as_ptr()
 }
+// ANCHOR_END: title
 
-/// Describe one row in the game's language. This example translates only the first row into
-/// French; everything else returns English, which Purple-lib shows in every language.
-extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -&gt; bool {
-    if out.is_null() {
-        return false;
-    }
-    // SAFETY: Purple-lib passes a writable, zeroed OptionRow.
-    let out = unsafe { &amp;mut *out };
+// ANCHOR: row
+/// Describes one row in the game's language. Purple-lib zeroes `out` first, so a labels row fills
+/// only its first four fields. Only the first row has French; the rest is English in every language.
+pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -&gt; bool {
+    // SAFETY: Purple-lib passes a writable, zeroed row.
+    let Some(out) = (unsafe { out.as_mut() }) else { return false };
     let french = language == FRENCH;
-    let labels = |out: &amp;mut OptionRow, name: &amp;CStr, help: Option&lt;&amp;CStr&gt;, labels: &amp;Labels, count: u32| {
-        out.name = name.as_ptr();
-        out.help = help.map_or(core::ptr::null(), CStr::as_ptr);
-        out.labels = labels.0.as_ptr();
-        out.label_count = count;
-    };
     match index {
-        0 if french =&gt; labels(out, c"Activer", Some(c"Active ou désactive l'exemple."), &amp;OFF_ON_FR, 2),
-        0 =&gt; labels(out, c"Enabled", Some(c"Turn the example on or off."), &amp;OFF_ON, 2),
+        0 =&gt; {
+            out.name = if french { c"Activer" } else { c"Enabled" }.as_ptr();
+            out.help = if french { c"Active ou désactive l'exemple." } else { c"Turn the example on or off." }.as_ptr();
+            let labels = if french { &amp;OFF_ON_FR } else { &amp;OFF_ON };
+            out.labels = labels.as_ptr();
+            out.label_count = labels.count();
+        }
         // No help-bar line for this row.
-        1 =&gt; labels(out, c"Strength", None, &amp;LEVELS, 3),
-        // 21 values, shown as 0 + value * 5 and "%": 0% to 100%, stopping at both ends.
+        1 =&gt; {
+            out.name = c"Strength".as_ptr();
+            out.labels = STRENGTH.as_ptr();
+            out.label_count = STRENGTH.count();
+        }
+        // 21 values shown as 0 + value * 5, then "%". It stops at both ends.
         2 =&gt; {
             out.name = c"Volume".as_ptr();
             out.kind = ROW_NUMBERS;
@@ -507,111 +298,114 @@ extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut OptionRow
             out.suffix = c"%".as_ptr();
             out.flags = ROW_NO_WRAP;
         }
-        // 24 values, named by `value_text`; Left on Alpha wraps to Omega.
+        // 24 values named by value_text. Left on Alpha wraps to Omega.
         3 =&gt; {
             out.name = c"Letter".as_ptr();
             out.kind = ROW_TEXT;
             out.value_count = LETTERS.len() as u32;
         }
-        // A opens the mod's own window, through `action`; "Open" shows on the right.
+        // A calls `action`. "Open" shows on the right.
         4 =&gt; {
             out.name = c"Window".as_ptr();
             out.help = c"Opens the example's own window.".as_ptr();
             out.kind = ROW_ACTION;
-            out.labels = OPEN.0.as_ptr();
-            out.label_count = 1;
+            out.labels = OPEN.as_ptr();
+            out.label_count = OPEN.count();
         }
         _ =&gt; return false,
     }
     true
 }
+// ANCHOR_END: row
 
-/// A text row's value: here, the Greek letter at that index.
-extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&gt; *const c_char {
+// ANCHOR: value_text
+/// The text row's value: the Greek letter at that index.
+pub extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&gt; *const c_char {
     match (index, LETTERS.get(value as usize)) {
         (3, Some(letter)) =&gt; letter.as_ptr(),
         _ =&gt; core::ptr::null(),
     }
 }
+// ANCHOR_END: value_text
 
-/// The current value of a row, below its value count.
-extern "C" fn get(_: *mut c_void, index: u32) -&gt; u32 {
+// ANCHOR: get_set
+/// A row's value, below its count.
+pub extern "C" fn get(_: *mut c_void, index: u32) -&gt; u32 {
     SETTINGS.get(index as usize).map_or(0, |s| s.load(Ordering::Relaxed))
 }
 
-/// Apply a value at once. Purple-lib calls this for every step, held steps included, and with the
-/// old value when the player cancels with B, so the mod is always in the state the window shows.
-extern "C" fn set(_: *mut c_void, index: u32, value: u32) {
+/// Applies a value at once. Purple-lib calls this at every step, held steps included, and with the
+/// old value when the player cancels with B. So the mod is always in the state the window shows.
+pub extern "C" fn set(_: *mut c_void, index: u32, value: u32) {
     if let Some(setting) = SETTINGS.get(index as usize) {
         setting.store(value, Ordering::Relaxed);
     }
 }
+// ANCHOR_END: get_set
 
-/// A was pressed on the Window row: open the window your ImGui callback draws.
-extern "C" fn action(_: *mut c_void, index: u32) {
+// ANCHOR: action
+/// A on the Window row opens the window your ImGui callback draws.
+pub extern "C" fn action(_: *mut c_void, index: u32) {
     if index == 4 {
-        WINDOW.store(true, Ordering::Release);
+        WINDOW_OPEN.store(true, Ordering::Release);
     }
 }
 
-/// Whether your window is open; draw it from your ImGui callback while it is.
+/// Whether the window is open, and a way to close it.
 pub fn window_open() -&gt; bool {
-    WINDOW.load(Ordering::Acquire)
+    WINDOW_OPEN.load(Ordering::Acquire)
 }
 pub fn close_window() {
-    WINDOW.store(false, Ordering::Release);
+    WINDOW_OPEN.store(false, Ordering::Release);
+}
+// ANCHOR_END: action
+
+// ANCHOR: closed
+/// The window closed after a change. This runs from Purple-lib's `forge_onUpdate`, so it could save
+/// here. The example flags its own `forge_onUpdate` instead, to keep file access in one place.
+pub extern "C" fn closed(_: *mut c_void) {
+    SAVE_PENDING.store(true, Ordering::Release);
 }
 
-/// Call every frame your window is open, so the game does not react to the buttons it uses.
-pub fn hold_input() {
-    if let Some(api) = api() {
-        (api.hold_input)();
-    }
-}
-
-/// Whether the Options window shows this example's page now; call it every frame from your ImGui
-/// callback.
-pub fn page_shown() -&gt; bool {
-    api().is_some_and(|api| (api.options_shown)(&amp;OPTIONS.0))
-}
-
-/// Whether this example's page's own help screen is open now, covering the page.
-pub fn help_shown() -&gt; bool {
-    api().is_some_and(|api| (api.help_shown)(&amp;OPTIONS.0))
-}
-
-/// The row under the cursor on this example's page, or -1 when the page is not on screen.
-pub fn page_row() -&gt; i32 {
-    api().map_or(-1, |api| (api.options_row)(&amp;OPTIONS.0))
-}
-
-/// The window closed after a change. This runs from Purple-lib's `forge_onUpdate`, so it could
-/// save here; this example flags its own `forge_onUpdate` instead, to keep file access in one place.
-extern "C" fn closed(_: *mut c_void) {
-    SAVE.store(true, Ordering::Release);
-}
-
-/// True once after Mod Options closed with changes; call it from your `forge_onUpdate`.
+/// True once after the window closed with changes.
 pub fn take_save() -&gt; bool {
-    SAVE.swap(false, Ordering::AcqRel)
+    SAVE_PENDING.swap(false, Ordering::AcqRel)
 }
+// ANCHOR_END: closed
 
+// ---- 3. Help topics ----------------------------------------------------------------------------
+
+// ANCHOR: help
+/// The Help topic's two pages, or null past the end.
 static PAGES: [&amp;CStr; 2] = [
     c"Example Mod adds a page under\r\nOptions &gt; Mod Options.",
     c"Its settings apply as soon as you\r\nchange them.",
 ];
-/// One help page, or null past the end.
-extern "C" fn help_page(_: *mut c_void, _: u32, index: u32) -&gt; *const c_char {
+pub extern "C" fn help_page(_: *mut c_void, _: u32, index: u32) -&gt; *const c_char {
     PAGES.get(index as usize).map_or(core::ptr::null(), |p| p.as_ptr())
 }
+// ANCHOR_END: help
 
-/// Read-only records of static data; the null context is never dereferenced.
-pub struct Record&lt;T&gt;(pub T);
-// SAFETY: see above.
-unsafe impl&lt;T&gt; Sync for Record&lt;T&gt; {}
+// ANCHOR: about
+/// The page's own help topic.
+static ABOUT: [&amp;CStr; 2] = [
+    c"Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
+    c"Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+];
+pub extern "C" fn about_title(_: *mut c_void, _: u32) -&gt; *const c_char {
+    c"About the rows".as_ptr()
+}
+pub extern "C" fn about_page(_: *mut c_void, _: u32, index: u32) -&gt; *const c_char {
+    ABOUT.get(index as usize).map_or(core::ptr::null(), |p| p.as_ptr())
+}
+// ANCHOR_END: about
 
-/// The page set Purple-lib copies.
-pub static OPTIONS: Record&lt;Options&gt; = Record(Options {
+// ---- 4. Registration ---------------------------------------------------------------------------
+
+// ANCHOR: records
+/// The records Purple-lib copies. Category 18 is the village and hub Help, and 0 the page's own
+/// help. `open: None` shows the pages.
+pub static OPTIONS: Options = Options {
     size: core::mem::size_of::&lt;Options&gt;() as u32,
     context: core::ptr::null_mut(),
     title: Some(title),
@@ -622,21 +416,8 @@ pub static OPTIONS: Record&lt;Options&gt; = Record(Options {
     closed: Some(closed),
     value_text: Some(value_text),
     action: Some(action),
-});
-static ROW_PAGES: [&amp;CStr; 2] = [
-    c"Volume runs from 0% to 100% in steps\r\nof 5; hold Left or Right to run it.",
-    c"Letter picks one of the 24 Greek\r\nletters; it wraps around.",
-];
-/// One page of the page's own help topic, or null past the end.
-extern "C" fn row_help_page(_: *mut c_void, _: u32, index: u32) -&gt; *const c_char {
-    ROW_PAGES.get(index as usize).map_or(core::ptr::null(), |p| p.as_ptr())
-}
-extern "C" fn row_help_title(_: *mut c_void, _: u32) -&gt; *const c_char {
-    c"About the rows".as_ptr()
-}
-
-/// The help topic Purple-lib copies: in the village and hub Help, showing its pages.
-pub static HELP: Record&lt;Help&gt; = Record(Help {
+};
+pub static HELP: Help = Help {
     size: core::mem::size_of::&lt;Help&gt;() as u32,
     context: core::ptr::null_mut(),
     category: 18,
@@ -644,31 +425,43 @@ pub static HELP: Record&lt;Help&gt; = Record(Help {
     title: Some(title),
     page: Some(help_page),
     open: None,
-});
-/// A topic of the page's own help screen, which the help button opens while the page is on screen
-/// (`purplelib_add_set_help`): category 0.
-pub static SET_HELP: Record&lt;Help&gt; = Record(Help {
+};
+pub static PAGE_HELP: Help = Help {
     size: core::mem::size_of::&lt;Help&gt;() as u32,
     context: core::ptr::null_mut(),
     category: 0,
     page_count: 2,
-    title: Some(row_help_title),
-    page: Some(row_help_page),
+    title: Some(about_title),
+    page: Some(about_page),
     open: None,
-});
+};
+// ANCHOR_END: records
 
-// ---- Registration ----
-
-#[derive(Debug, PartialEq, Eq)]
+// ANCHOR: register
+/// `Waiting`: Purple-lib hasn't called yet. After your second `forge_onUpdate`, that means it isn't
+/// installed, is older than r17 or refused to start. The mod keeps working without it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Registered {
-    /// Purple-lib has not called yet. After your second update: it is not installed, or is older
-    /// than API version 3.
     Waiting,
-    /// Purple-lib is older than `API_VERSION`; nothing was registered.
     OlderVersion,
-    /// Purple-lib refused a record (see the rules above).
     Refused,
     Done,
+}
+static REGISTERED: AtomicU32 = AtomicU32::new(Registered::Waiting as u32);
+
+/// Checks the version, keeps the table and registers the three records. Call it only from
+/// `purplelib_on_register`: registration is open during that call alone.
+/// # Safety
+/// `api` is null or the table Purple-lib passed to `purplelib_on_register`.
+pub unsafe fn register_with(api: *const Api) -&gt; Registered {
+    // An older Purple-lib lacks what this module uses. A newer one is fine.
+    // SAFETY: the caller's contract.
+    let Some(api) = (unsafe { keep(api) }) else { return Registered::OlderVersion };
+    let page = add_options(api, &amp;OPTIONS);
+    // The page's own topic goes after the page.
+    let page_help = page &amp;&amp; add_set_help(api, &amp;OPTIONS, &amp;PAGE_HELP);
+    let help = add_help(api, &amp;HELP);
+    if page &amp;&amp; page_help &amp;&amp; help { Registered::Done } else { Registered::Refused }
 }
 
 /// How the registration went.
@@ -680,33 +473,43 @@ pub fn registered() -&gt; Registered {
         _ =&gt; Registered::Done,
     }
 }
+// ANCHOR_END: register
 
-/// Purple-lib calls this once, from its first `forge_onUpdate`, with its table of functions. It
-/// finds the function by this name in your plugin's symbol table, so the name must be exported.
-/// Registration is open only during this call.
-///
+// ---- 5. Drawing beside the page ----------------------------------------------------------------
+
+// ANCHOR: preview
+/// The row a preview beside the page should show: the cursor's row while the page is on screen and
+/// its own help isn't covering it, or `None` for no preview.
+pub fn preview_row() -&gt; Option&lt;u32&gt; {
+    let api = api()?;
+    if !options_shown(api, &amp;OPTIONS) || help_shown(api, &amp;OPTIONS) {
+        return None;
+    }
+    options_row(api, &amp;OPTIONS)
+}
+// ANCHOR_END: preview
+
+// ---- What the plugin exports -------------------------------------------------------------------
+
+// ANCHOR: exports
+/// Purple-lib calls this once, from its first `forge_onUpdate`, with its table. It finds the
+/// function by this name in your plugin's symbol table.
 /// # Safety
-/// `api` is null or Purple-lib's table, which stays valid for the whole run.
+/// `api` is null or Purple-lib's table, which stays valid for as long as the game runs.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn purplelib_on_register(api: *const Api) {
-    // SAFETY: the caller's contract. `version` is the table's first word in every version.
-    let Some(table) = (unsafe { api.as_ref() }) else { return };
-    if table.version &lt; API_VERSION {
-        REGISTERED.store(1, Ordering::Release);
-        return;
-    }
-    API.store(api.cast_mut(), Ordering::Release);
-    let options = (table.add_options)(&amp;OPTIONS.0);
-    // The page's help topics go after the page itself.
-    let help = (table.add_help)(&amp;HELP.0) &amp;&amp; options &amp;&amp; (table.add_set_help)(&amp;OPTIONS.0, &amp;SET_HELP.0);
-    REGISTERED.store(if options &amp;&amp; help { 3 } else { 2 }, Ordering::Release);
-}</code></pre>
+    // SAFETY: the caller's contract.
+    let result = unsafe { register_with(api) };
+    REGISTERED.store(result as u32, Ordering::Release);
+    // Log `registered()` with forge-rs's `log` macros.
+}
+// ANCHOR_END: exports</code></pre>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../examples-code/cpp.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../examples-code/rust-bindings.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -717,7 +520,7 @@ pub unsafe extern "C" fn purplelib_on_register(api: *const Api) {
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../examples-code/cpp.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../examples-code/rust-bindings.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
@@ -747,6 +550,7 @@ pub unsafe extern "C" fn purplelib_on_register(api: *const Api) {
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

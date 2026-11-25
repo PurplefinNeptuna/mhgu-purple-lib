@@ -669,7 +669,7 @@ fn every_copy_of_the_export_list_names_the_same_functions() {
     let header = &header[..header.find("```\n").unwrap()];
     assert!(header.contains(&format!("void {client}(const PurpleLibApi *api);")), "API.md header");
     assert!(doc.contains(&format!("API version {}", api::API_VERSION)));
-    for path in ["examples/cpp/purplelib.h", "examples/cpp/example.cpp", "examples/rust/purple_lib_client.rs"] {
+    for path in ["examples/cpp/purplelib.h", "examples/cpp/example.cpp", "examples/rust/purplelib.rs", "examples/rust/example.rs"] {
         let found = names(&file(path));
         assert!(found.contains(&client) && found.is_subset(&all), "{path}: {found:?}");
     }

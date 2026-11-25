@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Your own window - Purple-lib</title>
+        <title>Versions - Purple-lib</title>
 
 
         <!-- Custom HTML head -->
@@ -175,36 +175,25 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="your-own-window"><a class="header" href="#your-own-window">Your own window</a></h1>
-<p>An <a href="../callbacks/page.html#action">action row</a> or a help topic’s <a href="../callbacks/help.html#open"><code>open</code></a>
-can open a window of your own, usually an ImGui window drawn from your <code>forge_onImGuiFreeRender</code>.
-It is drawn on top of the Options window.</p>
-<h2 id="hold-the-input"><a class="header" href="#hold-the-input">Hold the input</a></h2>
-<p>While the window is open, call <a href="../functions/hold-input.html"><code>hold_input</code></a> every frame. The game
-then ignores the controller, so the Options window and the game behind it stay still while the
-player uses your window. Stop calling it when the window closes.</p>
-<h2 id="read-the-buttons-with-forges-input"><a class="header" href="#read-the-buttons-with-forges-input">Read the buttons with Forge’s input</a></h2>
-<p>Read your window’s buttons with Forge’s input: <code>forge_input_isDown</code> in <code>forge/input.h</code>, or
-<code>forge::input::Input</code> in Rust. Don’t rely on ImGui’s controller navigation. On MHGURecomp, ImGui
-gets no controller input while its overlay (its settings or the Forge menu) is closed, so a window
-that depends on ImGui’s navigation can’t be used there with a controller. Forge’s input works on
-every host.</p>
-<p>Keep your own copy of last frame’s buttons and compare, so that a press is neither repeated nor
-missed when game updates and drawn frames don’t line up. On the first frame, count every button
-that is already down as seen, so the A that opened the window doesn’t also close it.</p>
-<h2 id="leave-y-out-of-your-controls"><a class="header" href="#leave-y-out-of-your-controls">Leave Y out of your controls</a></h2>
-<p>Original Forge, on the Switch, Eden and Ryujinx, feeds the controller to ImGui’s navigation every
-frame, whether its menu is open or not, and Y is ImGui’s menu key. A tap on Y toggles the focused
-window’s menu layer. Holding Y opens ImGui’s window switcher, where L and R move the focus to
-another window, yours included. <code>hold_input</code> doesn’t stop this, because ImGui reads Forge’s input
-rather than the game’s. On MHGURecomp, Y does nothing in your window while ImGui’s overlay is
-closed.</p>
-<h2 id="a-preview-beside-your-page"><a class="header" href="#a-preview-beside-your-page">A preview beside your page</a></h2>
-<p>A window that only shows something beside your page, such as a preview of your settings, takes no
-input, so it needs no <code>hold_input</code>. Draw it while <a href="../functions/options-shown.html"><code>options_shown</code></a>
-is true and <a href="../functions/help-shown.html"><code>help_shown</code></a> is false, and use
-<a href="../functions/options-row.html"><code>options_row</code></a> to show what the row under the cursor changes. Give it
-ImGui’s <code>NoInputs</code> and <code>NoFocusOnAppearing</code> flags, so it never takes ImGui’s focus or input.</p>
+                        <h1 id="versions"><a class="header" href="#versions">Versions</a></h1>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Purple-lib</th><th>API version</th><th>What it has</th></tr>
+</thead>
+<tbody>
+<tr><td>r21 and later</td><td>4</td><td>Everything in this book; <code>language</code> is 6 with a Korean patch</td></tr>
+<tr><td>r19, r20</td><td>4</td><td>Everything in this book; a Korean patch shows as English</td></tr>
+<tr><td>r17, r18</td><td>3</td><td>Everything except <a href="../functions/help-shown.html"><code>help_shown</code></a>; lower topic limits in r17</td></tr>
+<tr><td>r16 and earlier</td><td>none</td><td>Never calls <code>purplelib_on_register</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>A later version only adds entries at the end of the table and fields at the end of a record, and
+Purple-lib reads a record by its <code>size</code>. So a plugin built for version 4 keeps working with later
+Purple-lib releases.</p>
+<p><a href="../manual/preview.html#supporting-purple-lib-r17-and-r18">Supporting Purple-lib r17 and r18</a>
+shows how to register with version 3 as well. <a href="limits.html">Limits</a> lists r17’s lower limits.</p>
 
                     </main>
 
@@ -257,6 +246,7 @@ ImGui’s <code>NoInputs</code> and <code>NoFocusOnAppearing</code> flags, so it
         <script src="../book.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="../theme/tabs.js"></script>
 
 
 

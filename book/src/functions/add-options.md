@@ -1,28 +1,36 @@
 # add_options
 
-```c
-bool (*add_options)(const PurpleLibOptions *options);   /* api->add_options */
+<!-- check: copy -->
+```cpp
+bool (*add_options)(const PurpleLibOptions *options);   // api->add_options, purplelib_add_options
 ```
 
-Adds one page to Mod Options. The page's settings, their names and how they are shown all come
-from the callbacks in `options`.
+<!-- check: copy -->
+```rust
+pub fn add_options(api: &Api, options: &'static Options) -> bool   // purplelib.rs
+```
+
+Adds one page to Mod Options. The page's settings, their names and how they show all come from
+the callbacks in `options`.
+
+Used in: [Getting started](../manual/getting-started.md), [A Mod Options page](../manual/page.md).
 
 ## Parameters
 
-| Name | Type | Description |
-| --- | --- | --- |
-| `options` | `const PurpleLibOptions *` | Your page: its size, context, row count and callbacks. See [PurpleLibOptions](../records/options.md). |
+| Name | C++ | Rust | Description |
+| --- | --- | --- | --- |
+| `options` | `const PurpleLibOptions *` | `&'static Options` | Your page: its size, context, row count and callbacks. See [PurpleLibOptions](../records/options.md). |
 
 ## Returns
 
 `true` when Purple-lib accepted the page, `false` when it refused it. It refuses when:
 
-- `options` is `NULL` or not aligned to 4 bytes;
+- `options` is null or not aligned to 4 bytes;
 - `size` is smaller than `sizeof(PurpleLibOptions)` in this header (40 on the Switch);
-- `title`, `row`, `get` or `set` is `NULL`;
+- `title`, `row`, `get` or `set` is null;
 - `row_count` is outside 1 to 255;
 - 128 pages are already registered, counting every mod;
-- registration has closed (you called it outside `purplelib_on_register`);
+- registration has closed, because you called it outside `purplelib_on_register`;
 - a page was already added from the same `options` address.
 
 ## When to call
@@ -32,19 +40,19 @@ Only inside [`purplelib_on_register`](on-register.md).
 ## Notes
 
 Purple-lib copies the record, but it also uses its address to tell your pages apart. Keep each
-page's `PurpleLibOptions` at an address that doesn't change, such as a `static` or global, and
-pass that same address to [`add_set_help`](add-set-help.md), [`options_shown`](options-shown.md),
+page's record at an address that doesn't change, such as a `static` or a global. Pass that same
+address to [`add_set_help`](add-set-help.md), [`options_shown`](options-shown.md),
 [`options_row`](options-row.md) and [`help_shown`](help-shown.md). A mod can add several pages,
-each with its own record.
+each with its own record. In Rust, the `&'static` keeps the record in place.
 
 Purple-lib checks the page again right after `purplelib_on_register` returns, by calling your
 `title` and every `row` once. It drops the page, with a warning in its log, when:
 
-- `title` returns `NULL`;
-- `row` returns `false` or describes a row that breaks the rules in
+- `title` returns null;
+- `row` returns `false`, or describes a row that breaks the rules in
   [PurpleLibOptionRow](../records/option-row.md);
-- one of a labels row's labels is `NULL`;
-- a text row has no `value_text`, or `value_text` returns `NULL` for the row's first or last value;
+- one of a labels row's labels is null;
+- a text row has no `value_text`, or `value_text` returns null for the row's first or last value;
 - an action row has no `action`.
 
 After that check, each row's kind, its label or value count and whether it wraps must stay the
@@ -53,24 +61,44 @@ same for the rest of the run. A row that later comes back different is drawn bla
 ## Example
 
 <!-- check: uses title row get set closed -->
-```c
-static const PurpleLibOptions OPTIONS = {
-    .size = sizeof(PurpleLibOptions),
-    .context = NULL,
-    .title = title,
-    .row_count = 3,
-    .row = row,
-    .get = get,
-    .set = set,
-    .closed = closed,      /* optional */
-    .value_text = NULL,    /* needed only for text rows */
-    .action = NULL,        /* needed only for action rows */
+```cpp
+// In order: size, context, title, row count, row, get, set, closed, value_text, action.
+// closed is optional; value_text and action are needed only for text and action rows.
+const PurpleLibOptions OPTIONS = {
+    sizeof(PurpleLibOptions), nullptr, title, 3, row, get, set, closed, nullptr, nullptr,
 };
 
-void purplelib_on_register(const PurpleLibApi *api) {
-    if (api == NULL || api->version < PURPLELIB_API_VERSION) return;
+extern "C" void purplelib_on_register(const PurpleLibApi *api) {
+    if (!api || api->version < PURPLELIB_API_VERSION) return;
     if (!api->add_options(&OPTIONS)) {
-        /* Refused: log it. Your mod keeps working with its own settings file. */
+        // Refused: log it. Your mod keeps working with its own settings file.
+    }
+}
+```
+
+```rust
+// closed is optional; value_text and action are needed only for text and action rows.
+static OPTIONS: Options = Options {
+    size: core::mem::size_of::<Options>() as u32,
+    context: core::ptr::null_mut(),
+    title: Some(title),
+    row_count: 3,
+    row: Some(row),
+    get: Some(get),
+    set: Some(set),
+    closed: Some(closed),
+    value_text: None,
+    action: None,
+};
+
+/// # Safety
+/// `api` is null or Purple-lib's table.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn purplelib_on_register(api: *const Api) {
+    // SAFETY: the caller's contract.
+    let Some(api) = (unsafe { keep(api) }) else { return };
+    if !add_options(api, &OPTIONS) {
+        // Refused: log it. Your mod keeps working with its own settings file.
     }
 }
 ```

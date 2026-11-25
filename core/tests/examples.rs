@@ -1,24 +1,31 @@
-//! The API examples (`examples/`): the Rust example registers through the real checks, and through
-//! a table built as Purple-lib builds its own.
+//! The API examples (`examples/`): the Rust bindings and example register through the real checks,
+//! and through a table built as Purple-lib builds its own.
 use purple_lib_core::api::{self, Help, OptionRow, Options, Registry};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-#[path = "../../examples/rust/purple_lib_client.rs"]
+#[path = "../../examples/rust/purplelib.rs"]
 #[allow(dead_code)]
-mod client;
+mod purplelib;
+#[path = "../../examples/rust/example.rs"]
+#[allow(dead_code)]
+mod example;
 
 /// The example's records, read as Purple-lib reads them (same layout, its own types).
+fn read<T: Copy>(record: &impl Sized) -> T {
+    unsafe { *(record as *const _ as *const T) }
+}
 fn client_options() -> Options {
-    unsafe { *(&client::OPTIONS.0 as *const client::Options as *const Options) }
+    read(&example::OPTIONS)
 }
 fn client_help() -> Help {
-    unsafe { *(&client::HELP.0 as *const client::Help as *const Help) }
+    read(&example::HELP)
 }
 
 #[test]
 fn the_rust_example_registers_through_the_real_checks() {
     let (options, help) = (client_options(), client_help());
     assert!(api::options_acceptable(&options) && api::help_acceptable(&help));
-    let set_help = unsafe { *(&client::SET_HELP.0 as *const client::Help as *const Help) };
+    let set_help: Help = read(&example::PAGE_HELP);
     assert!(api::set_help_acceptable(&set_help), "the page's own help topic");
     let registry: Registry<Options, 16> = Registry::new();
     assert_eq!(registry.add(options, 0x1000, api::options_acceptable(&options)), Ok(0));
@@ -60,15 +67,20 @@ extern "C" fn table_add_set_help(options: *const Options, help: *const Help) -> 
     TABLE_SETS.find(options as usize as u32).is_some()
         && TABLE_TOPICS.add(record, 0, api::set_help_acceptable(&record)).is_ok()
 }
-extern "C" fn table_hold_input() {}
+/// What the fake table was asked: how many `hold_input` calls, and whether the page's help is open.
+static HOLDS: AtomicU32 = AtomicU32::new(0);
+static HELP_OPEN: AtomicBool = AtomicBool::new(false);
+extern "C" fn table_hold_input() {
+    HOLDS.fetch_add(1, Ordering::Relaxed);
+}
 extern "C" fn table_options_shown(options: *const Options) -> bool {
     TABLE_SETS.find(options as usize as u32).is_some()
 }
-extern "C" fn table_options_row(_: *const Options) -> i32 {
-    4
+extern "C" fn table_options_row(options: *const Options) -> i32 {
+    if TABLE_SETS.find(options as usize as u32).is_some() { 4 } else { -1 }
 }
 extern "C" fn table_help_shown(_: *const Options) -> bool {
-    true
+    HELP_OPEN.load(Ordering::Relaxed)
 }
 
 #[test]
@@ -83,19 +95,41 @@ fn the_rust_example_registers_when_called_with_the_table() {
         add_set_help: table_add_set_help,
         help_shown: table_help_shown,
     };
-    assert_eq!(client::registered(), client::Registered::Waiting);
-    assert!(!client::page_shown() && client::page_row() == -1, "nothing before the call");
-    // An older Purple-lib: nothing registered, nothing kept.
+    let as_client = |table: &'static api::Api| table as *const api::Api as *const purplelib::Api;
+    assert_eq!(example::registered(), example::Registered::Waiting);
+    assert!(purplelib::api().is_none() && example::preview_row().is_none(), "nothing before the call");
+    // An older Purple-lib or none: nothing registered, nothing kept.
     let (older, current) = (Box::leak(Box::new(table(api::API_VERSION - 1))), Box::leak(Box::new(table(api::API_VERSION))));
-    unsafe { client::purplelib_on_register(older as *const api::Api as *const client::Api) };
-    assert_eq!(client::registered(), client::Registered::OlderVersion);
-    assert_eq!((TABLE_SETS.len(), client::page_shown()), (0, false));
-    unsafe { client::purplelib_on_register(current as *const api::Api as *const client::Api) };
-    assert_eq!(client::registered(), client::Registered::Done);
+    unsafe { example::purplelib_on_register(core::ptr::null()) };
+    assert_eq!(example::registered(), example::Registered::OlderVersion);
+    unsafe { example::purplelib_on_register(as_client(older)) };
+    assert_eq!(example::registered(), example::Registered::OlderVersion);
+    assert_eq!((TABLE_SETS.len(), purplelib::api().is_none()), (0, true));
+    unsafe { example::purplelib_on_register(as_client(current)) };
+    assert_eq!(example::registered(), example::Registered::Done);
     assert_eq!((TABLE_SETS.len(), TABLE_TOPICS.len()), (1, 2), "one page, a help topic and a page help topic");
-    assert!(client::page_shown() && client::page_row() == 4, "the kept table answers");
-    assert!(client::help_shown(), "a version 4 table answers help_shown");
-    client::hold_input();
-    assert_eq!(client::API_VERSION, api::API_VERSION);
-    assert_eq!(core::mem::size_of::<client::Api>(), core::mem::size_of::<api::Api>());
+    // The kept table answers through the bindings, and the preview hides under the page's help.
+    let api = purplelib::api().expect("kept");
+    assert_eq!(example::preview_row(), Some(4));
+    HELP_OPEN.store(true, Ordering::Relaxed);
+    assert!(purplelib::help_shown(api, &example::OPTIONS) && example::preview_row().is_none());
+    purplelib::hold_input(api);
+    assert_eq!(HOLDS.load(Ordering::Relaxed), 1);
+    assert_eq!(purplelib::PURPLELIB_API_VERSION, api::API_VERSION);
+    assert_eq!(core::mem::size_of::<purplelib::Api>(), core::mem::size_of::<api::Api>());
+}
+
+/// The window and save flags the callbacks set, as the Forge callbacks read them.
+#[test]
+fn the_rust_example_flags_its_window_and_its_save() {
+    let options = client_options();
+    assert!(!example::window_open() && !example::take_save());
+    (options.action.unwrap())(options.context, 3);
+    assert!(!example::window_open(), "only the Window row opens it");
+    (options.action.unwrap())(options.context, 4);
+    assert!(example::window_open());
+    example::close_window();
+    assert!(!example::window_open());
+    (options.closed.unwrap())(options.context);
+    assert!(example::take_save() && !example::take_save(), "once per close");
 }

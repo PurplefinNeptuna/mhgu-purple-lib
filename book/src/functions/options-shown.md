@@ -1,17 +1,25 @@
 # options_shown
 
-```c
-bool (*options_shown)(const PurpleLibOptions *options);   /* api->options_shown */
+<!-- check: copy -->
+```cpp
+bool (*options_shown)(const PurpleLibOptions *options);   // api->options_shown, purplelib_options_shown
+```
+
+<!-- check: copy -->
+```rust
+pub fn options_shown(api: &Api, options: &Options) -> bool   // purplelib.rs
 ```
 
 Tells you whether the Options window is showing your page right now. Use it to draw something
 beside the page, such as a live preview of your settings.
 
+Used in: [A preview beside the page](../manual/preview.md).
+
 ## Parameters
 
-| Name | Type | Description |
-| --- | --- | --- |
-| `options` | `const PurpleLibOptions *` | The page to ask about. Pass the same address you gave [`add_options`](add-options.md). A mod with several pages can ask about each one. |
+| Name | C++ | Rust | Description |
+| --- | --- | --- | --- |
+| `options` | `const PurpleLibOptions *` | `&Options` | The page to ask about. Pass the same address you gave [`add_options`](add-options.md). A mod with several pages can ask about each one. |
 
 ## Returns
 
@@ -28,18 +36,28 @@ thread.
 
 ## Notes
 
-`set` has already applied each change by the next frame, so a preview that reads your settings
-always matches the page. A preview that only draws takes no input, so don't call
+`set` has applied each change by the next frame, so a preview that reads your settings always
+matches the page. A preview that only draws takes no input, so don't call
 [`hold_input`](hold-input.md) for it.
 
 ## Example
 
 <!-- check: uses g_api OPTIONS -->
-```c
-void forge_onImGuiFreeRender(void) {
+```cpp
+extern "C" void forge_onImGuiFreeRender() {
     if (g_api && g_api->options_shown(&OPTIONS) && !g_api->help_shown(&OPTIONS)) {
-        int32_t row = g_api->options_row(&OPTIONS);
-        /* Draw the preview here, for example highlighting what `row` changes. */
+        // Draw the preview here.
+    }
+}
+```
+
+```rust
+#[unsafe(no_mangle)]
+#[allow(non_snake_case)]
+pub extern "C" fn forge_onImGuiFreeRender() {
+    let Some(api) = api() else { return };
+    if options_shown(api, &OPTIONS) && !help_shown(api, &OPTIONS) {
+        // Draw the preview here.
     }
 }
 ```

@@ -1,0 +1,22 @@
+# Constants
+
+The numbers the API uses, and where each is explained.
+
+| What | Values | Page |
+| --- | --- | --- |
+| Row kinds | 0 labels, 1 numbers, 2 text, 3 action | [Row kinds](../records/option-row.md#row-kinds) |
+| Row flags | 1 stop at both ends instead of wrapping | [Wrapping](../records/option-row.md#wrapping) |
+| Languages | 2 to 8; any other value is English | [Languages](languages.md) |
+| Help screens | 1 to 18 for `add_help`, 0 for `add_set_help` | [Help screens](help-screens.md) |
+| API version | 4 | [Versions](versions.md) |
+
+The names in code:
+
+| C++ (`purplelib.h`) | Rust (`purplelib.rs`) |
+| --- | --- |
+| `PURPLELIB_ROW_LABELS`, `_NUMBERS`, `_TEXT`, `_ACTION` | `ROW_LABELS`, `ROW_NUMBERS`, `ROW_TEXT`, `ROW_ACTION` |
+| `PURPLELIB_ROW_NO_WRAP` | `ROW_NO_WRAP` |
+| `PURPLELIB_FRENCH` and the other language names | `FRENCH` and the other language names |
+| `PURPLELIB_API_VERSION` | `PURPLELIB_API_VERSION` |
+
+Help screens have no names in code: use the number.
