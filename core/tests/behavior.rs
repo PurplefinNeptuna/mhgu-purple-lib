@@ -205,6 +205,7 @@ fn options(rows: u32) -> Options {
         closed: None,
         value_text: None,
         action: None,
+        value_help: None,
     }
 }
 fn help(category: u32, pages: u32) -> Help {
@@ -460,15 +461,16 @@ fn a_record_is_read_by_its_size() {
         record: Options,
         added: [usize; 2],
     }
-    let size = core::mem::size_of::<Options>();
-    assert_eq!((api::OPTIONS_MIN_SIZE, api::HELP_MIN_SIZE), (size, core::mem::size_of::<Help>()));
+    // Version 5 added fields after version 2's 40 bytes; the least accepted stays at version 2's.
+    assert!(api::OPTIONS_MIN_SIZE < core::mem::size_of::<Options>());
+    assert_eq!(api::HELP_MIN_SIZE, core::mem::size_of::<Help>());
     let mut later = Later { record: options(5), added: [usize::MAX; 2] };
     later.record.size = core::mem::size_of::<Later>() as u32;
     let read = unsafe { api::read_record(&later.record, api::OPTIONS_MIN_SIZE) }.unwrap();
     assert_eq!((read.row_count, read.size as usize), (5, core::mem::size_of::<Later>()));
     assert!(api::options_acceptable(&read), "a later, longer record registers");
     let mut short = options(5);
-    short.size = size as u32 - 4;
+    short.size = api::OPTIONS_MIN_SIZE as u32 - 4;
     assert!(unsafe { api::read_record(&short, api::OPTIONS_MIN_SIZE) }.is_none());
     assert!(unsafe { api::read_record(core::ptr::null::<Options>(), api::OPTIONS_MIN_SIZE) }.is_none());
     let unaligned = (&later.record as *const Options as usize + 1) as *const Options;

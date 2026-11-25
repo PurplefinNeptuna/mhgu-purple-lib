@@ -357,7 +357,7 @@ fn before_editing(set: usize, index: u32) -> Option<u32> {
 extern "C" fn v_redraw(this: u32) {
     native::base_redraw(this);
     if picker::picking().is_some() {
-        picker::help_line();
+        picker::help_line(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
         return;
     }
     if !navigation::in_set() {

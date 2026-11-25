@@ -14,6 +14,8 @@ pub const MAX_VALUES: u32 = 65535;
 pub const CURRENT: u32 = 1;
 /// Bytes of one value text in Purple-lib's buffers, the terminating NUL included.
 pub const TEXT_BYTES: usize = 64;
+/// Bytes of the copied help line of a picker list value, the terminating NUL included.
+pub const HELP_BYTES: usize = 128;
 /// Menu-view pad bits (`sFestaPad` +0x6bfc pressed, +0x6c34 repeat): D-pad Left and Right, the
 /// bits the window's update steps on (`0x5e5a24`, `0x5e5a2c`).
 pub const PAD_LEFT: u32 = 0x80;
@@ -105,8 +107,8 @@ impl Range {
 
 /// Copy `text` into `out` with a terminating NUL, cut at a UTF-8 character boundary when it does
 /// not fit. Returns the bytes written before the NUL.
-pub fn copy_text(text: &[u8], out: &mut [u8; TEXT_BYTES]) -> usize {
-    let mut length = text.len().min(TEXT_BYTES - 1);
+pub fn copy_text<const N: usize>(text: &[u8], out: &mut [u8; N]) -> usize {
+    let mut length = text.len().min(N - 1);
     // A continuation byte (10xxxxxx) at the cut means a character would be split.
     while length > 0 && length < text.len() && text[length] & 0xc0 == 0x80 {
         length -= 1;

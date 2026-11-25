@@ -9,7 +9,9 @@ use crate::{navigation, rows};
 use core::sync::atomic::{AtomicU32, Ordering};
 use purple_lib_core::api::{OptionRow, Options};
 use purple_lib_core::pages;
-use purple_lib_core::values::Shape;
+use core::cell::UnsafeCell;
+use core::ffi::CStr;
+use purple_lib_core::values::{self, Shape, HELP_BYTES};
 
 /// The set row the list is for, plus 1; 0 while no list is on screen.
 static PICK: AtomicU32 = AtomicU32::new(0);
@@ -50,12 +52,30 @@ pub fn describe(record: u32, page: u32, row: u32) {
     }
 }
 
-/// The row's help line, as on the set.
-pub fn help_line() {
-    if let Some((_, _, _, row, _)) = picked() {
-        if !row.help.is_null() {
-            native::help_line_raw(row.help);
-        }
+/// The copied help line of the value under the cursor. The help bar keeps the pointer, so the copy
+/// lives here; only the game's redraw writes it, right before handing it to the bar.
+struct Line(UnsafeCell<[u8; HELP_BYTES]>);
+// SAFETY: see above.
+unsafe impl Sync for Line {}
+static LINE: Line = Line(UnsafeCell::new([0; HELP_BYTES]));
+
+/// The help line for list row (page, row): the set's `value_help` for that value, copied, or the
+/// row's own help when there is none.
+pub fn help_line(page: u32, row: u32) {
+    let Some((_, options, index, described, shape)) = picked() else { return };
+    let value = pages::row_index(page, row) as u32;
+    let help = match options.value_help {
+        Some(help) if value < shape.count => help(options.context, registry::language(), index, value),
+        _ => core::ptr::null(),
+    };
+    if !help.is_null() {
+        // SAFETY: game thread only, as `Line` says; the mod's string is NUL-terminated and valid
+        // until its next call.
+        let line = unsafe { &mut *LINE.0.get() };
+        values::copy_text(unsafe { CStr::from_ptr(help) }.to_bytes(), line);
+        native::help_line_raw(line.as_ptr().cast());
+    } else if !described.help.is_null() {
+        native::help_line_raw(described.help);
     }
 }
 

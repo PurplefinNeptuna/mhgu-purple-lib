@@ -148,6 +148,10 @@ pub struct Options {
     /// Required when a row is `ROW_ACTION`: A was pressed on row `index`. Called from Purple-lib's
     /// `forge_onUpdate`.
     pub action: Option<extern "C" fn(context: *mut c_void, index: u32)>,
+    /// Version 5, optional: the help line for value `value` of row `index` while that row's picker
+    /// list is open, or null for the row's own help. Called inside the game's redraw; copied at
+    /// once, so the string need only last until the next call.
+    pub value_help: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, value: u32) -> *const c_char>,
 }
 
 /// A help topic added after the game's topics in one help category.
@@ -171,7 +175,9 @@ pub struct Help {
 
 #[cfg(target_pointer_width = "32")]
 const _: () = assert!(
-    core::mem::size_of::<Options>() == 40 && core::mem::size_of::<Help>() == 28 && core::mem::size_of::<OptionRow>() == 40
+    core::mem::size_of::<Options>() == 44
+        && core::mem::size_of::<Help>() == 28
+        && core::mem::size_of::<OptionRow>() == 40
 );
 
 /// Where a version 2 record ends, the least `size` accepted: 40 and 28 bytes on the Switch. These
