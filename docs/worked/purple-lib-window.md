@@ -4,8 +4,10 @@ Worked example from `mods/purple-lib/`. Game facts it rests on are in `mhgu-unde
 
 ## Hooks
 
-Thirteen Forge entry hooks. They act only while some mod's Mod Options set passed the check (the
-submenu) or for added help topics; otherwise each passes straight through. Each runs the original once with its own arguments and only reads or
+Thirteen Forge entry hooks. The submenu hooks act once the window copy is built. Mod Options is
+enabled only while some mod's set passed the check, and greyed otherwise (fill writes its enabled
+byte; the help reader writes `text::NO_MOD_OPTIONS_HELP`). The help hooks act for added topics.
+Otherwise each passes straight through. Each runs the original once with its own arguments and only reads or
 writes around it, so each may stack on another plugin's hook (WishFinder hooks the sizers, fills
 and help reader too, gated on top index 5). The installer's whitelist adds two displaced forms the
 template lacked: data processing with an immediate and no `pc` operand (`sub r1, r1, #4` at

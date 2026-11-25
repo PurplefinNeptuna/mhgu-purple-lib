@@ -108,7 +108,7 @@ fn freeze() {
         );
     }
     if summary.sets == 0 {
-        log::info!("{TAG} no Mod Options registered; Options opens the game's Options");
+        log::info!("{TAG} no Mod Options registered; Mod Options shows greyed");
     } else {
         log::info!("{TAG} Mod Options: {} sets, {} topics in their own help", summary.sets, summary.set_topics);
     }

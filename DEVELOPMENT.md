@@ -1,8 +1,8 @@
 # Purple-lib: development
 
-**Current state.** r23 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r23/`, not run
-yet. It adds picker lists, the row flag `ROW_LIST` (API version 5), and ships `manifest.json`.
-The last accepted build is r22, working on Eden and MHGURecomp 0.17.5 with its game actions on;
+**Current state.** r24 is in DEVELOPMENT, not run yet. It shows Mod Options greyed, with a help
+line, when no mod added a set. It also carries r23's picker lists (`ROW_LIST`, API version 5),
+untested too; r23's candidate stays in `build/purple-lib/candidates/r23/`. The last accepted build is r22, working on Eden and MHGURecomp 0.17.5 with its game actions on;
 its candidate stays in `build/purple-lib/candidates/r22/`. Purple-lib Tester
 (`mods/purple-lib-tester`, r15 for the picker lists), Please do Better
 (`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, this workspace's version 4 user)

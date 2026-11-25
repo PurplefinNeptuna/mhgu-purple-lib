@@ -21,8 +21,7 @@ supports it, such as Please do Better.
 
 ## Usage
 
-When at least one installed mod uses Purple-lib, choosing **Options** in the start menu opens a
-small menu with two rows:
+Choosing **Options** in the start menu opens a small menu with two rows:
 
 - **Options** opens the game's Options as before.
 - **Mod Options** opens the same window on a list of your mods, one row each. Choose a mod to
@@ -58,7 +57,9 @@ Mods can also add topics to a help screen. They appear after the game's own topi
 them. Some topics open the mod's own window instead and close the help.
 
 Purple-lib has no settings of its own and adds no Plugin UI panel. If no installed mod uses it,
-Options opens the game's Options directly.
+**Mod Options** is greyed out, and its help line says Purple-lib works but no mod has added
+settings. If **Options** opens the game's Options with no **Mod Options** row at all, Purple-lib
+did not load: check that it is enabled, then look for `[purple-lib]` lines in the emulator's log.
 
 ## Update and removal
 

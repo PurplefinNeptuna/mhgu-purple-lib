@@ -1,6 +1,6 @@
-//! Hook detours: while some mod has registered a Mod Options set, Options becomes a two-row
-//! submenu {Options, Mod Options} in the village/hub and quest start menus, and the Options runner
-//! opens the window with the vtable its row needs. Each detour runs the original once with its own
+//! Hook detours: Options becomes a two-row submenu {Options, Mod Options} in the village/hub and
+//! quest start menus, and the Options runner opens the window with the vtable its row needs. With no
+//! mod's set, Mod Options is still shown, greyed, so the player sees Purple-lib is running. Each detour runs the original once with its own
 //! arguments and only reads or writes around it.
 use crate::hooks::original;
 use crate::native::{self, base};
@@ -10,16 +10,19 @@ use core::sync::atomic::Ordering;
 use purple_lib_core::events::Event;
 use purple_lib_core::{menu::*, signatures::*};
 
-use purple_lib_core::text::{self, MOD_OPTIONS, MOD_OPTIONS_HELP};
+use purple_lib_core::text::{self, MOD_OPTIONS, MOD_OPTIONS_HELP, NO_MOD_OPTIONS_HELP};
 
 fn language() -> usize {
     text::language_index(crate::registry::language())
 }
 
-/// Hooks act once installed, and only when Mod Options has a set to show; otherwise Options opens
-/// the game's Options as without Purple-lib.
+/// The submenu is added once the hooks and the window copy are in place, sets or not.
+fn installed() -> bool {
+    ACTIVE.load(Ordering::Acquire) && window::ready()
+}
+/// Mod Options opens only when it has a set to show.
 fn active() -> bool {
-    ACTIVE.load(Ordering::Acquire) && window::available()
+    installed() && window::available()
 }
 fn menu_of(menu: u32) -> Option<Menu> {
     Menu::from_vtable(word(menu).wrapping_sub(base()))
@@ -44,7 +47,7 @@ macro_rules! call_original {
 /// own `0x670098` as the native sizers size theirs.
 fn sizer(hook: usize, menu: u32, index: u32) -> u32 {
     let has = call_original!(hook, fn(u32, u32) -> u32, menu, index);
-    if !active() || has != 0 {
+    if !installed() || has != 0 {
         return has;
     }
     let kind = menu_of(menu);
@@ -68,11 +71,13 @@ pub extern "C" fn quest_sizer(menu: u32, index: u32) -> u32 {
 
 /// Slot 0x9c after it copied its default entry over every row: row 0 is the game's Options row as
 /// the top list shows it (enabled byte, text, help entry), row 1 Mod Options with help flag 0xff,
-/// whose line `submenu_help` writes. The top list's help array is written for every top row by the
+/// whose line `submenu_help` writes. Row 1 is enabled only when a set passed the check. A on a
+/// disabled row plays tone 3 and never calls the runner: `0x66fc30` asks slot 0x98 `0x66fdf8`, which
+/// returns the enabled byte. The submenu draw loop `0x62c4d4` reads the same byte for each row. The top list's help array is written for every top row by the
 /// game's fill, so the top count bounds both.
 fn fill(hook: usize, menu: u32) {
     call_original!(hook, fn(u32), menu);
-    if !active() || options_menu(menu).is_none() {
+    if !installed() || options_menu(menu).is_none() {
         return;
     }
     let (rows, help, top) = (word(menu + SUB_ROWS), word(menu + SUB_HELP), word(menu + MENU_TOP));
@@ -87,7 +92,7 @@ fn fill(hook: usize, menu: u32) {
     for offset in (4..12).step_by(4) {
         write_word(help + offset, word(top_help + top * 12 + offset));
     }
-    write_byte(rows + 8, 1);
+    write_byte(rows + 8, window::available() as u8);
     write_word(rows + 12, MOD_OPTIONS[language()].as_ptr() as u32);
     write_byte(help + 12 + 4, HELP_NONE);
 }
@@ -101,12 +106,13 @@ pub extern "C" fn quest_fill(menu: u32) {
 /// Slot 0x8c at submenu level: the reader skips row 1's entry (flag 0xff), so write its line.
 pub extern "C" fn submenu_help(menu: u32) {
     call_original!(SUBMENU_HELP, fn(u32), menu);
-    if !active() || options_menu(menu).is_none() || word(menu + MENU_LEVEL) != 1 {
+    if !installed() || options_menu(menu).is_none() || word(menu + MENU_LEVEL) != 1 {
         return;
     }
     let index = submenu_index(byte(menu + SUB_CURSOR_ROW), byte(menu + SUB_CURSOR_PAGE), half(menu + SUB_CURSOR_PER_PAGE));
     if index == ROW_MOD_OPTIONS {
-        native::help_line(MOD_OPTIONS_HELP[language()]);
+        let line = if window::available() { MOD_OPTIONS_HELP } else { NO_MOD_OPTIONS_HELP };
+        native::help_line(line[language()]);
     }
 }
 

@@ -82,7 +82,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r23 has not run; the picker list is checked by host tests and build only. r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
+    "r24 and r23 have not run; the greyed Mod Options row and the picker list are checked by host tests and build only. r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -190,8 +190,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r24: not built yet.",
-    "manual_summary": "r23 not run. r22 works on Eden and MHGURecomp 0.17.5 (game actions on): the held window keeps the game still. r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5."
+    "static_summary": "r24: pinned toolchain build, 42 core host tests (both Mod Options help lines fit the help bar in all eight languages and name Mod), 3 example tests, verify (33 game windows, 10 vtable slots), book check.",
+    "manual_summary": "r24 and r23 not run. r22 works on Eden and MHGURecomp 0.17.5 (game actions on): the held window keeps the game still. r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5."
   },
   "dependencies": [
     {
@@ -203,11 +203,11 @@
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
       "source": "build/purple-lib/candidates/r24/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": ""
+      "sha256": "4a1ca9ea68a2cb63d20cca1fe1894b30956fc486f4783b66a8f36d01c5fcade3"
     },
     "manifest.json": {
       "source": "build/purple-lib/candidates/r24/package/manifest.json",
-      "sha256": ""
+      "sha256": "56ebe992a387af33fd6ef7ea6601c6786b1d184e4a52d76a13543cb18a8d2f78"
     }
   }
 }

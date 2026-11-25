@@ -127,7 +127,8 @@ its label or value count must stay as they were at that check.
 
 ## Mod Options
 
-Purple-lib adds Mod Options beside the game's Options once at least one set is registered.
+Purple-lib adds Mod Options beside the game's Options. While no set is registered, the row is
+greyed and cannot be opened, and its help line says that no mod added settings.
 Mod Options opens the game's own Options window with your rows, eight to a page. Left and Right
 turn the pages, and Right on the last page goes back to the first. Mod Options opens on a list of
 the registered sets, one row each with the set's `title`, paged the same way; A opens a set and B

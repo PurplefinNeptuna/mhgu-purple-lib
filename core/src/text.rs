@@ -90,6 +90,19 @@ pub static MOD_OPTIONS_HELP: [&CStr; LANGUAGES] = [
     c"설치된 Mod의 설정을 변경합니다.",
 ];
 
+/// The help-bar line of the greyed Mod Options row when no mod added a set: Purple-lib loaded and
+/// its hooks run, so a missing page is the other mod's doing.
+pub static NO_MOD_OPTIONS_HELP: [&CStr; LANGUAGES] = [
+    c"Purple-lib works. No Mod has added settings.",
+    c"Purple-lib marche. Aucun Mod n'a de réglages.",
+    c"Purple-lib funciona. Ningún Mod añadió ajustes.",
+    c"Purple-lib läuft. Kein Mod hat Einstellungen.",
+    c"Purple-lib attivo. Nessuna Mod ha impostazioni.",
+    c"Purple-lib運作中。沒有Mod新增設定。",
+    c"Purple-lib运行中。没有Mod添加设置。",
+    c"Purple-lib 작동 중. 설정을 추가한 Mod 없음.",
+];
+
 /// Button guide label while the set on screen has its own help: the help button opens it.
 pub static GUIDE_HELP: [&CStr; LANGUAGES] =
     [c"Mod Help", c"Aide Mod", c"Ayuda Mod", c"Mod-Hilfe", c"Guida Mod", c"Mod說明", c"Mod说明", c"Mod 도움말"];

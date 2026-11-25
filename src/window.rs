@@ -136,9 +136,14 @@ pub fn build() -> Result<(), &'static str> {
     Ok(())
 }
 
+/// Whether the window copy is built, so the submenu may offer Mod Options at all.
+pub fn ready() -> bool {
+    READY.load(Ordering::Acquire)
+}
+
 /// Whether Mod Options has anything to show: some mod's set passed the check.
 pub fn available() -> bool {
-    READY.load(Ordering::Acquire) && registry::shown_sets() > 0
+    ready() && registry::shown_sets() > 0
 }
 
 /// The start menu's Options window, when its vtable is ForGame's or our copy.

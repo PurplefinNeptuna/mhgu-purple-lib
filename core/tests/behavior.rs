@@ -547,13 +547,13 @@ fn every_language_maps_from_the_game_byte_and_unknown_is_english() {
 #[test]
 fn mod_stays_mod_in_every_language_and_every_string_fits() {
     for language in 0..text::LANGUAGES {
-        for word in [text::MOD_OPTIONS[language], text::MOD_OPTIONS_HELP[language], text::GUIDE_HELP[language]] {
+        for word in [text::MOD_OPTIONS[language], text::MOD_OPTIONS_HELP[language], text::NO_MOD_OPTIONS_HELP[language], text::GUIDE_HELP[language]] {
             let word = word.to_str().unwrap();
             assert!(word.contains("Mod"), "{word}");
         }
         assert!(text::columns(text::MOD_OPTIONS[language].to_str().unwrap()) <= 16, "submenu row width");
         assert!(text::columns(text::GUIDE_HELP[language].to_str().unwrap()) <= 12, "guide label width");
-        assert!(text::columns(text::MOD_OPTIONS_HELP[language].to_str().unwrap()) <= 48, "help bar line");
+        assert!([text::MOD_OPTIONS_HELP[language], text::NO_MOD_OPTIONS_HELP[language]].iter().all(|l| text::columns(l.to_str().unwrap()) <= 48), "help bar line");
     }
 }
 
