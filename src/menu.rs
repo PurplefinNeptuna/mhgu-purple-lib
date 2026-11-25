@@ -5,7 +5,7 @@
 use crate::hooks::original;
 use crate::native::{self, base};
 use crate::platform::{byte, half, word, write_byte, write_word};
-use crate::{window, ACTIVE, EVENTS};
+use crate::{guide, window, ACTIVE, EVENTS};
 use core::sync::atomic::Ordering;
 use purple_lib_core::events::Event;
 use purple_lib_core::{menu::*, signatures::*};
@@ -121,7 +121,7 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
     }
     let result = call_original!(OPTIONS_RUNNER, fn(u32) -> u32, menu);
     if result != 0 && ACTIVE.load(Ordering::Acquire) && window::restore(menu) {
-        window::guide_sync(&[]);
+        guide::guide_sync(&[]);
         EVENTS.push(Event::Closed { forced: false });
     }
     result
@@ -131,7 +131,7 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
 pub extern "C" fn options_close(menu: u32) {
     call_original!(OPTIONS_CLOSE, fn(u32), menu);
     if ACTIVE.load(Ordering::Acquire) && window::restore(menu) {
-        window::guide_sync(&[]);
+        guide::guide_sync(&[]);
         EVENTS.push(Event::Closed { forced: true });
     }
 }

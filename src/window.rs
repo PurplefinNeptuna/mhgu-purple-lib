@@ -8,6 +8,7 @@
 //! labels, are shown as three labels around the mod's value (`values`).
 use crate::native::{self, base};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
+use crate::guide::guide_sync;
 use crate::{help, registry};
 use crate::EVENTS;
 use purple_lib_core::events::Event;
@@ -18,8 +19,7 @@ use purple_lib_core::pages;
 use purple_lib_core::values::{self, Shape, Step, TEXT_BYTES};
 use core::ffi::CStr;
 use purple_lib_core::text::{self, GUIDE_HELP, MOD_OPTIONS, MOD_OPTIONS_HELP};
-use purple_lib_core::{guide::*, menu::*, pad::*, window::*};
-use core::ffi::c_char;
+use purple_lib_core::{menu::*, pad::*, window::*};
 
 const WORDS: usize = VTABLE_HEADER_WORDS + VTABLE_WORDS;
 struct Table(UnsafeCell<[u32; WORDS]>);
@@ -463,49 +463,5 @@ fn hold(this: u32, page: u32, row: u32, pressed: u32, repeat: u32) {
         changed(set);
         write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
         native::sound(TONE_MOVE);
-    }
-}
-
-/// The button guide, when it exists.
-fn guide() -> Option<u32> {
-    let cell = word(base() + GUIDE_CELL);
-    let guide = if cell == 0 { 0 } else { native::ui_object(cell, 0, GUIDE_OBJECT) };
-    (guide != 0).then_some(guide)
-}
-fn our_label(text: u32) -> bool {
-    GUIDE_HELP.iter().any(|l| l.as_ptr() as u32 == text)
-}
-
-/// Leave exactly `want` ({icon, label}) among the guide's extra entries that carry a Purple-lib
-/// label, adding missing ones in order and leaving the game's and other mods' entries alone. An
-/// unwanted Purple-lib entry is freed by hand and the guide laid out again with its own preset.
-pub fn guide_sync(want: &[(u32, *const c_char)]) {
-    let Some(guide) = guide() else { return };
-    let mut slots = [(GUIDE_FREE, 0u32); 4];
-    for (i, slot) in slots.iter_mut().enumerate() {
-        let at = guide + GUIDE_EXTRAS + i as u32 * 8;
-        *slot = (word(at), word(at + 4));
-    }
-    let wanted = |(icon, text): (u32, u32)| want.iter().any(|&(i, l)| i == icon && l as u32 == text);
-    let mut freed = false;
-    for (i, slot) in slots.iter_mut().enumerate() {
-        if slot.0 != GUIDE_FREE && our_label(slot.1) && !wanted(*slot) {
-            let at = guide + GUIDE_EXTRAS + i as u32 * 8;
-            write_word(at, GUIDE_FREE);
-            write_word(at + 4, 0);
-            *slot = (GUIDE_FREE, 0);
-            freed = true;
-        }
-    }
-    if freed {
-        native::guide_layout(guide, word(guide + GUIDE_PRESET), word(guide + GUIDE_FLAGS));
-    }
-    for &(icon, label) in want {
-        if slots.contains(&(icon, label as u32)) {
-            continue;
-        }
-        let Some(free) = slots.iter_mut().find(|s| s.0 == GUIDE_FREE) else { return };
-        native::guide_add(icon, label);
-        *free = (icon, label as u32);
     }
 }

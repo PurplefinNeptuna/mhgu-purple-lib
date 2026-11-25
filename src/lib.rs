@@ -10,6 +10,7 @@ mod menu;
 mod native;
 mod platform;
 mod registry;
+mod guide;
 mod window;
 
 use core::sync::atomic::{AtomicBool, Ordering};
