@@ -184,6 +184,7 @@
     "research/sysroot-Cargo.lock",
     "rust-toolchain.toml",
     "scripts/build.py",
+    "scripts/candidate_guard.py",
     "scripts/code_size_limits.json",
     "scripts/export_source.py",
     "scripts/fetch_vendor.py",
