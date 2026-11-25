@@ -405,5 +405,20 @@
     "runtime_unchanged": "rebuilt purple_lib.nro e9c77ab7b42f8d78bbcbdf2d057e096bf1d07f7c674c06ee1dbbc34f3b45ca98, the pinned r22 payload; purple-lib-r22.zip b3f7c49a373af40104e773afbf98f1fd2c4e6e3e9e2bb697ee77cf3acbb5de48 unchanged",
     "tests": "build.sh test: 43 core host tests passed, verify passed (C++ example built for the Switch); book/build.py: 44 C examples with gcc and g++, links and anchors, archive list; search works from the extracted kit over file://",
     "runtime_test": "NOT RUN (documentation and example comments only)"
+  },
+  "runtime_r25_version5_recomp_2026_11_25": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-25 15:15)",
+    "installed": "purple_lib.nro eb692108a217f1f4341594c0566e778ed61b2c71e3dda4fbd2cf16f857dd1685 (r25 candidate) and purple_lib_tester.nro 86183df9669390798605e0758ded9011701b367a1d4cefa66c6f1dbd5d7b093f (Purple-lib Tester r16 candidate) in MHGURecomp's mods folder",
+    "log": [
+      "[purple-lib] r25 loaded: 13 hooks; API version 5",
+      "[purple-lib-tester] purplelib_on_register: 12 option sets, 2 help topics and 5 page help topics added",
+      "[purple-lib] purplelib_on_register called in 8 mods",
+      "[purple-lib] Mod Options: 28 sets (8 opened from page rows), 15 topics in their own help",
+      "[purple-lib-tester]   row 3 \"List, 2000 values\": 1000 -> 1892 after 3 set calls",
+      "[purple-lib-tester]   row 24 \"Test 4: level 8\": 1 -> 0 after 1 set calls"
+    ],
+    "user": "\"ran the tester, some help lines are stuck, but i think because its empty\"; on child pages the title \"changed, and changed back when go back (B), so works well\"; a screenshot of #900 in \"List, 2000 values\".",
+    "meaning": "Pages inside pages work down to level 8, with the window title following each page both ways. A value help line of 127 bytes (#900's line, cut by Purple-lib at 127) shows whole on one line of the help bar, squeezed sideways, not clipped. A row with no help line leaves the previous row's line in the bar: Purple-lib wrote nothing for a null help (fixed in r26).",
+    "not_shown": "Eden, Ryubing or a Switch; the help bar in other languages; r24's greyed Mod Options row"
   }
 }
