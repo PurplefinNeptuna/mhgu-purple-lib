@@ -2,19 +2,19 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "r24: when no mod has added settings, the Options submenu still shows Mod Options, greyed, with a help line saying Purple-lib is running and no mod added settings, so a working install can be told apart from a missing one in game.",
+  "reason": "r25: API version 5 gains help lines for each value of a picker list (value_help) and pages inside pages (PURPLELIB_ROW_PAGE with a parent link in PurpleLibOptions). It also carries r24's greyed Mod Options row and r23's picker lists; r25 is the first release with API version 5.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r24",
+  "version": "r25",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r24-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r24/delivery",
+  "archive": "purple-lib-r25-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r25/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r24 has not run. See EVIDENCE.json.",
+  "runtime_test": "r25 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -95,7 +95,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r24.zip": {
+    "purple-lib-api-r25.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -190,7 +190,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r24: pinned toolchain build, 42 core host tests (both Mod Options help lines fit the help bar in all eight languages and name Mod), 3 example tests, verify (33 game windows, 10 vtable slots), book check.",
+    "static_summary": "r25: not built yet.",
     "manual_summary": "r24 and r23 not run. r22 works on Eden and MHGURecomp 0.17.5 (game actions on): the held window keeps the game still. r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5."
   },
   "dependencies": [
@@ -202,12 +202,12 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r24/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "4a1ca9ea68a2cb63d20cca1fe1894b30956fc486f4783b66a8f36d01c5fcade3"
+      "source": "build/purple-lib/candidates/r25/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r24/package/manifest.json",
-      "sha256": "56ebe992a387af33fd6ef7ea6601c6786b1d184e4a52d76a13543cb18a8d2f78"
+      "source": "build/purple-lib/candidates/r25/package/manifest.json",
+      "sha256": ""
     }
   }
 }
