@@ -22,11 +22,11 @@ called at any time, from any thread. They answer on the spot.
 
 | Callback | Runs |
 | --- | --- |
-| `get`, `set` | Inside the game's own update |
+| `get`, `set`, `value_help` | Inside the game's own update |
 | `closed`, `action`, `open` | From Purple-lib's `forge_onUpdate` |
 | `title`, `row`, `value_text`, `page` | In either place |
 
-`get` and `set` run inside the game's update, so keep them short there: no file access, no locks
+`get`, `set` and `value_help` run inside the game's update, so keep them short there: no file access, no locks
 and no logging. Store or read the value and return. `closed`, `action` and `open` may do slower
 work, such as saving a file.
 
@@ -34,7 +34,8 @@ work, such as saving a file.
 
 Every string you return must stay valid for as long as the game runs, because the game's interface
 keeps the pointer. Use string literals, static arrays, or strings you allocate once and never free.
-The one exception is `value_text`'s string, which Purple-lib copies at once. Strings are UTF-8.
+The exceptions are `value_text`'s and `value_help`'s strings, which Purple-lib copies at once.
+Strings are UTF-8.
 
 ## Records
 

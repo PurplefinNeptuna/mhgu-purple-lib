@@ -304,7 +304,7 @@ Category 0, the touch panels' own help, shows a picture per topic and is refused
 ## Strings and language
 
 Every string a callback returns must stay valid for as long as the game runs: the game's
-interface keeps the pointers. The exception is `value_text`, copied at once (see above). Use static strings, or strings you allocate once and never free.
+interface keeps the pointers. The exceptions are `value_text` and `value_help`, copied at once (see above). Use static strings, or strings you allocate once and never free.
 Strings are UTF-8.
 
 `language` is the game's language byte at the time of the call. Return your English text for any
