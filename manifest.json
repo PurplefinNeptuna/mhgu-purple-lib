@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "id": "PurplefinNeptuna/purple-lib",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "name": "Purple-lib",
   "authors": ["PurplefinNeptuna"],
   "description": "Puts other mods' settings under Options > Mod Options and their topics in the game's help screens.",
