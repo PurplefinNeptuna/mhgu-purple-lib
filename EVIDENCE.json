@@ -432,5 +432,11 @@
     "user": "\"all 2 and 3 row showed, no squeeze\"; \"all depth down, but depth title only become D+1 and not jumps\"; a screenshot of #2000's help line.",
     "meaning": "196 sets registered and placed with none left out, past r26's 128. Pages open down to depth 16 on the chain and the random tree. Help lines of two and three rows (\\r\\n) show unsqueezed, each on its own row. A 255-byte line on one row is squeezed to fit and ends exactly at Purple-lib's 255-byte cut (#2000's line stops at 'keeps going on pu'; its 'CUT:' sentence does not show).",
     "not_shown": "Eden, Ryubing or a Switch; how many rows past three the bar holds; the help bar in other languages; r26's empty help lines; r24's greyed Mod Options row"
+  },
+  "runtime_r27_help_bar_measure_recomp_2026_11_25": {
+    "emulator": "MHGURecomp, with Purple-lib Tester r19 (List, help widths)",
+    "user": "\"rows only fit 3, no squeeze, more than that and it will overflow out of the box\"; \"width is hard, because mhgurecomp has font kerning fixes, the text is more tighter (it fit 60), so more characters can fit than in emu\"",
+    "meaning": "The help bar holds 3 rows; a 4th row and beyond draw outside its box instead of being squeezed. One row fits about 60 characters on MHGURecomp before the bar squeezes it; the emulators' font is wider, so fewer fit there (not measured). A fixed character width for wrapping would differ by host.",
+    "not_shown": "The width on Eden, Ryubing or a Switch; widths in other languages"
   }
 }
