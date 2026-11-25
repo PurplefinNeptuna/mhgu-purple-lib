@@ -420,5 +420,17 @@
     "user": "\"ran the tester, some help lines are stuck, but i think because its empty\"; on child pages the title \"changed, and changed back when go back (B), so works well\"; screenshots of #900 and #100 in \"List, 2000 values\".",
     "meaning": "Pages inside pages work down to level 8, with the window title following each page both ways. A value help line of 127 bytes (the lines of #100 and #900, cut by Purple-lib at 127) shows whole on one line of the help bar, squeezed sideways, not clipped. A row with no help line leaves the previous row's line in the bar: Purple-lib wrote nothing for a null help (fixed in r26).",
     "not_shown": "Eden, Ryubing or a Switch; the help bar in other languages; r24's greyed Mod Options row"
+  },
+  "runtime_r27_limits_recomp_2026_11_25": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-25 16:09); video /mnt/storage/Videos/2026-11-25 16-00-25.mp4",
+    "installed": "purple_lib.nro 2bdc3a6ce4b6263b... (r27 candidate) and purple_lib_tester.nro 401deaf5c828f7b1... (Purple-lib Tester r18 candidate) in MHGURecomp's mods folder",
+    "log": [
+      "[purple-lib] r27 loaded: 13 hooks; API version 5",
+      "[purple-lib-tester] purplelib_on_register: 180 option sets, 2 help topics and 5 page help topics added",
+      "[purple-lib] Mod Options: 196 sets (176 opened from page rows), 15 topics in their own help"
+    ],
+    "user": "\"all 2 and 3 row showed, no squeeze\"; \"all depth down, but depth title only become D+1 and not jumps\"; a screenshot of #2000's help line.",
+    "meaning": "196 sets registered and placed with none left out, past r26's 128. Pages open down to depth 16 on the chain and the random tree. Help lines of two and three rows (\\r\\n) show unsqueezed, each on its own row. A 255-byte line on one row is squeezed to fit and ends exactly at Purple-lib's 255-byte cut (#2000's line stops at 'keeps going on pu'; its 'CUT:' sentence does not show).",
+    "not_shown": "Eden, Ryubing or a Switch; how many rows past three the bar holds; the help bar in other languages; r26's empty help lines; r24's greyed Mod Options row"
   }
 }
