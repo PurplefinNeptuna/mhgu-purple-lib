@@ -205,11 +205,11 @@
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
       "source": "build/purple-lib/candidates/r25/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": ""
+      "sha256": "eb692108a217f1f4341594c0566e778ed61b2c71e3dda4fbd2cf16f857dd1685"
     },
     "manifest.json": {
       "source": "build/purple-lib/candidates/r25/package/manifest.json",
-      "sha256": ""
+      "sha256": "45557c00cd8d0f2f8730bc20391a20f7416a1b7b2d2f3129f62f4c4cdf10ded9"
     }
   }
 }
