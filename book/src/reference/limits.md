@@ -10,7 +10,8 @@
 | Lines on a help page | 5, about 40 characters each |
 | Pages, counting every mod and every page opened from a page row | 254 (128 up to Purple-lib r22) |
 | Pages deep, the page in the Mod Options list counting as one | 16 |
-| Length of a value's help line (`value_help`) | Cut at 255 bytes; a line wider than the help bar is squeezed to fit |
+| Length of a value's help line (`value_help`) | Cut at 255 bytes |
+| Help bar in Mod Options | 3 rows, about 65 characters each on MHGURecomp and fewer on emulators; a longer line wraps |
 | Help topics in the game's help screens, counting every mod | 255 |
 | Topics in pages' own help screens, counting every mod | 255 |
 | Topics in one page's own help screen | 255 |

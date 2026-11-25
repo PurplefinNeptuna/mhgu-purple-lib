@@ -1,8 +1,7 @@
 # Purple-lib: development
 
-**Current state.** r30 is in DEVELOPMENT, not run yet: while Mod Options is open it turns on the help
-bar text's AutoWrap (`src/wrap.rs`). r29 ran on MHGURecomp and found the help bar, `cUIOKaiwaExpWindow`, but
-stopped at step 5: its text class vtables were wrong, so the holder matched none. The last accepted build is r22,
+**Current state.** r30 is in DEVELOPMENT and works on MHGURecomp: while Mod Options is open the help
+bar's text wraps (`src/wrap.rs`, AutoWrap 1), and the game's own help lines stay as they were. The last accepted build is r22,
 working on Eden and MHGURecomp 0.17.5 with its game actions on; its candidate stays in
 `build/purple-lib/candidates/r22/`. Purple-lib Tester (`mods/purple-lib-tester`, r16 for version 5),
 Please do Better

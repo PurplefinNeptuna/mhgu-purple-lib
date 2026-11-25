@@ -193,7 +193,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r30: not built yet.",
-    "manual_summary": "r30 not run. r29 on MHGURecomp: 'help bar text not found (step 5, help bar vtable 0x1777bc0)', the help bar squeezed as before. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
+    "manual_summary": "r30 works on MHGURecomp with Purple-lib Tester r19: long help lines wrap, 3 rows fit, and the game's own help lines are unchanged. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
     {

@@ -176,5 +176,6 @@ objects at +0xd8. In the Options window object 4 is the subclass. The lookup acc
 DTI (slot 0x14), so only those exact classes, never a subclass. `prepare` follows that path and, only
 when the holder's vtable is `cGUIObjMessage` (`0x178fdc8`), `cGUIObjText` (`0x178fe58`),
 `cGUIInstMessage` (`0x178f7ac`) or `cGUIInstText` (`0x178f848`), saves its AutoWrap (DTI getter) and sets it to 1 through the DTI setter, which
-only stores the 2-bit field; `restore` puts the saved value back. The help bar holds 3 rows: a 4th
-draws outside the box, and one row longer than the box is squeezed (AutoScale).
+only stores the 2-bit field; `restore` puts the saved value back. The game's own AutoWrap is 0 and AutoScale 1
+(squeeze). With AutoWrap 1 a long line wraps at the box's width, about 65 characters on MHGURecomp. The
+box holds 3 rows; a 4th draws outside it, and nothing squeezes the rows vertically.

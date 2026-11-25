@@ -458,5 +458,20 @@
     ],
     "user": "80, 60, 70 and #2000: \"squeeze\"; the start menu help lines \"look the same as before\"",
     "meaning": "Object 4 is cUIOKaiwaExpWindow. Its text holder matched none of the four text vtables, which were the DTI dump's decimal vft values converted wrongly (each 0x500 low). The real vtables are 0x178fdc8, 0x178fe58, 0x178f7ac and 0x178f848; slot 0x14 of each is the GetDTI whose DTI 0x547564 compares against."
+  },
+  "runtime_r30_wrap_recomp_2026_11_25": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-25 17:51)",
+    "installed": "purple_lib.nro 1e42ae858c9bc236... (r30 candidate), Purple-lib Tester r19",
+    "log": [
+      "[purple-lib] r30 loaded: 13 hooks; API version 5",
+      "[purple-lib] help bar text: cGUIObjMessage in cUIOKaiwaExpWindow, AutoWrap 0, AutoScale 1; AutoWrap 1 while Mod Options is open"
+    ],
+    "user": [
+      "\"80 characters\": \"yes it break\"",
+      "first width that breaks: \"if counting \\\"END\\\" its 65 char one\"",
+      "#2000: \"4 row, yes because 3 is the limit, and there are no vertical squeeze\"",
+      "start menu help lines: \"yes, still the same as usual\""
+    ],
+    "meaning": "AutoWrap 1 on the help bar's cGUIObjMessage wraps a long help line at the box's width; restoring 0 on close leaves the game's own lines as they were. The box holds 3 rows on MHGURecomp; a 4th draws outside it."
   }
 }
