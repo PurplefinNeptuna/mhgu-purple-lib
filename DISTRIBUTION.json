@@ -2,19 +2,19 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "r23: picker lists. A row with the new flag ROW_LIST (labels and text rows, API version 5) opens a list of its values in the same Options window when A is pressed; A on a value sets it and B goes back unchanged. Rows without the flag, the table and the record sizes are unchanged, so version 2 to 4 mods work as before. Ships manifest.json.",
+  "reason": "r24: when no mod has added settings, the Options submenu still shows Mod Options, greyed, with a help line saying Purple-lib is running and no mod added settings, so a working install can be told apart from a missing one in game.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r23",
+  "version": "r24",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r23-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r23/delivery",
+  "archive": "purple-lib-r24-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r24/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r23 has not run. r22 works on Eden and MHGURecomp 0.17.5 with its game actions on (user report). See EVIDENCE.json.",
+  "runtime_test": "r24 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -95,7 +95,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r23.zip": {
+    "purple-lib-api-r24.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -190,7 +190,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r23: pinned toolchain build, 42 core host tests (the ROW_LIST flag on labels and text rows only, refused on numbers and action rows, kept in the packed row shape), 3 example tests, verify (33 game windows, 10 vtable slots), book check (36 page units, 45 copied blocks, links).",
+    "static_summary": "r24: not built yet.",
     "manual_summary": "r23 not run. r22 works on Eden and MHGURecomp 0.17.5 (game actions on): the held window keeps the game still. r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5."
   },
   "dependencies": [
@@ -202,12 +202,12 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r23/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "f15fbd3bc94bc97be87deacf630b278ec2e775079c923a37b7c9b993ff7f8de2"
+      "source": "build/purple-lib/candidates/r24/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r23/package/manifest.json",
-      "sha256": "860e766265c09e75fc78254aa7d7573c40bf617f52802b2f37dac2bdd118317e"
+      "source": "build/purple-lib/candidates/r24/package/manifest.json",
+      "sha256": ""
     }
   }
 }
