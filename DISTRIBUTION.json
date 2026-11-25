@@ -2,19 +2,19 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "r26: a row or list value with no help line clears the help bar instead of leaving the previous row's line in it. The rest is r25's: API version 5 with value help lines and pages inside pages, which ran on MHGURecomp.",
+  "reason": "r27: higher limits. A value help line keeps 255 bytes instead of 127, pages go 16 deep instead of 8, and Mod Options holds 254 pages instead of 128, child pages included. Carries r26's empty help line fix.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r26",
+  "version": "r27",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r26-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r26/delivery",
+  "archive": "purple-lib-r27-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r27/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r26 has not run. See EVIDENCE.json.",
+  "runtime_test": "r27 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -95,7 +95,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r26.zip": {
+    "purple-lib-api-r27.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -192,7 +192,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r26: pinned toolchain build, 62 core host tests, verify (33 game windows, 10 vtable slots, C++ example), book check (40 page units, 47 copied blocks, links).",
+    "static_summary": "r27: not built yet.",
     "manual_summary": "r26 not run. r25 works on MHGURecomp with Purple-lib Tester r16: pages inside pages to level 8 with the title following, value help lines (a 127-byte line squeezed to one row); a row without help left the previous line, fixed in r26. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
@@ -204,12 +204,12 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r26/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "e4881b32344016f7b9204f8e8aff281739d6873e59e3d9f2643bb959dbad6e05"
+      "source": "build/purple-lib/candidates/r27/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r26/package/manifest.json",
-      "sha256": "a3e77c123644d4fa2a2f9098405b5f083349ad5b54f01481e7a0588cca59ad03"
+      "source": "build/purple-lib/candidates/r27/package/manifest.json",
+      "sha256": ""
     }
   }
 }
