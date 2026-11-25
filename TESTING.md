@@ -1,8 +1,8 @@
-# Testing Purple-lib r29
+# Testing Purple-lib r30
 
-r29 tries the game's own text wrapping on the help bar: while Mod Options is open, Purple-lib turns on
-the help bar text's AutoWrap, and turns it back when the window closes. r28 did not find the help bar
-(step 1): it knew only one of its two classes. Everything else is r27's.
+r30 tries the game's own text wrapping on the help bar: while Mod Options is open, Purple-lib turns on
+the help bar text's AutoWrap, and turns it back when the window closes. r29 found the help bar but not
+its text (step 5): the text classes it looked for had the wrong addresses. Everything else is r27's.
 Install Purple-lib Tester r19 beside it.
 
 ## Steps
@@ -31,7 +31,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r29 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
+| `r30 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
 | `help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 1 while Mod Options is open` | The help bar's text was found, in help bar class BAR; its own AutoWrap and AutoScale, and what Purple-lib sets |
 | `help bar text not found (step N, help bar vtable 0x...); its wrapping is left as the game's` | The lookup stopped at step N (1 the help bar or its class, 2 its GUI, 3 the instance, 4 the part, 5 not a text class): send the log |

@@ -40,11 +40,12 @@ pub const GUI_INSTANCES: u32 = 0xf8;
 pub const GUI_INSTANCE_COUNT: u32 = 0x298;
 pub const INSTANCE_OBJECTS: u32 = 0xd8;
 
-/// DTI vtables (`vft`) of the classes the text may be.
-pub const OBJ_MESSAGE_VTABLE: u32 = 0x178f8c8;
-pub const OBJ_TEXT_VTABLE: u32 = 0x178f958;
-pub const INST_MESSAGE_VTABLE: u32 = 0x178f2ac;
-pub const INST_TEXT_VTABLE: u32 = 0x178f348;
+/// Instance vtables of the classes the text may be (the DTI dump's `vft`, which is decimal). `0x547564`
+/// accepts exactly these classes: it compares each object's DTI (slot 0x14) against theirs.
+pub const OBJ_MESSAGE_VTABLE: u32 = 0x178fdc8;
+pub const OBJ_TEXT_VTABLE: u32 = 0x178fe58;
+pub const INST_MESSAGE_VTABLE: u32 = 0x178f7ac;
+pub const INST_TEXT_VTABLE: u32 = 0x178f848;
 
 /// The DTI accessors of `AutoWrap` and `AutoScale`, for each kind of text holder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

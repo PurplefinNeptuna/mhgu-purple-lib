@@ -172,8 +172,9 @@ Help bar wrapping (`wrap.rs`, `core/src/wrap.rs`): the help bar is UI object 4 o
 (`0x1777bc0`). Each class's set-text slot 0x64 writes through `0x56e808`: the base `0x642b6c` as
 instance 1, part 13, the subclass `0x6431bc` as instance 9, part 1. The setter's lookup `0x547564`
 takes the instance from GUI +0xf8 (below the count at +0x298) and the part from the instance's
-objects at +0xd8. In the r28 run object 4 was not the base class (lookup step 1). `prepare` follows
-that path and, only when the holder's vtable is `cGUIObjMessage`, `cGUIObjText`, `cGUIInstMessage`
-or `cGUIInstText`, saves its AutoWrap (DTI getter) and sets it to 1 through the DTI setter, which
+objects at +0xd8. In the Options window object 4 is the subclass. The lookup accepts a holder by its
+DTI (slot 0x14), so only those exact classes, never a subclass. `prepare` follows that path and, only
+when the holder's vtable is `cGUIObjMessage` (`0x178fdc8`), `cGUIObjText` (`0x178fe58`),
+`cGUIInstMessage` (`0x178f7ac`) or `cGUIInstText` (`0x178f848`), saves its AutoWrap (DTI getter) and sets it to 1 through the DTI setter, which
 only stores the 2-bit field; `restore` puts the saved value back. The help bar holds 3 rows: a 4th
 draws outside the box, and one row longer than the box is squeezed (AutoScale).

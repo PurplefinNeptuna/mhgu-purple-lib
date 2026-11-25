@@ -59,7 +59,11 @@ def verify():
     if len(bars)!=2:
         raise ValueError('Help bar class table changed')
     bar=[(int(v,16),0x64,int(f,16)) for v,f in bars]
-    checked=[(const('FORGAME_VTABLE'),a,b) for a,b in slots]+menu_slots+bar
+    # The text classes: slot 0x14 is each one's GetDTI, returning a DTI that 0x547564 compares against.
+    text_vtable=lambda name:int(re.search(r'pub const '+name+r': u32 = (0x[0-9a-f]+);',wrap)[1],16)
+    get_dti={'OBJ_MESSAGE':0xa56ab8,'OBJ_TEXT':0xa56b4c,'INST_MESSAGE':0xa411ac,'INST_TEXT':0xa41218}
+    text=[(text_vtable(name+'_VTABLE'),0x14,target) for name,target in get_dti.items()]
+    checked=[(const('FORGAME_VTABLE'),a,b) for a,b in slots]+menu_slots+bar+text
     for table,slot,target in checked:
         if word(table+slot)!=target: raise ValueError(f'Vtable {table:#x} slot {slot:#x} holds {word(table+slot):#x}, not {target:#x}')
     disasm=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-objdump','-d',elf],text=True)

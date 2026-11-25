@@ -448,5 +448,15 @@
     ],
     "user": "\"not wrapping, only squeezing\"",
     "meaning": "UI object 4 was missing or not a cUIOUnderExpWindow (vtable 0x1777b48), so nothing was written. The DTI lists one subclass, cUIOKaiwaExpWindow (0x1777bc0), whose set-text slot 0x6431bc writes instance 9 part 1; r29 handles both and logs the vtable it sees."
+  },
+  "runtime_r29_wrap_recomp_2026_11_25": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-25 17:23)",
+    "installed": "purple_lib.nro 7e6ddce3fd440f3d... (r29 candidate)",
+    "log": [
+      "[purple-lib] r29 loaded: 13 hooks; API version 5",
+      "[purple-lib] help bar text not found (step 5, help bar vtable 0x1777bc0); its wrapping is left as the game's"
+    ],
+    "user": "80, 60, 70 and #2000: \"squeeze\"; the start menu help lines \"look the same as before\"",
+    "meaning": "Object 4 is cUIOKaiwaExpWindow. Its text holder matched none of the four text vtables, which were the DTI dump's decimal vft values converted wrongly (each 0x500 low). The real vtables are 0x178fdc8, 0x178fe58, 0x178f7ac and 0x178f848; slot 0x14 of each is the GetDTI whose DTI 0x547564 compares against."
   }
 }

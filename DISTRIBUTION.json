@@ -2,19 +2,19 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "r29: the help bar wrap experiment, corrected. The help bar may be cUIOKaiwaExpWindow, a subclass whose text is instance 9 part 1, which r28 refused at its first step; r29 knows both classes and logs the object's vtable when it is neither.",
+  "reason": "The help bar wrap checked the text holder against four vtables converted wrongly from the DTI dump's decimal values",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r29",
+  "version": "r30",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r29-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r29/delivery",
+  "archive": "purple-lib-r30-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r30/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r29 has not run. See EVIDENCE.json.",
+  "runtime_test": "r30 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -95,7 +95,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r29.zip": {
+    "purple-lib-api-r30.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -192,8 +192,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r29: pinned toolchain build, 63 core host tests, verify (42 game windows, 12 vtable slots including both help bar classes' set-text slot 0x64), book check.",
-    "manual_summary": "r29 not run. r28 on MHGURecomp: 'help bar text not found (step 1)', the help bar squeezed as before. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
+    "static_summary": "r30: not built yet.",
+    "manual_summary": "r30 not run. r29 on MHGURecomp: 'help bar text not found (step 5, help bar vtable 0x1777bc0)', the help bar squeezed as before. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
     {
@@ -204,12 +204,12 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r29/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "7e6ddce3fd440f3de5a251c693048a264a7cdc1bc379b709168e7013c6248f5d"
+      "source": "build/purple-lib/candidates/r30/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r29/package/manifest.json",
-      "sha256": "641e8ed503230dea51a394f193afa89eb0022fb3ad91aa86e57b3bf90912c976"
+      "source": "build/purple-lib/candidates/r30/package/manifest.json",
+      "sha256": ""
     }
   }
 }
