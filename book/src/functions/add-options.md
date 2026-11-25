@@ -26,7 +26,7 @@ Used in: [Getting started](../manual/getting-started.md), [A Mod Options page](.
 `true` when Purple-lib accepted the page, `false` when it refused it. It refuses when:
 
 - `options` is null or not aligned to 4 bytes;
-- `size` is smaller than `sizeof(PurpleLibOptions)` in this header (40 on the Switch);
+- `size` is below 40, version 2's record (this header's is 52 on the Switch);
 - `title`, `row`, `get` or `set` is null;
 - `row_count` is outside 1 to 255;
 - 128 pages are already registered, counting every mod;
@@ -65,7 +65,7 @@ same for the rest of the run. A row that later comes back different is drawn bla
 // In order: size, context, title, row count, row, get, set, closed, value_text, action.
 // closed is optional; value_text and action are needed only for text and action rows.
 const PurpleLibOptions OPTIONS = {
-    sizeof(PurpleLibOptions), nullptr, title, 3, row, get, set, closed, nullptr, nullptr,
+    sizeof(PurpleLibOptions), nullptr, title, 3, row, get, set, closed, nullptr, nullptr, nullptr, nullptr, 0,
 };
 
 extern "C" void purplelib_on_register(const PurpleLibApi *api) {
@@ -89,6 +89,9 @@ static OPTIONS: Options = Options {
     closed: Some(closed),
     value_text: None,
     action: None,
+    value_help: None,
+    parent: core::ptr::null(),
+    parent_row: 0,
 };
 
 /// # Safety

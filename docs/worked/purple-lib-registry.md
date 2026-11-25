@@ -38,7 +38,10 @@ afterwards from the game's update hook. So registration closes at Purple-lib's f
 (`registry::freeze`), which calls every `title` and `row` once with the language then, records each
 row's shape (`values::Shape`), checks every label of each labels row (`api::labels_present`; later
 calls check the first 16), asks each text row's `value_text` for its first and last value,
-drops a set or topic whose callback fails, and then installs the help topics.
+drops a set or topic whose callback fails, and then installs the help topics. Then it places every
+set with `nesting::place` (version 5): a set whose `parent` is null is a top page, in the list
+(`SHOWN`); a child keeps its parent's index and row (`PARENT`). Refused children are logged with
+their reason (`nesting::Refusal`), and a refusal never removes the parent.
 The language passed to callbacks is session (`0x188ca48`) +0xa5, 0 before the session exists.
 
 ## A page's own help

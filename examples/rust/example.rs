@@ -1,13 +1,14 @@
 //! Purple-lib example for a Rust Forge plugin (forge-rs).
 //! Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //!
-//! One Mod Options page with five rows and a help topic of its own, and one two-page topic in the
-//! village and hub Help. Each function here has the same name, inputs and result as its C++ twin
-//! in example.cpp.
+//! One Mod Options page with six rows and a help topic of its own, a second page its More row
+//! opens, and one two-page topic in the village and hub Help. Each function here has the same name,
+//! inputs and result as its C++ twin in example.cpp.
 //!
-//! - `title`, `row`, `value_text`, `get`, `set`, `action` and `closed` are the page's callbacks.
+//! - `title`, `row`, `value_text`, `value_help`, `get`, `set`, `action` and `closed` are the page's
+//!   callbacks; `more_title`, `more_row`, `more_get` and `more_set` are the second page's.
 //! - `about_title` and `about_page` are the page's own help topic, `help_page` the Help topic's.
-//! - `register_with` checks the table's version, keeps it and registers the three records.
+//! - `register_with` checks the table's version, keeps it and registers the four records.
 //! - `take_save` says once that the window closed after a change, so your update can save.
 //! - `window_open` and `close_window` track the window the Window row opens.
 //! - `preview_row` is the row a preview beside the page should show, or `None` for no preview.
@@ -54,9 +55,10 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 // ANCHOR: settings
 // Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
 // ANCHOR_END: settings
@@ -129,6 +131,14 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.labels = OPEN.as_ptr();
             out.label_count = OPEN.count();
         }
+        // A opens the page whose `parent` and `parent_row` name this row: OPTIONS_MORE.
+        5 => {
+            out.name = c"More".as_ptr();
+            out.help = c"Opens a second page.".as_ptr();
+            out.kind = ROW_PAGE;
+            out.labels = OPEN.as_ptr();
+            out.label_count = OPEN.count();
+        }
         _ => return false,
     }
     true
@@ -144,6 +154,18 @@ pub extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -> 
     }
 }
 // ANCHOR_END: value_text
+
+// ANCHOR: value_help
+/// The help line for one letter while the Letter list is open. The first and last letters have
+/// their own; null shows the row's help line for the rest.
+pub extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -> *const c_char {
+    match (index, value) {
+        (3, 0) => c"Alpha is the first letter.".as_ptr(),
+        (3, 23) => c"Omega is the last letter.".as_ptr(),
+        _ => core::ptr::null(),
+    }
+}
+// ANCHOR_END: value_help
 
 // ANCHOR: get_set
 /// A row's value, below its count.
@@ -190,6 +212,32 @@ pub fn take_save() -> bool {
 }
 // ANCHOR_END: closed
 
+// ---- The second page --------------------------------------------------------------------------
+
+// ANCHOR: more
+/// The page More opens. It is a whole page of its own, with its own title, rows, get and set.
+pub extern "C" fn more_title(_: *mut c_void, _: u32) -> *const c_char {
+    c"More settings".as_ptr()
+}
+pub extern "C" fn more_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -> bool {
+    // SAFETY: Purple-lib passes a writable, zeroed row.
+    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    if index != 0 {
+        return false;
+    }
+    out.name = c"Sound".as_ptr();
+    out.labels = OFF_ON.as_ptr();
+    out.label_count = OFF_ON.count();
+    true
+}
+pub extern "C" fn more_get(_: *mut c_void, _: u32) -> u32 {
+    SOUND.load(Ordering::Relaxed)
+}
+pub extern "C" fn more_set(_: *mut c_void, _: u32, value: u32) {
+    SOUND.store(value, Ordering::Relaxed);
+}
+// ANCHOR_END: more
+
 // ---- 3. Help topics ----------------------------------------------------------------------------
 
 // ANCHOR: help
@@ -220,19 +268,37 @@ pub extern "C" fn about_page(_: *mut c_void, _: u32, index: u32) -> *const c_cha
 // ---- 4. Registration ---------------------------------------------------------------------------
 
 // ANCHOR: records
-/// The records Purple-lib copies. Category 18 is the village and hub Help, and 0 the page's own
-/// help. `open: None` shows the pages.
+/// The records Purple-lib copies. The second page names row 5 of `OPTIONS` as its parent row.
+/// Category 18 is the village and hub Help, and 0 the page's own help. `open: None` shows the pages.
 pub static OPTIONS: Options = Options {
     size: core::mem::size_of::<Options>() as u32,
     context: core::ptr::null_mut(),
     title: Some(title),
-    row_count: 5,
+    row_count: 6,
     row: Some(row),
     get: Some(get),
     set: Some(set),
     closed: Some(closed),
     value_text: Some(value_text),
     action: Some(action),
+    value_help: Some(value_help),
+    parent: core::ptr::null(),
+    parent_row: 0,
+};
+pub static OPTIONS_MORE: Options = Options {
+    size: core::mem::size_of::<Options>() as u32,
+    context: core::ptr::null_mut(),
+    title: Some(more_title),
+    row_count: 1,
+    row: Some(more_row),
+    get: Some(more_get),
+    set: Some(more_set),
+    closed: Some(closed),
+    value_text: None,
+    action: None,
+    value_help: None,
+    parent: &OPTIONS,
+    parent_row: 5,
 };
 pub static HELP: Help = Help {
     size: core::mem::size_of::<Help>() as u32,
@@ -266,7 +332,7 @@ pub enum Registered {
 }
 static REGISTERED: AtomicU32 = AtomicU32::new(Registered::Waiting as u32);
 
-/// Checks the version, keeps the table and registers the three records. Call it only from
+/// Checks the version, keeps the table and registers the four records. Call it only from
 /// `purplelib_on_register`: registration is open during that call alone.
 /// # Safety
 /// `api` is null or the table Purple-lib passed to `purplelib_on_register`.
@@ -275,10 +341,13 @@ pub unsafe fn register_with(api: *const Api) -> Registered {
     // SAFETY: the caller's contract.
     let Some(api) = (unsafe { keep(api) }) else { return Registered::OlderVersion };
     let page = add_options(api, &OPTIONS);
+    // The second page may come before or after its parent: Purple-lib links them when
+    // registration closes.
+    let more = add_options(api, &OPTIONS_MORE);
     // The page's own topic goes after the page.
     let page_help = page && add_set_help(api, &OPTIONS, &PAGE_HELP);
     let help = add_help(api, &HELP);
-    if page && page_help && help { Registered::Done } else { Registered::Refused }
+    if page && more && page_help && help { Registered::Done } else { Registered::Refused }
 }
 
 /// How the registration went.

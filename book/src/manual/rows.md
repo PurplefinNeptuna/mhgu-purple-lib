@@ -154,6 +154,24 @@ B goes back without calling `set`. Left and Right never step the row, so it does
 Purple-lib r22 and earlier refuse the flag and drop your page. A mod that registers with version 4
 as well sets the flag only when `version` is 5 or more.
 
+While the list is open, the help bar shows the row's `help`. To give each value its own line, set
+the page's [`value_help`](../callbacks/values.md#value_help). Purple-lib asks it for the value under
+the cursor, and a null shows the row's help for that value. The example has lines for the first and
+last letters only:
+
+```cpp
+{{#include ../../../examples/cpp/example.cpp:value_help}}
+```
+
+```rust
+{{#include ../../../examples/rust/example.rs:value_help}}
+```
+
+## Page row
+
+`PURPLELIB_ROW_PAGE` (`ROW_PAGE` in Rust, API version 5) opens another page, which comes back to
+this row with B. [Pages inside pages](pages.md) covers the row and the page it opens.
+
 ## Wrapping and width
 
 By default a row wraps around: Left on the first value goes to the last, and Right on the last
@@ -176,7 +194,7 @@ game's interface keeps the pointer. String literals and static arrays do. String
 
 ## The example's rows
 
-The example plugins fill all five rows in one callback. Only the first row has French; the
+The example plugins fill all six rows in one callback. Only the first row has French; the
 [Languages](languages.md) chapter explains `language`.
 
 ```cpp
@@ -196,5 +214,5 @@ The example plugins fill all five rows in one callback. Only the first row has F
 ```
 
 Reference: [`PurpleLibOptionRow`](../records/option-row.md), [`row`](../callbacks/page.md#row),
-[`value_text`](../callbacks/page.md#value_text), [`action`](../callbacks/page.md#action),
+[`value_text`](../callbacks/values.md#value_text), [`action`](../callbacks/page.md#action),
 [Limits](../reference/limits.md)

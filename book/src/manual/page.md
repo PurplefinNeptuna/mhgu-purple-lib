@@ -26,13 +26,17 @@ then A to keep it or B to put it back. Holding Left or Right keeps stepping.
 it, and it also uses the record's address to tell your pages apart. So keep it in a `static` or a
 global, never on the stack, and pass the same address every time.
 
-The example's page has five rows. `value_text` serves its text row, and `action` its action row:
+The example's page has six rows. `value_text` serves its text row, `action` its action row and
+`value_help` the help lines of its text row's list. A page that opens from another page's row also
+fills `parent` and `parent_row`: [Pages inside pages](pages.md) shows how. A page in the Mod
+Options list leaves them null and 0:
 
-<!-- check: uses title row get set closed value_text action -->
+<!-- check: uses title row get set closed value_text action value_help -->
 ```cpp
-// In order: size, context, title, row count, row, get, set, closed, value_text, action.
+// In order: size, context, title, row count, row, get, set, closed, value_text, action,
+// value_help, parent, parent row.
 const PurpleLibOptions OPTIONS = {
-    sizeof(PurpleLibOptions), nullptr, title, 5, row, get, set, closed, value_text, action,
+    sizeof(PurpleLibOptions), nullptr, title, 6, row, get, set, closed, value_text, action, value_help, nullptr, 0,
 };
 
 bool add_page(const PurpleLibApi *api) { return api->add_options(&OPTIONS); }
@@ -45,13 +49,16 @@ static OPTIONS: Options = Options {
     size: core::mem::size_of::<Options>() as u32,
     context: core::ptr::null_mut(),
     title: Some(title),
-    row_count: 5,
+    row_count: 6,
     row: Some(row),
     get: Some(get),
     set: Some(set),
     closed: Some(closed),
     value_text: Some(value_text),
     action: Some(action),
+    value_help: Some(value_help),
+    parent: core::ptr::null(),
+    parent_row: 0,
 };
 
 fn add_page(api: &Api) -> bool {

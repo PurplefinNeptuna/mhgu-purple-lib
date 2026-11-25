@@ -176,7 +176,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="purpleliboptions"><a class="header" href="#purpleliboptions">PurpleLibOptions</a></h1>
-<pre><code class="language-cpp">typedef struct {
+<pre><code class="language-cpp">typedef struct PurpleLibOptions {
     uint32_t size;
     void *context;
     const char *(*title)(void *context, uint32_t language);
@@ -187,6 +187,9 @@
     void (*closed)(void *context);
     const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
     void (*action)(void *context, uint32_t index);
+    const char *(*value_help)(void *context, uint32_t language, uint32_t index, uint32_t value);
+    const struct PurpleLibOptions *parent;
+    uint32_t parent_row;
 } PurpleLibOptions;
 </code></pre>
 <!-- check: copy -->
@@ -202,9 +205,12 @@ pub struct Options {
     pub closed: Option&lt;extern "C" fn(*mut c_void)&gt;,
     pub value_text: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,
     pub action: Option&lt;extern "C" fn(*mut c_void, u32)&gt;,
+    pub value_help: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,
+    pub parent: *const Options,
+    pub parent_row: u32,
 }</code></pre>
-<p>One Mod Options page, passed to <a href="../functions/add-options.html"><code>add_options</code></a>. It is 40 bytes on the
-Switch.</p>
+<p>One Mod Options page, passed to <a href="../functions/add-options.html"><code>add_options</code></a>. It is 52 bytes on the
+Switch; a plugin built for version 4 or earlier sends the first 40.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -219,8 +225,11 @@ Switch.</p>
 <tr><td><code>get</code></td><td>Yes</td><td><a href="../callbacks/page.html#get">get</a>: a row’s current value.</td></tr>
 <tr><td><code>set</code></td><td>Yes</td><td><a href="../callbacks/page.html#set">set</a>: applies a new value.</td></tr>
 <tr><td><code>closed</code></td><td>No</td><td><a href="../callbacks/page.html#closed">closed</a>: the window closed after a change.</td></tr>
-<tr><td><code>value_text</code></td><td>For text rows</td><td><a href="../callbacks/page.html#value_text">value_text</a>: the text of one value.</td></tr>
+<tr><td><code>value_text</code></td><td>For text rows</td><td><a href="../callbacks/values.html#value_text">value_text</a>: the text of one value.</td></tr>
 <tr><td><code>action</code></td><td>For action rows</td><td><a href="../callbacks/page.html#action">action</a>: A was pressed on an action row.</td></tr>
+<tr><td><code>value_help</code></td><td>No</td><td><a href="../callbacks/values.html#value_help">value_help</a>: the help line of one value in an open picker list. Version 5.</td></tr>
+<tr><td><code>parent</code></td><td>No</td><td>The record of the page this page opens from, or null for a page in the Mod Options list. Version 5.</td></tr>
+<tr><td><code>parent_row</code></td><td>With <code>parent</code></td><td>The index of the page row in <code>parent</code> that opens this page. Version 5.</td></tr>
 </tbody>
 </table>
 </div>

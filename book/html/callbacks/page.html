@@ -369,56 +369,6 @@ void closed(void *) { g_save_pending = true; }
 extern "C" fn closed(_: *mut c_void) {
     SAVE_PENDING.store(true, core::sync::atomic::Ordering::Release);
 }</code></pre>
-<h2 id="value_text"><a class="header" href="#value_text">value_text</a></h2>
-<!-- check: copy -->
-<pre><code class="language-cpp">const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
-</code></pre>
-<!-- check: copy -->
-<pre><code class="language-rust">pub value_text: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,</code></pre>
-<p>Returns the text for one value of a text row (<code>PURPLELIB_ROW_TEXT</code>). Use it when the values are
-too many or too varied for a list of labels.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
-</thead>
-<tbody>
-<tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
-<tr><td><code>language</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The game’s language.</td></tr>
-<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The row.</td></tr>
-<tr><td><code>value</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The value to name, from 0 to the row’s <code>value_count - 1</code>.</td></tr>
-</tbody>
-</table>
-</div>
-<p>Returns a UTF-8 string. Purple-lib copies it at once, so it only has to stay valid until your next
-call: a shared buffer you overwrite each time is fine. The copy is cut at 63 bytes, on a character
-boundary. Keep a value to about 11 columns, a Chinese character counting as two; the game’s own
-values are never wider than that.</p>
-<p>Required when the page has a text row. At start Purple-lib asks for each text row’s first and
-last value, and drops the page if either is null. A null for any value after that shows as an
-empty value.</p>
-<pre><code class="language-cpp">const char *const LETTERS[24] = {
-    "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta",
-    "Iota", "Kappa", "Lambda", "Mu", "Nu", "Xi", "Omicron", "Pi",
-    "Rho", "Sigma", "Tau", "Upsilon", "Phi", "Chi", "Psi", "Omega",
-};
-
-const char *value_text(void *, uint32_t, uint32_t index, uint32_t value) {
-    return index == 3 &amp;&amp; value &lt; 24 ? LETTERS[value] : nullptr;
-}
-</code></pre>
-<pre><code class="language-rust">static LETTERS: [&amp;CStr; 24] = [
-    c"Alpha", c"Beta", c"Gamma", c"Delta", c"Epsilon", c"Zeta", c"Eta", c"Theta",
-    c"Iota", c"Kappa", c"Lambda", c"Mu", c"Nu", c"Xi", c"Omicron", c"Pi",
-    c"Rho", c"Sigma", c"Tau", c"Upsilon", c"Phi", c"Chi", c"Psi", c"Omega",
-];
-
-extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&gt; *const c_char {
-    match (index, LETTERS.get(value as usize)) {
-        (3, Some(letter)) =&gt; letter.as_ptr(),
-        _ =&gt; core::ptr::null(),
-    }
-}</code></pre>
 <h2 id="action"><a class="header" href="#action">action</a></h2>
 <!-- check: copy -->
 <pre><code class="language-cpp">void (*action)(void *context, uint32_t index);
@@ -464,7 +414,7 @@ extern "C" fn action(_: *mut c_void, index: u32) {
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../callbacks/help.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../callbacks/values.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -478,7 +428,7 @@ extern "C" fn action(_: *mut c_void, index: u32) {
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../callbacks/help.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../callbacks/values.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

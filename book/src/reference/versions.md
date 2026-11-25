@@ -2,10 +2,10 @@
 
 | Purple-lib | API version | What it has |
 | --- | --- | --- |
-| r23 and later | 5 | Everything in this book |
-| r21, r22 | 4 | Everything except [`PURPLELIB_ROW_LIST`](../manual/rows.md#picker-list); `language` is 6 with a Korean patch |
-| r19, r20 | 4 | Everything except `PURPLELIB_ROW_LIST`; a Korean patch shows as English |
-| r17, r18 | 3 | Everything except [`help_shown`](../functions/help-shown.md) and `PURPLELIB_ROW_LIST`; lower topic limits in r17 |
+| r25 and later | 5 | Everything in this book |
+| r21, r22 | 4 | Everything except [picker lists](../manual/rows.md#picker-list), `value_help` and [pages inside pages](../manual/pages.md); `language` is 6 with a Korean patch |
+| r19, r20 | 4 | The same as r21, but a Korean patch shows as English |
+| r17, r18 | 3 | The same as r19, without [`help_shown`](../functions/help-shown.md); lower topic limits in r17 |
 | r16 and earlier | none | Never calls `purplelib_on_register` |
 
 A later version only adds entries at the end of the table and fields at the end of a record, and

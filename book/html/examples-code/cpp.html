@@ -177,22 +177,23 @@
                     <main>
                         <h1 id="c-plugin"><a class="header" href="#c-plugin">C++ plugin</a></h1>
 <p>A complete page: two labels rows, a numbers row (0% to 100% in steps of 5, stopping at the ends),
-a text row (the 24 Greek letters) and an action row that opens a window. It also adds a help topic
-for the page and a topic in the village and hub Help, and draws a preview beside the page while its
-help is closed.</p>
+a text row (the 24 Greek letters, which A shows as a list), an action row that opens a window, and
+a page row that opens a second, one-row page. It also adds a help topic for the page and a topic in
+the village and hub Help, and draws a preview beside the page while its help is closed.</p>
 <p>It builds like the C++ plugin template (<code>g++ -std=c++17</code>, no exceptions, no RTTI, no standard
 library). Purple-lib’s <code>verify</code> compiles it for the Switch with the template’s flags and checks that
 it defines <code>purplelib_on_register</code> and imports nothing.</p>
 <pre><code class="language-cpp">// Purple-lib example for a C++ Forge plugin.
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //
-// One Mod Options page with five rows and a help topic of its own, and one two-page topic in the
-// village and hub Help. Each function here has the same name, inputs and result as its Rust twin
-// in example.rs.
+// One Mod Options page with six rows and a help topic of its own, a second page its More row
+// opens, and one two-page topic in the village and hub Help. Each function here has the same name,
+// inputs and result as its Rust twin in example.rs.
 //
-// - `title`, `row`, `value_text`, `get`, `set`, `action` and `closed` are the page's callbacks.
+// - `title`, `row`, `value_text`, `value_help`, `get`, `set`, `action` and `closed` are the page's
+//   callbacks; `more_title`, `more_row`, `more_get` and `more_set` are the second page's.
 // - `about_title` and `about_page` are the page's own help topic, `help_page` the Help topic's.
-// - `register_with` checks the table's version, keeps it and registers the three records.
+// - `register_with` checks the table's version, keeps it and registers the four records.
 // - `take_save` says once that the window closed after a change, so your update can save.
 // - `window_open` and `close_window` track the window the Window row opens.
 // - `preview_row` is the row a preview beside the page should show, or -1 for no preview.
@@ -210,9 +211,10 @@ it defines <code>purplelib_on_register</code> and imports nothing.</p>
 // ANCHOR: settings
 // Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
+volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
 volatile bool g_window_open = false;
 // Purple-lib's table, kept by register_with. nullptr for the whole run without Purple-lib.
@@ -282,6 +284,14 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;labels = OPEN;
         out-&gt;label_count = 1;
         return true;
+    case 5:
+        // A opens the page whose `parent` and `parent_row` name this row: OPTIONS_MORE.
+        out-&gt;name = "More";
+        out-&gt;help = "Opens a second page.";
+        out-&gt;kind = PURPLELIB_ROW_PAGE;
+        out-&gt;labels = OPEN;
+        out-&gt;label_count = 1;
+        return true;
     default:
         return false;
     }
@@ -294,6 +304,17 @@ const char *value_text(void *, uint32_t, uint32_t index, uint32_t value) {
     return index == 3 &amp;&amp; value &lt; 24 ? LETTERS[value] : nullptr;
 }
 // ANCHOR_END: value_text
+
+// ANCHOR: value_help
+// The help line for one letter while the Letter list is open. The first and last letters have
+// their own; nullptr shows the row's help line for the rest.
+const char *value_help(void *, uint32_t, uint32_t index, uint32_t value) {
+    if (index != 3) return nullptr;
+    if (value == 0) return "Alpha is the first letter.";
+    if (value == 23) return "Omega is the last letter.";
+    return nullptr;
+}
+// ANCHOR_END: value_help
 
 // ANCHOR: get_set
 // A row's value, below its count.
@@ -330,6 +351,22 @@ bool take_save() {
 }
 // ANCHOR_END: closed
 
+// ---- The second page --------------------------------------------------------------------------
+
+// ANCHOR: more
+// The page More opens. It is a whole page of its own, with its own title, rows, get and set.
+const char *more_title(void *, uint32_t) { return "More settings"; }
+bool more_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
+    if (index != 0) return false;
+    out-&gt;name = "Sound";
+    out-&gt;labels = OFF_ON;
+    out-&gt;label_count = 2;
+    return true;
+}
+uint32_t more_get(void *, uint32_t) { return g_sound; }
+void more_set(void *, uint32_t, uint32_t value) { g_sound = value; }
+// ANCHOR_END: more
+
 // ---- 3. Help topics ----------------------------------------------------------------------------
 
 // ANCHOR: help
@@ -355,11 +392,16 @@ const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ?
 
 // ANCHOR: records
 // The records Purple-lib copies. PurpleLibOptions holds, in order: size, context, title, row
-// count, row, get, set, closed, value_text, action. PurpleLibHelp holds size, context, category,
+// count, row, get, set, closed, value_text, action, value_help, parent, parent row. The second
+// page names row 5 of OPTIONS as its parent row. PurpleLibHelp holds size, context, category,
 // page count, title, page, open. Category 18 is the village and hub Help, and 0 the page's own
 // help. A null `open` shows the pages.
 const PurpleLibOptions OPTIONS = {
-    sizeof(PurpleLibOptions), nullptr, title, 5, row, get, set, closed, value_text, action,
+    sizeof(PurpleLibOptions), nullptr, title, 6, row, get, set, closed, value_text, action, value_help, nullptr, 0,
+};
+const PurpleLibOptions OPTIONS_MORE = {
+    sizeof(PurpleLibOptions), nullptr, more_title, 1, more_row, more_get, more_set, closed, nullptr, nullptr, nullptr,
+    &amp;OPTIONS, 5,
 };
 const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18, 2, title, help_page, nullptr};
 const PurpleLibHelp PAGE_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, about_title, about_page, nullptr};
@@ -371,17 +413,20 @@ const PurpleLibHelp PAGE_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, about_tit
 enum class Registered { Waiting, OlderVersion, Refused, Done };
 Registered g_registered = Registered::Waiting;
 
-// Checks the version, keeps the table and registers the three records. Call it only from
+// Checks the version, keeps the table and registers the four records. Call it only from
 // purplelib_on_register: registration is open during that call alone.
 Registered register_with(const PurpleLibApi *api) {
     // An older Purple-lib lacks what this header uses. A newer one is fine.
     if (!api || api-&gt;version &lt; PURPLELIB_API_VERSION) return Registered::OlderVersion;
     g_api = api;
     const bool page = api-&gt;add_options(&amp;OPTIONS);
+    // The second page may come before or after its parent: Purple-lib links them when
+    // registration closes.
+    const bool more = api-&gt;add_options(&amp;OPTIONS_MORE);
     // The page's own topic goes after the page.
     const bool page_help = page &amp;&amp; api-&gt;add_set_help(&amp;OPTIONS, &amp;PAGE_HELP);
     const bool help = api-&gt;add_help(&amp;HELP);
-    return page &amp;&amp; page_help &amp;&amp; help ? Registered::Done : Registered::Refused;
+    return page &amp;&amp; more &amp;&amp; page_help &amp;&amp; help ? Registered::Done : Registered::Refused;
 }
 
 // How the registration went.

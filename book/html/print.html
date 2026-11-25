@@ -201,7 +201,7 @@ results and when it fails.</li>
 </ul>
 <p>Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.</p>
-<p>This book describes API version 5, which Purple-lib r23 and later provide. Purple-lib is on
+<p>This book describes API version 5, which Purple-lib r25 and later provide. Purple-lib is on
 GameBanana: <a href="https://gamebanana.com/mods/740376">https://gamebanana.com/mods/740376</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
@@ -267,7 +267,7 @@ void closed(void *) { g_save = true; }
 
 // In order: size, context, title, row count, row, get, set, closed, value_text, action.
 const PurpleLibOptions OPTIONS = {
-    sizeof(PurpleLibOptions), nullptr, title, 1, row, get, set, closed, nullptr, nullptr,
+    sizeof(PurpleLibOptions), nullptr, title, 1, row, get, set, closed, nullptr, nullptr, nullptr, nullptr, 0,
 };
 
 // Export this next to forge_onInit.
@@ -328,6 +328,9 @@ static OPTIONS: Options = Options {
     closed: Some(closed),
     value_text: None,
     action: None,
+    value_help: None,
+    parent: core::ptr::null(),
+    parent_row: 0,
 };
 
 /// # Safety
@@ -445,11 +448,15 @@ then A to keep it or B to put it back. Holding Left or Right keeps stepping.</p>
 <p><code>PurpleLibOptions</code> holds the page’s row count and its callbacks. Purple-lib copies it when you add
 it, and it also uses the record’s address to tell your pages apart. So keep it in a <code>static</code> or a
 global, never on the stack, and pass the same address every time.</p>
-<p>The example’s page has five rows. <code>value_text</code> serves its text row, and <code>action</code> its action row:</p>
-<!-- check: uses title row get set closed value_text action -->
-<pre><code class="language-cpp">// In order: size, context, title, row count, row, get, set, closed, value_text, action.
+<p>The example’s page has six rows. <code>value_text</code> serves its text row, <code>action</code> its action row and
+<code>value_help</code> the help lines of its text row’s list. A page that opens from another page’s row also
+fills <code>parent</code> and <code>parent_row</code>: <a href="#pages-inside-pages">Pages inside pages</a> shows how. A page in the Mod
+Options list leaves them null and 0:</p>
+<!-- check: uses title row get set closed value_text action value_help -->
+<pre><code class="language-cpp">// In order: size, context, title, row count, row, get, set, closed, value_text, action,
+// value_help, parent, parent row.
 const PurpleLibOptions OPTIONS = {
-    sizeof(PurpleLibOptions), nullptr, title, 5, row, get, set, closed, value_text, action,
+    sizeof(PurpleLibOptions), nullptr, title, 6, row, get, set, closed, value_text, action, value_help, nullptr, 0,
 };
 
 bool add_page(const PurpleLibApi *api) { return api-&gt;add_options(&amp;OPTIONS); }
@@ -460,13 +467,16 @@ static OPTIONS: Options = Options {
     size: core::mem::size_of::&lt;Options&gt;() as u32,
     context: core::ptr::null_mut(),
     title: Some(title),
-    row_count: 5,
+    row_count: 6,
     row: Some(row),
     get: Some(get),
     set: Some(set),
     closed: Some(closed),
     value_text: Some(value_text),
     action: Some(action),
+    value_help: Some(value_help),
+    parent: core::ptr::null(),
+    parent_row: 0,
 };
 
 fn add_page(api: &amp;Api) -&gt; bool {
@@ -483,9 +493,10 @@ it runs from 0 to the row’s value count minus 1. Rows count from 0 too: row 0 
 and row 8 is the first of the next eight.</p>
 <pre><code class="language-cpp">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
+volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
 volatile bool g_window_open = false;
 // Purple-lib's table, kept by register_with. nullptr for the whole run without Purple-lib.
@@ -502,9 +513,10 @@ void set(void *, uint32_t index, uint32_t value) {
 </code></pre>
 <pre><code class="language-rust">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
 
@@ -709,6 +721,31 @@ cursor starts on the current value. A on a value calls <code>set</code> with it 
 B goes back without calling <code>set</code>. Left and Right never step the row, so it doesn’t wrap.</p>
 <p>Purple-lib r22 and earlier refuse the flag and drop your page. A mod that registers with version 4
 as well sets the flag only when <code>version</code> is 5 or more.</p>
+<p>While the list is open, the help bar shows the row’s <code>help</code>. To give each value its own line, set
+the page’s <a href="#value_help"><code>value_help</code></a>. Purple-lib asks it for the value under
+the cursor, and a null shows the row’s help for that value. The example has lines for the first and
+last letters only:</p>
+<pre><code class="language-cpp">// The help line for one letter while the Letter list is open. The first and last letters have
+// their own; nullptr shows the row's help line for the rest.
+const char *value_help(void *, uint32_t, uint32_t index, uint32_t value) {
+    if (index != 3) return nullptr;
+    if (value == 0) return "Alpha is the first letter.";
+    if (value == 23) return "Omega is the last letter.";
+    return nullptr;
+}
+</code></pre>
+<pre><code class="language-rust">/// The help line for one letter while the Letter list is open. The first and last letters have
+/// their own; null shows the row's help line for the rest.
+pub extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -&gt; *const c_char {
+    match (index, value) {
+        (3, 0) =&gt; c"Alpha is the first letter.".as_ptr(),
+        (3, 23) =&gt; c"Omega is the last letter.".as_ptr(),
+        _ =&gt; core::ptr::null(),
+    }
+}</code></pre>
+<h2 id="page-row"><a class="header" href="#page-row">Page row</a></h2>
+<p><code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust, API version 5) opens another page, which comes back to
+this row with B. <a href="#pages-inside-pages">Pages inside pages</a> covers the row and the page it opens.</p>
 <h2 id="wrapping-and-width"><a class="header" href="#wrapping-and-width">Wrapping and width</a></h2>
 <p>By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust) the row stops at both
@@ -724,7 +761,7 @@ and the labels may change, for example with the game’s language.</p>
 <p>Every string except <code>value_text</code>’s must stay valid for as long as the game runs, because the
 game’s interface keeps the pointer. String literals and static arrays do. Strings are UTF-8.</p>
 <h2 id="the-examples-rows"><a class="header" href="#the-examples-rows">The example’s rows</a></h2>
-<p>The example plugins fill all five rows in one callback. Only the first row has French; the
+<p>The example plugins fill all six rows in one callback. Only the first row has French; the
 <a href="#languages">Languages</a> chapter explains <code>language</code>.</p>
 <pre><code class="language-cpp">// Every string handed to Purple-lib must stay valid for the whole run, because the game's
 // interface keeps the pointers. String literals and static arrays do.
@@ -776,6 +813,14 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;name = "Window";
         out-&gt;help = "Opens the example's own window.";
         out-&gt;kind = PURPLELIB_ROW_ACTION;
+        out-&gt;labels = OPEN;
+        out-&gt;label_count = 1;
+        return true;
+    case 5:
+        // A opens the page whose `parent` and `parent_row` name this row: OPTIONS_MORE.
+        out-&gt;name = "More";
+        out-&gt;help = "Opens a second page.";
+        out-&gt;kind = PURPLELIB_ROW_PAGE;
         out-&gt;labels = OPEN;
         out-&gt;label_count = 1;
         return true;
@@ -845,6 +890,14 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.labels = OPEN.as_ptr();
             out.label_count = OPEN.count();
         }
+        // A opens the page whose `parent` and `parent_row` name this row: OPTIONS_MORE.
+        5 =&gt; {
+            out.name = c"More".as_ptr();
+            out.help = c"Opens a second page.".as_ptr();
+            out.kind = ROW_PAGE;
+            out.labels = OPEN.as_ptr();
+            out.label_count = OPEN.count();
+        }
         _ =&gt; return false,
     }
     true
@@ -860,6 +913,140 @@ pub extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&g
 <p>Reference: <a href="#purpleliboptionrow"><code>PurpleLibOptionRow</code></a>, <a href="#row"><code>row</code></a>,
 <a href="#value_text"><code>value_text</code></a>, <a href="#action"><code>action</code></a>,
 <a href="#limits">Limits</a></p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="pages-inside-pages"><a class="header" href="#pages-inside-pages">Pages inside pages</a></h1>
+<p>A row can open another page instead of holding a value. The page it opens is a whole page of its
+own, with its own title, rows, <code>get</code>, <code>set</code>, <code>closed</code>, page help and preview. It isn’t in the Mod
+Options list: the player reaches it from the row, and B takes them back to that row. B on a page
+from the list goes back to the list, as before. Pages go eight deep at most, the page in the list
+counting as one.</p>
+<p>This needs API version 5, Purple-lib r25 or later.</p>
+<h2 id="the-page-row"><a class="header" href="#the-page-row">The page row</a></h2>
+<p>The row that opens the page is a page row, <code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust). Like an
+action row it has no value, so <code>get</code> and <code>set</code> are never called for it. It may show one string on
+the right, such as “Open”, and its <code>flags</code> stay 0. The example’s sixth row is one:</p>
+<pre><code class="language-cpp">const char *const OPEN_LABEL[] = {"Open"};
+
+void more_row(PurpleLibOptionRow *out) {
+    out-&gt;name = "More";
+    out-&gt;help = "Opens a second page.";
+    out-&gt;kind = PURPLELIB_ROW_PAGE;
+    out-&gt;labels = OPEN_LABEL;
+    out-&gt;label_count = 1;
+}
+</code></pre>
+<pre><code class="language-rust">static OPEN_LABEL: Labels&lt;1&gt; = Labels::new([c"Open"]);
+
+fn more_row(out: &amp;mut OptionRow) {
+    out.name = c"More".as_ptr();
+    out.help = c"Opens a second page.".as_ptr();
+    out.kind = ROW_PAGE;
+    out.labels = OPEN_LABEL.as_ptr();
+    out.label_count = OPEN_LABEL.count();
+}</code></pre>
+<h2 id="the-page-it-opens"><a class="header" href="#the-page-it-opens">The page it opens</a></h2>
+<p>The page is an ordinary <code>PurpleLibOptions</code>, with its own callbacks. Two fields at the end of the
+record link it to the row: <code>parent</code> is the record of the page holding the row, and <code>parent_row</code>
+is that row’s index, counting from 0. The example’s second page opens from row 5 of <code>OPTIONS</code>:</p>
+<!-- check: uses OPTIONS closed -->
+<pre><code class="language-cpp">volatile uint32_t g_sound = 1;
+const char *const SOUND_LABELS[] = {"Off", "On"};
+
+const char *more_title(void *, uint32_t) { return "More settings"; }
+bool more_page_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
+    if (index != 0) return false;
+    out-&gt;name = "Sound";
+    out-&gt;labels = SOUND_LABELS;
+    out-&gt;label_count = 2;
+    return true;
+}
+uint32_t more_get(void *, uint32_t) { return g_sound; }
+void more_set(void *, uint32_t, uint32_t value) { g_sound = value; }
+
+// The last two fields: the parent page's record and its page row.
+const PurpleLibOptions OPTIONS_MORE = {
+    sizeof(PurpleLibOptions), nullptr, more_title, 1, more_page_row, more_get, more_set, closed,
+    nullptr, nullptr, nullptr, &amp;OPTIONS, 5,
+};
+</code></pre>
+<pre><code class="language-rust">static SOUND: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(1);
+static SOUND_LABELS: Labels&lt;2&gt; = Labels::new([c"Off", c"On"]);
+
+extern "C" fn more_title(_: *mut c_void, _: u32) -&gt; *const c_char {
+    c"More settings".as_ptr()
+}
+extern "C" fn more_page_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt; bool {
+    // SAFETY: Purple-lib passes a writable, zeroed row.
+    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    if index != 0 {
+        return false;
+    }
+    out.name = c"Sound".as_ptr();
+    out.labels = SOUND_LABELS.as_ptr();
+    out.label_count = SOUND_LABELS.count();
+    true
+}
+extern "C" fn more_get(_: *mut c_void, _: u32) -&gt; u32 {
+    SOUND.load(core::sync::atomic::Ordering::Relaxed)
+}
+extern "C" fn more_set(_: *mut c_void, _: u32, value: u32) {
+    SOUND.store(value, core::sync::atomic::Ordering::Relaxed);
+}
+
+// The last two fields: the parent page's record and its page row.
+static OPTIONS_MORE: Options = Options {
+    size: core::mem::size_of::&lt;Options&gt;() as u32,
+    context: core::ptr::null_mut(),
+    title: Some(more_title),
+    row_count: 1,
+    row: Some(more_page_row),
+    get: Some(more_get),
+    set: Some(more_set),
+    closed: Some(closed),
+    value_text: None,
+    action: None,
+    value_help: None,
+    parent: &amp;OPTIONS,
+    parent_row: 5,
+};</code></pre>
+<p>A page that opens from a page is the same again: its <code>parent</code> is that page’s record. Each record
+needs its own address, as every page does.</p>
+<h2 id="registering-both"><a class="header" href="#registering-both">Registering both</a></h2>
+<p>Add the page with <a href="#add_options"><code>add_options</code></a>, before or after its parent:
+Purple-lib links the pages when registration closes. Its own help topics go through
+<a href="#add_set_help"><code>add_set_help</code></a> with its own record, as on any page.</p>
+<!-- check: uses OPTIONS -->
+<pre><code class="language-cpp">extern const PurpleLibOptions OPTIONS_MORE;
+
+bool add_pages(const PurpleLibApi *api) {
+    const bool page = api-&gt;add_options(&amp;OPTIONS);
+    const bool more = api-&gt;add_options(&amp;OPTIONS_MORE);
+    return page &amp;&amp; more;
+}
+</code></pre>
+<pre><code class="language-rust">fn add_pages(api: &amp;Api) -&gt; bool {
+    let page = add_options(api, &amp;OPTIONS);
+    let more = add_options(api, &amp;OPTIONS_MORE);
+    page &amp;&amp; more
+}</code></pre>
+<h2 id="when-a-page-is-left-out"><a class="header" href="#when-a-page-is-left-out">When a page is left out</a></h2>
+<p><code>add_options</code> copies the record at once, so it can’t know yet whether the parent exists. When
+registration closes, Purple-lib leaves a page out, with a warning in its log, when:</p>
+<ul>
+<li>no registered page has its <code>parent</code> record, or that page was left out;</li>
+<li>the parent’s row <code>parent_row</code> isn’t a page row;</li>
+<li>an earlier-registered page already opens from that row;</li>
+<li>it would be more than eight pages deep;</li>
+<li>its parents lead back to itself.</li>
+</ul>
+<p>The page row of a page left out is drawn blank and does nothing. The page that holds the row stays.</p>
+<h2 id="older-purple-lib"><a class="header" href="#older-purple-lib">Older Purple-lib</a></h2>
+<p>Purple-lib r24 and earlier don’t know page rows. They refuse the row, and with it the page holding
+it, and they show every child page in the Mod Options list, because they don’t read <code>parent</code>. So
+register page rows and child pages only when the table’s <code>version</code> is 5 or more. The example
+plugins register only with version 5 or later, so they need no extra check.</p>
+<p>Reference: <a href="#purpleliboptions"><code>PurpleLibOptions</code></a>,
+<a href="#row-kinds"><code>PurpleLibOptionRow</code></a>, <a href="#limits">Limits</a></p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="languages"><a class="header" href="#languages">Languages</a></h1>
 <p>Every callback that returns text gets a <code>language</code> argument: the game’s language at the time of
@@ -1073,9 +1260,10 @@ window drawn from your <code>forge_onImGuiFreeRender</code>, on top of the Optio
 flag is set:</p>
 <pre><code class="language-cpp">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
+volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
 volatile bool g_window_open = false;
 // Purple-lib's table, kept by register_with. nullptr for the whole run without Purple-lib.
@@ -1099,9 +1287,10 @@ extern "C" void forge_onImGuiFreeRender() {
 </code></pre>
 <pre><code class="language-rust">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
 
@@ -1266,7 +1455,8 @@ earlier version checks the version itself before it keeps the table.</p>
 <tr><td>Mod Options</td><td>The row under the start menu’s <strong>Options</strong> that lists every mod’s page.</td></tr>
 <tr><td>numbers row</td><td>A row whose value <code>v</code> shows as <code>first + v * step</code>, then the suffix.</td></tr>
 <tr><td>page</td><td>One mod’s settings in Mod Options, described by a <code>PurpleLibOptions</code>. A mod may add several.</td></tr>
-<tr><td>picker list</td><td>The list A opens on a row with <code>PURPLELIB_ROW_LIST</code>: one value a row, and A on one sets it.</td></tr>
+<tr><td>picker list</td><td>The list A opens on a row with <code>PURPLELIB_ROW_LIST</code>: one value a row, and A on one sets it. <code>value_help</code> can give each value its own help line.</td></tr>
+<tr><td>page row</td><td>A row with <code>PURPLELIB_ROW_PAGE</code>. A on it opens another page, whose <code>parent</code> and <code>parent_row</code> name the row.</td></tr>
 <tr><td>page’s own help</td><td>The help screen the help button opens while your page is on screen. <code>add_set_help</code> fills it.</td></tr>
 <tr><td>record</td><td>A struct you pass to Purple-lib: <code>PurpleLibOptions</code>, <code>PurpleLibOptionRow</code> or <code>PurpleLibHelp</code>.</td></tr>
 <tr><td>registration</td><td>Adding pages and topics. It is open only during <code>purplelib_on_register</code>.</td></tr>
@@ -1436,7 +1626,7 @@ the callbacks in <code>options</code>.</p>
 <p><code>true</code> when Purple-lib accepted the page, <code>false</code> when it refused it. It refuses when:</p>
 <ul>
 <li><code>options</code> is null or not aligned to 4 bytes;</li>
-<li><code>size</code> is smaller than <code>sizeof(PurpleLibOptions)</code> in this header (40 on the Switch);</li>
+<li><code>size</code> is below 40, version 2’s record (this header’s is 52 on the Switch);</li>
 <li><code>title</code>, <code>row</code>, <code>get</code> or <code>set</code> is null;</li>
 <li><code>row_count</code> is outside 1 to 255;</li>
 <li>128 pages are already registered, counting every mod;</li>
@@ -1468,7 +1658,7 @@ same for the rest of the run. A row that later comes back different is drawn bla
 <pre><code class="language-cpp">// In order: size, context, title, row count, row, get, set, closed, value_text, action.
 // closed is optional; value_text and action are needed only for text and action rows.
 const PurpleLibOptions OPTIONS = {
-    sizeof(PurpleLibOptions), nullptr, title, 3, row, get, set, closed, nullptr, nullptr,
+    sizeof(PurpleLibOptions), nullptr, title, 3, row, get, set, closed, nullptr, nullptr, nullptr, nullptr, 0,
 };
 
 extern "C" void purplelib_on_register(const PurpleLibApi *api) {
@@ -1490,6 +1680,9 @@ static OPTIONS: Options = Options {
     closed: Some(closed),
     value_text: None,
     action: None,
+    value_help: None,
+    parent: core::ptr::null(),
+    parent_row: 0,
 };
 
 /// # Safety
@@ -1783,8 +1976,9 @@ beside the page, such as a live preview of your settings.</p>
 </table>
 </div>
 <h2 id="returns-4"><a class="header" href="#returns-4">Returns</a></h2>
-<p><code>true</code> from the moment the player opens your page with A on the list, until B goes back to the
-list or the window closes for any reason. <code>false</code> at all other times.</p>
+<p><code>true</code> from the moment the player opens your page, with A on the list or on a page row, until B
+goes back or the window closes for any reason. <code>false</code> at all other times. While a page opened from
+yours is on screen, only that page’s is <code>true</code>.</p>
 <p>It stays <code>true</code> while your page’s own help is open over it, because the window still shows your
 page underneath. Check <a href="#help_shown"><code>help_shown</code></a> as well if you want to hide your preview then.</p>
 <h2 id="when-to-call-4"><a class="header" href="#when-to-call-4">When to call</a></h2>
@@ -1913,7 +2107,8 @@ your help topic, and to tell you what the player did. Every callback receives th
 <tr><th>Record</th><th>Callbacks</th><th>Page</th></tr>
 </thead>
 <tbody>
-<tr><td><a href="#purpleliboptions"><code>PurpleLibOptions</code></a></td><td><code>title</code>, <code>row</code>, <code>get</code>, <code>set</code>, <code>closed</code>, <code>value_text</code>, <code>action</code></td><td><a href="#page-callbacks">Page callbacks</a></td></tr>
+<tr><td><a href="#purpleliboptions"><code>PurpleLibOptions</code></a></td><td><code>title</code>, <code>row</code>, <code>get</code>, <code>set</code>, <code>closed</code>, <code>action</code></td><td><a href="#page-callbacks">Page callbacks</a></td></tr>
+<tr><td><a href="#purpleliboptions"><code>PurpleLibOptions</code></a></td><td><code>value_text</code>, <code>value_help</code></td><td><a href="#value-callbacks">Value callbacks</a></td></tr>
 <tr><td><a href="#purplelibhelp"><code>PurpleLibHelp</code></a></td><td><code>title</code>, <code>page</code>, <code>open</code></td><td><a href="#help-callbacks">Help callbacks</a></td></tr>
 </tbody>
 </table>
@@ -2116,6 +2311,47 @@ void closed(void *) { g_save_pending = true; }
 extern "C" fn closed(_: *mut c_void) {
     SAVE_PENDING.store(true, core::sync::atomic::Ordering::Release);
 }</code></pre>
+<h2 id="action"><a class="header" href="#action">action</a></h2>
+<!-- check: copy -->
+<pre><code class="language-cpp">void (*action)(void *context, uint32_t index);
+</code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub action: Option&lt;extern "C" fn(*mut c_void, u32)&gt;,</code></pre>
+<p>Called when the player presses A on an action row (<code>PURPLELIB_ROW_ACTION</code>). The Options window
+stays open, with the cursor on the row.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
+<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The action row that was pressed.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Required when the page has an action row. It runs from Purple-lib’s <code>forge_onUpdate</code>.</p>
+<p>Use it to open your own window, run a command such as “Restore defaults”, or anything else that
+isn’t a value. While a window you opened this way is on screen, call
+<a href="#hold_input"><code>hold_input</code></a> every frame.</p>
+<pre><code class="language-cpp">volatile bool g_window_open = false;
+
+void action(void *, uint32_t index) {
+    if (index == 4) g_window_open = true;
+}
+</code></pre>
+<pre><code class="language-rust">static WINDOW_OPEN: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+extern "C" fn action(_: *mut c_void, index: u32) {
+    if index == 4 {
+        WINDOW_OPEN.store(true, core::sync::atomic::Ordering::Release);
+    }
+}</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="value-callbacks"><a class="header" href="#value-callbacks">Value callbacks</a></h1>
+<p>The two callbacks that put words to a row’s values, both in <a href="#purpleliboptions">PurpleLibOptions</a>
+beside the <a href="#page-callbacks">page callbacks</a>: <code>value_text</code> names each value of a text row, and <code>value_help</code>
+explains each value while a picker list is open.</p>
 <h2 id="value_text"><a class="header" href="#value_text">value_text</a></h2>
 <!-- check: copy -->
 <pre><code class="language-cpp">const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
@@ -2166,14 +2402,15 @@ extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&gt; *
         _ =&gt; core::ptr::null(),
     }
 }</code></pre>
-<h2 id="action"><a class="header" href="#action">action</a></h2>
+<h2 id="value_help"><a class="header" href="#value_help">value_help</a></h2>
 <!-- check: copy -->
-<pre><code class="language-cpp">void (*action)(void *context, uint32_t index);
+<pre><code class="language-cpp">const char *(*value_help)(void *context, uint32_t language, uint32_t index, uint32_t value);
 </code></pre>
 <!-- check: copy -->
-<pre><code class="language-rust">pub action: Option&lt;extern "C" fn(*mut c_void, u32)&gt;,</code></pre>
-<p>Called when the player presses A on an action row (<code>PURPLELIB_ROW_ACTION</code>). The Options window
-stays open, with the cursor on the row.</p>
+<pre><code class="language-rust">pub value_help: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,</code></pre>
+<p>Returns the help-bar line for one value while a picker list (<code>PURPLELIB_ROW_LIST</code>) is open, so each
+value can say what it does. Purple-lib calls it for the value under the cursor, each time the cursor
+moves. API version 5.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -2181,25 +2418,31 @@ stays open, with the cursor on the row.</p>
 </thead>
 <tbody>
 <tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
-<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The action row that was pressed.</td></tr>
+<tr><td><code>language</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The game’s language.</td></tr>
+<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The row whose list is open.</td></tr>
+<tr><td><code>value</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The value under the cursor, from 0 to the row’s value count - 1.</td></tr>
 </tbody>
 </table>
 </div>
-<p>Required when the page has an action row. It runs from Purple-lib’s <code>forge_onUpdate</code>.</p>
-<p>Use it to open your own window, run a command such as “Restore defaults”, or anything else that
-isn’t a value. While a window you opened this way is on screen, call
-<a href="#hold_input"><code>hold_input</code></a> every frame.</p>
-<pre><code class="language-cpp">volatile bool g_window_open = false;
-
-void action(void *, uint32_t index) {
-    if (index == 4) g_window_open = true;
+<p>Returns a UTF-8 string, or null to show the row’s own <code>help</code> for that value. Purple-lib copies it at
+once, so it only has to stay valid until your next call. The copy is cut at 127 bytes, on a
+character boundary. Keep a line to about 48 columns, a Chinese character counting as two: that is
+what the help bar fits.</p>
+<p>Optional. It runs inside the game’s update, so keep it as short as <code>get</code>: no file access, no locks.
+A Purple-lib older than r25 doesn’t read the field and shows the row’s help, so it needs no version
+check.</p>
+<pre><code class="language-cpp">const char *value_help(void *, uint32_t, uint32_t index, uint32_t value) {
+    if (index != 3) return nullptr;
+    if (value == 0) return "Alpha is the first letter.";
+    if (value == 23) return "Omega is the last letter.";
+    return nullptr;
 }
 </code></pre>
-<pre><code class="language-rust">static WINDOW_OPEN: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
-
-extern "C" fn action(_: *mut c_void, index: u32) {
-    if index == 4 {
-        WINDOW_OPEN.store(true, core::sync::atomic::Ordering::Release);
+<pre><code class="language-rust">extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -&gt; *const c_char {
+    match (index, value) {
+        (3, 0) =&gt; c"Alpha is the first letter.".as_ptr(),
+        (3, 23) =&gt; c"Omega is the last letter.".as_ptr(),
+        _ =&gt; core::ptr::null(),
     }
 }</code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -2307,7 +2550,7 @@ add it.</p>
 row’s <code>labels</code> and <code>label_count</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="purpleliboptions"><a class="header" href="#purpleliboptions">PurpleLibOptions</a></h1>
-<pre><code class="language-cpp">typedef struct {
+<pre><code class="language-cpp">typedef struct PurpleLibOptions {
     uint32_t size;
     void *context;
     const char *(*title)(void *context, uint32_t language);
@@ -2318,6 +2561,9 @@ row’s <code>labels</code> and <code>label_count</code>.</p>
     void (*closed)(void *context);
     const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
     void (*action)(void *context, uint32_t index);
+    const char *(*value_help)(void *context, uint32_t language, uint32_t index, uint32_t value);
+    const struct PurpleLibOptions *parent;
+    uint32_t parent_row;
 } PurpleLibOptions;
 </code></pre>
 <!-- check: copy -->
@@ -2333,9 +2579,12 @@ pub struct Options {
     pub closed: Option&lt;extern "C" fn(*mut c_void)&gt;,
     pub value_text: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,
     pub action: Option&lt;extern "C" fn(*mut c_void, u32)&gt;,
+    pub value_help: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,
+    pub parent: *const Options,
+    pub parent_row: u32,
 }</code></pre>
-<p>One Mod Options page, passed to <a href="#add_options"><code>add_options</code></a>. It is 40 bytes on the
-Switch.</p>
+<p>One Mod Options page, passed to <a href="#add_options"><code>add_options</code></a>. It is 52 bytes on the
+Switch; a plugin built for version 4 or earlier sends the first 40.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -2352,6 +2601,9 @@ Switch.</p>
 <tr><td><code>closed</code></td><td>No</td><td><a href="#closed">closed</a>: the window closed after a change.</td></tr>
 <tr><td><code>value_text</code></td><td>For text rows</td><td><a href="#value_text">value_text</a>: the text of one value.</td></tr>
 <tr><td><code>action</code></td><td>For action rows</td><td><a href="#action">action</a>: A was pressed on an action row.</td></tr>
+<tr><td><code>value_help</code></td><td>No</td><td><a href="#value_help">value_help</a>: the help line of one value in an open picker list. Version 5.</td></tr>
+<tr><td><code>parent</code></td><td>No</td><td>The record of the page this page opens from, or null for a page in the Mod Options list. Version 5.</td></tr>
+<tr><td><code>parent_row</code></td><td>With <code>parent</code></td><td>The index of the page row in <code>parent</code> that opens this page. Version 5.</td></tr>
 </tbody>
 </table>
 </div>
@@ -2406,14 +2658,14 @@ field to 0 before each call, so you only fill the fields your row’s kind uses.
 <tbody>
 <tr><td><code>name</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Every row</td><td>The row’s name, on the left. Required.</td></tr>
 <tr><td><code>help</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Every row</td><td>The line in the help bar while the cursor is on the row, or null for none.</td></tr>
-<tr><td><code>labels</code></td><td><code>const char *const *</code></td><td><code>*const *const c_char</code></td><td>Labels, action</td><td>Labels row: one string for each value, none of them null. Action row: one string shown on the right, such as “Open”, or null when <code>label_count</code> is 0.</td></tr>
-<tr><td><code>label_count</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, action</td><td>Labels row: 2 to 65535. Action row: 0 or 1.</td></tr>
-<tr><td><code>kind</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Every row</td><td>Labels (0, the default), numbers, text or action. See <a href="#row-kinds">Row kinds</a>.</td></tr>
+<tr><td><code>labels</code></td><td><code>const char *const *</code></td><td><code>*const *const c_char</code></td><td>Labels, action, page</td><td>Labels row: one string for each value, none of them null. Action or page row: one string shown on the right, such as “Open”, or null when <code>label_count</code> is 0.</td></tr>
+<tr><td><code>label_count</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, action, page</td><td>Labels row: 2 to 65535. Action or page row: 0 or 1.</td></tr>
+<tr><td><code>kind</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Every row</td><td>Labels (0, the default), numbers, text, action or page. See <a href="#row-kinds">Row kinds</a>.</td></tr>
 <tr><td><code>value_count</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Numbers, text</td><td>How many values the row has, 2 to 65535.</td></tr>
 <tr><td><code>first</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>The number shown for value 0.</td></tr>
 <tr><td><code>step</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>Added for each value. Not 0; a negative step counts down.</td></tr>
 <tr><td><code>suffix</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Numbers</td><td>Text after the number, such as “%”, or null.</td></tr>
-<tr><td><code>flags</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust), <code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code>, labels and text rows), both or 0. Must be 0 on an action row.</td></tr>
+<tr><td><code>flags</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust), <code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code>, labels and text rows), both or 0. Must be 0 on an action or page row.</td></tr>
 </tbody>
 </table>
 </div>
@@ -2432,11 +2684,13 @@ In Rust, a <a href="#records"><code>Labels</code></a> static fills <code>labels<
 <tr><td>1</td><td><code>PURPLELIB_ROW_NUMBERS</code></td><td><code>ROW_NUMBERS</code></td><td><code>first + v * step</code>, then <code>suffix</code></td><td><code>value_count</code>, <code>first</code>, <code>step</code>, <code>suffix</code></td></tr>
 <tr><td>2</td><td><code>PURPLELIB_ROW_TEXT</code></td><td><code>ROW_TEXT</code></td><td>what <code>value_text</code> returns for <code>v</code></td><td><code>value_count</code>, and the page’s <code>value_text</code></td></tr>
 <tr><td>3</td><td><code>PURPLELIB_ROW_ACTION</code></td><td><code>ROW_ACTION</code></td><td>the label on the right, if any; no value</td><td><code>labels</code> and <code>label_count</code> (optional), and the page’s <code>action</code></td></tr>
+<tr><td>4</td><td><code>PURPLELIB_ROW_PAGE</code></td><td><code>ROW_PAGE</code></td><td>the label on the right, if any; no value</td><td><code>labels</code> and <code>label_count</code> (optional), and a page whose <code>parent</code> names this row</td></tr>
 </tbody>
 </table>
 </div>
-<p>An action row has no value, so <code>get</code> and <code>set</code> are never called for it, and Left and Right do
-nothing on it. <a href="#rows">Rows</a> fills one row of each kind.</p>
+<p>An action or page row has no value, so <code>get</code> and <code>set</code> are never called for it, and Left and Right
+do nothing on it. A page row (version 5) opens another page: <a href="#pages-inside-pages">Pages inside
+pages</a>. <a href="#rows">Rows</a> fills one row of each kind.</p>
 <h2 id="wrapping"><a class="header" href="#wrapping">Wrapping</a></h2>
 <p>By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> the row stops at both ends and hides the arrow
@@ -2501,7 +2755,7 @@ is 28 bytes on the Switch.</p>
 <tr><th>What</th><th>Values</th><th>Page</th></tr>
 </thead>
 <tbody>
-<tr><td>Row kinds</td><td>0 labels, 1 numbers, 2 text, 3 action</td><td><a href="#row-kinds">Row kinds</a></td></tr>
+<tr><td>Row kinds</td><td>0 labels, 1 numbers, 2 text, 3 action, 4 page (version 5)</td><td><a href="#row-kinds">Row kinds</a></td></tr>
 <tr><td>Row flags</td><td>1 stop at both ends instead of wrapping; 2 A shows a list (version 5)</td><td><a href="#wrapping">Wrapping</a>, <a href="#picker-list-1">Picker list</a></td></tr>
 <tr><td>Languages</td><td>2 to 8; any other value is English</td><td><a href="#languages-1">Languages</a></td></tr>
 <tr><td>Help screens</td><td>1 to 18 for <code>add_help</code>, 0 for <code>add_set_help</code></td><td><a href="#help-screens">Help screens</a></td></tr>
@@ -2516,7 +2770,7 @@ is 28 bytes on the Switch.</p>
 <tr><th>C++ (<code>purplelib.h</code>)</th><th>Rust (<code>purplelib.rs</code>)</th></tr>
 </thead>
 <tbody>
-<tr><td><code>PURPLELIB_ROW_LABELS</code>, <code>_NUMBERS</code>, <code>_TEXT</code>, <code>_ACTION</code></td><td><code>ROW_LABELS</code>, <code>ROW_NUMBERS</code>, <code>ROW_TEXT</code>, <code>ROW_ACTION</code></td></tr>
+<tr><td><code>PURPLELIB_ROW_LABELS</code>, <code>_NUMBERS</code>, <code>_TEXT</code>, <code>_ACTION</code>, <code>_PAGE</code></td><td><code>ROW_LABELS</code>, <code>ROW_NUMBERS</code>, <code>ROW_TEXT</code>, <code>ROW_ACTION</code>, <code>ROW_PAGE</code></td></tr>
 <tr><td><code>PURPLELIB_ROW_NO_WRAP</code>, <code>PURPLELIB_ROW_LIST</code></td><td><code>ROW_NO_WRAP</code>, <code>ROW_LIST</code></td></tr>
 <tr><td><code>PURPLELIB_FRENCH</code> and the other language names</td><td><code>FRENCH</code> and the other language names</td></tr>
 <tr><td><code>PURPLELIB_API_VERSION</code></td><td><code>PURPLELIB_API_VERSION</code></td></tr>
@@ -2651,7 +2905,9 @@ your pages apart, so that record must stay at one address. Every record pointer 
 <tr><td>Length of a value’s text</td><td>Cut at 63 bytes</td></tr>
 <tr><td>Pages in a help topic</td><td>1 to 16</td></tr>
 <tr><td>Lines on a help page</td><td>5, about 40 characters each</td></tr>
-<tr><td>Pages, counting every mod</td><td>128</td></tr>
+<tr><td>Pages, counting every mod and every page opened from a page row</td><td>128</td></tr>
+<tr><td>Pages deep, the page in the Mod Options list counting as one</td><td>8</td></tr>
+<tr><td>Length of a value’s help line (<code>value_help</code>)</td><td>Cut at 127 bytes; about 48 columns fit</td></tr>
 <tr><td>Help topics in the game’s help screens, counting every mod</td><td>255</td></tr>
 <tr><td>Topics in pages’ own help screens, counting every mod</td><td>255</td></tr>
 <tr><td>Topics in one page’s own help screen</td><td>255</td></tr>
@@ -2669,10 +2925,10 @@ screen or one page’s help.</p>
 <tr><th>Purple-lib</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r23 and later</td><td>5</td><td>Everything in this book</td></tr>
-<tr><td>r21, r22</td><td>4</td><td>Everything except <a href="#picker-list"><code>PURPLELIB_ROW_LIST</code></a>; <code>language</code> is 6 with a Korean patch</td></tr>
-<tr><td>r19, r20</td><td>4</td><td>Everything except <code>PURPLELIB_ROW_LIST</code>; a Korean patch shows as English</td></tr>
-<tr><td>r17, r18</td><td>3</td><td>Everything except <a href="#help_shown"><code>help_shown</code></a> and <code>PURPLELIB_ROW_LIST</code>; lower topic limits in r17</td></tr>
+<tr><td>r25 and later</td><td>5</td><td>Everything in this book</td></tr>
+<tr><td>r21, r22</td><td>4</td><td>Everything except <a href="#picker-list">picker lists</a>, <code>value_help</code> and <a href="#pages-inside-pages">pages inside pages</a>; <code>language</code> is 6 with a Korean patch</td></tr>
+<tr><td>r19, r20</td><td>4</td><td>The same as r21, but a Korean patch shows as English</td></tr>
+<tr><td>r17, r18</td><td>3</td><td>The same as r19, without <a href="#help_shown"><code>help_shown</code></a>; lower topic limits in r17</td></tr>
 <tr><td>r16 and earlier</td><td>none</td><td>Never calls <code>purplelib_on_register</code></td></tr>
 </tbody>
 </table>
@@ -2771,6 +3027,10 @@ enum {
     /* A row that calls PurpleLibOptions.action when the player presses A on it; the Options window
      * stays open. It has no value: `get` and `set` are never called for it. */
     PURPLELIB_ROW_ACTION = 3,
+    /* API version 5: a row that opens another page, the PurpleLibOptions whose `parent` and
+     * `parent_row` name it. Like an action row it has no value. An earlier Purple-lib refuses the
+     * kind and drops your page, so use it only with version 5. */
+    PURPLELIB_ROW_PAGE = 4,
 };
 
 /* PurpleLibOptionRow.flags: stop at the first and last value instead of wrapping around. */
@@ -2824,8 +3084,8 @@ typedef struct {
 
 /* Your Mod Options page set. The window shows eight rows a page; Mod Options lists every
  * registered set by its title, and A on that row opens it. */
-typedef struct {
-    /* sizeof(PurpleLibOptions): 40 on the Switch. */
+typedef struct PurpleLibOptions {
+    /* sizeof(PurpleLibOptions): 52 on the Switch (40 before API version 5). */
     uint32_t size;
     /* Passed back unchanged to every callback. */
     void *context;
@@ -2851,6 +3111,14 @@ typedef struct {
     /* Required when a row is PURPLELIB_ROW_ACTION: the player pressed A on row `index`. Runs from
      * Purple-lib's forge_onUpdate. */
     void (*action)(void *context, uint32_t index);
+    /* Optional, API version 5: the help line for value `value` of row `index` while that row's
+     * picker list is open, or NULL to show the row's own help. Purple-lib copies it at once, so it
+     * need only stay valid until your next call. Runs inside the game's update. */
+    const char *(*value_help)(void *context, uint32_t language, uint32_t index, uint32_t value);
+    /* Optional, API version 5: this page opens from row `parent_row` of `parent`, a
+     * PURPLELIB_ROW_PAGE row, and is left out of the Mod Options list. NULL for a top page. */
+    const struct PurpleLibOptions *parent;
+    uint32_t parent_row;
 } PurpleLibOptions;
 
 /* A help topic. In one of the game's help screens it comes after the game's own topics. Its pages
@@ -2898,12 +3166,12 @@ typedef struct {
 
 /* The records' sizes on the Switch, where pointers are 4 bytes. */
 #if defined(__arm__) &amp;&amp; defined(__cplusplus)
-static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 3 record size");
+static_assert(sizeof(PurpleLibOptions) == 52, "Purple-lib API 5 record size");
 static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
 static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
 static_assert(sizeof(PurpleLibApi) == 32, "Purple-lib API 4 table size");
 #elif defined(__arm__)
-_Static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 3 record size");
+_Static_assert(sizeof(PurpleLibOptions) == 52, "Purple-lib API 5 record size");
 _Static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
 _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
 _Static_assert(sizeof(PurpleLibApi) == 32, "Purple-lib API 4 table size");
@@ -2923,22 +3191,23 @@ void purplelib_on_register(const PurpleLibApi *api);
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="c-plugin"><a class="header" href="#c-plugin">C++ plugin</a></h1>
 <p>A complete page: two labels rows, a numbers row (0% to 100% in steps of 5, stopping at the ends),
-a text row (the 24 Greek letters) and an action row that opens a window. It also adds a help topic
-for the page and a topic in the village and hub Help, and draws a preview beside the page while its
-help is closed.</p>
+a text row (the 24 Greek letters, which A shows as a list), an action row that opens a window, and
+a page row that opens a second, one-row page. It also adds a help topic for the page and a topic in
+the village and hub Help, and draws a preview beside the page while its help is closed.</p>
 <p>It builds like the C++ plugin template (<code>g++ -std=c++17</code>, no exceptions, no RTTI, no standard
 library). Purple-lib’s <code>verify</code> compiles it for the Switch with the template’s flags and checks that
 it defines <code>purplelib_on_register</code> and imports nothing.</p>
 <pre><code class="language-cpp">// Purple-lib example for a C++ Forge plugin.
 // Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //
-// One Mod Options page with five rows and a help topic of its own, and one two-page topic in the
-// village and hub Help. Each function here has the same name, inputs and result as its Rust twin
-// in example.rs.
+// One Mod Options page with six rows and a help topic of its own, a second page its More row
+// opens, and one two-page topic in the village and hub Help. Each function here has the same name,
+// inputs and result as its Rust twin in example.rs.
 //
-// - `title`, `row`, `value_text`, `get`, `set`, `action` and `closed` are the page's callbacks.
+// - `title`, `row`, `value_text`, `value_help`, `get`, `set`, `action` and `closed` are the page's
+//   callbacks; `more_title`, `more_row`, `more_get` and `more_set` are the second page's.
 // - `about_title` and `about_page` are the page's own help topic, `help_page` the Help topic's.
-// - `register_with` checks the table's version, keeps it and registers the three records.
+// - `register_with` checks the table's version, keeps it and registers the four records.
 // - `take_save` says once that the window closed after a change, so your update can save.
 // - `window_open` and `close_window` track the window the Window row opens.
 // - `preview_row` is the row a preview beside the page should show, or -1 for no preview.
@@ -2956,9 +3225,10 @@ it defines <code>purplelib_on_register</code> and imports nothing.</p>
 // ANCHOR: settings
 // Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
+volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
 volatile bool g_window_open = false;
 // Purple-lib's table, kept by register_with. nullptr for the whole run without Purple-lib.
@@ -3028,6 +3298,14 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;labels = OPEN;
         out-&gt;label_count = 1;
         return true;
+    case 5:
+        // A opens the page whose `parent` and `parent_row` name this row: OPTIONS_MORE.
+        out-&gt;name = "More";
+        out-&gt;help = "Opens a second page.";
+        out-&gt;kind = PURPLELIB_ROW_PAGE;
+        out-&gt;labels = OPEN;
+        out-&gt;label_count = 1;
+        return true;
     default:
         return false;
     }
@@ -3040,6 +3318,17 @@ const char *value_text(void *, uint32_t, uint32_t index, uint32_t value) {
     return index == 3 &amp;&amp; value &lt; 24 ? LETTERS[value] : nullptr;
 }
 // ANCHOR_END: value_text
+
+// ANCHOR: value_help
+// The help line for one letter while the Letter list is open. The first and last letters have
+// their own; nullptr shows the row's help line for the rest.
+const char *value_help(void *, uint32_t, uint32_t index, uint32_t value) {
+    if (index != 3) return nullptr;
+    if (value == 0) return "Alpha is the first letter.";
+    if (value == 23) return "Omega is the last letter.";
+    return nullptr;
+}
+// ANCHOR_END: value_help
 
 // ANCHOR: get_set
 // A row's value, below its count.
@@ -3076,6 +3365,22 @@ bool take_save() {
 }
 // ANCHOR_END: closed
 
+// ---- The second page --------------------------------------------------------------------------
+
+// ANCHOR: more
+// The page More opens. It is a whole page of its own, with its own title, rows, get and set.
+const char *more_title(void *, uint32_t) { return "More settings"; }
+bool more_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
+    if (index != 0) return false;
+    out-&gt;name = "Sound";
+    out-&gt;labels = OFF_ON;
+    out-&gt;label_count = 2;
+    return true;
+}
+uint32_t more_get(void *, uint32_t) { return g_sound; }
+void more_set(void *, uint32_t, uint32_t value) { g_sound = value; }
+// ANCHOR_END: more
+
 // ---- 3. Help topics ----------------------------------------------------------------------------
 
 // ANCHOR: help
@@ -3101,11 +3406,16 @@ const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ?
 
 // ANCHOR: records
 // The records Purple-lib copies. PurpleLibOptions holds, in order: size, context, title, row
-// count, row, get, set, closed, value_text, action. PurpleLibHelp holds size, context, category,
+// count, row, get, set, closed, value_text, action, value_help, parent, parent row. The second
+// page names row 5 of OPTIONS as its parent row. PurpleLibHelp holds size, context, category,
 // page count, title, page, open. Category 18 is the village and hub Help, and 0 the page's own
 // help. A null `open` shows the pages.
 const PurpleLibOptions OPTIONS = {
-    sizeof(PurpleLibOptions), nullptr, title, 5, row, get, set, closed, value_text, action,
+    sizeof(PurpleLibOptions), nullptr, title, 6, row, get, set, closed, value_text, action, value_help, nullptr, 0,
+};
+const PurpleLibOptions OPTIONS_MORE = {
+    sizeof(PurpleLibOptions), nullptr, more_title, 1, more_row, more_get, more_set, closed, nullptr, nullptr, nullptr,
+    &amp;OPTIONS, 5,
 };
 const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18, 2, title, help_page, nullptr};
 const PurpleLibHelp PAGE_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, about_title, about_page, nullptr};
@@ -3117,17 +3427,20 @@ const PurpleLibHelp PAGE_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, about_tit
 enum class Registered { Waiting, OlderVersion, Refused, Done };
 Registered g_registered = Registered::Waiting;
 
-// Checks the version, keeps the table and registers the three records. Call it only from
+// Checks the version, keeps the table and registers the four records. Call it only from
 // purplelib_on_register: registration is open during that call alone.
 Registered register_with(const PurpleLibApi *api) {
     // An older Purple-lib lacks what this header uses. A newer one is fine.
     if (!api || api-&gt;version &lt; PURPLELIB_API_VERSION) return Registered::OlderVersion;
     g_api = api;
     const bool page = api-&gt;add_options(&amp;OPTIONS);
+    // The second page may come before or after its parent: Purple-lib links them when
+    // registration closes.
+    const bool more = api-&gt;add_options(&amp;OPTIONS_MORE);
     // The page's own topic goes after the page.
     const bool page_help = page &amp;&amp; api-&gt;add_set_help(&amp;OPTIONS, &amp;PAGE_HELP);
     const bool help = api-&gt;add_help(&amp;HELP);
-    return page &amp;&amp; page_help &amp;&amp; help ? Registered::Done : Registered::Refused;
+    return page &amp;&amp; more &amp;&amp; page_help &amp;&amp; help ? Registered::Done : Registered::Refused;
 }
 
 // How the registration went.
@@ -3216,6 +3529,9 @@ pub const ROW_TEXT: u32 = 2;
 /// Calls `Options::action` when the player presses A on it. It has no value, so `get` and `set`
 /// are never called for it.
 pub const ROW_ACTION: u32 = 3;
+/// Version 5: opens another page, the `Options` whose `parent` and `parent_row` name it. Like an
+/// action row it has no value. An earlier Purple-lib refuses the kind and drops your page.
+pub const ROW_PAGE: u32 = 4;
 /// `OptionRow::flags`: stop at the first and last value instead of wrapping around.
 pub const ROW_NO_WRAP: u32 = 1;
 /// `OptionRow::flags`, labels and text rows only (version 5, Purple-lib r23): A on the row shows its
@@ -3262,7 +3578,7 @@ pub struct OptionRow {
 /// One Mod Options page, `PurpleLibOptions`. Keep it in a `static`: its address names the page.
 #[repr(C)]
 pub struct Options {
-    /// `size_of::&lt;Options&gt;()`: 40 on the Switch.
+    /// `size_of::&lt;Options&gt;()`: 52 on the Switch (40 before version 5).
     pub size: u32,
     /// Passed back unchanged to every callback.
     pub context: *mut c_void,
@@ -3282,6 +3598,13 @@ pub struct Options {
     pub value_text: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,
     /// Required with an action row: A was pressed on it. Runs from Purple-lib's `forge_onUpdate`.
     pub action: Option&lt;extern "C" fn(*mut c_void, u32)&gt;,
+    /// Optional, version 5: the help line for one value while its row's picker list is open, or null
+    /// for the row's own help. Purple-lib copies it at once. Runs inside the game's update.
+    pub value_help: Option&lt;extern "C" fn(*mut c_void, u32, u32, u32) -&gt; *const c_char&gt;,
+    /// Optional, version 5: this page opens from row `parent_row` of `parent`, a `ROW_PAGE` row,
+    /// and is left out of the Mod Options list. Null for a top page.
+    pub parent: *const Options,
+    pub parent_row: u32,
 }
 // SAFETY: Purple-lib only reads the record. Its pointers are dereferenced only by unsafe code.
 unsafe impl Sync for Options {}
@@ -3323,7 +3646,7 @@ pub struct Api {
 #[cfg(target_pointer_width = "32")]
 const _: () = assert!(
     core::mem::size_of::&lt;OptionRow&gt;() == 40
-        &amp;&amp; core::mem::size_of::&lt;Options&gt;() == 40
+        &amp;&amp; core::mem::size_of::&lt;Options&gt;() == 52
         &amp;&amp; core::mem::size_of::&lt;Help&gt;() == 28
         &amp;&amp; core::mem::size_of::&lt;Api&gt;() == 32
 );
@@ -3419,13 +3742,14 @@ builds without <code>std</code>.</p>
 <pre><code class="language-rust">//! Purple-lib example for a Rust Forge plugin (forge-rs).
 //! Copyright (c) 2026 PurplefinNeptuna, MIT license.
 //!
-//! One Mod Options page with five rows and a help topic of its own, and one two-page topic in the
-//! village and hub Help. Each function here has the same name, inputs and result as its C++ twin
-//! in example.cpp.
+//! One Mod Options page with six rows and a help topic of its own, a second page its More row
+//! opens, and one two-page topic in the village and hub Help. Each function here has the same name,
+//! inputs and result as its C++ twin in example.cpp.
 //!
-//! - `title`, `row`, `value_text`, `get`, `set`, `action` and `closed` are the page's callbacks.
+//! - `title`, `row`, `value_text`, `value_help`, `get`, `set`, `action` and `closed` are the page's
+//!   callbacks; `more_title`, `more_row`, `more_get` and `more_set` are the second page's.
 //! - `about_title` and `about_page` are the page's own help topic, `help_page` the Help topic's.
-//! - `register_with` checks the table's version, keeps it and registers the three records.
+//! - `register_with` checks the table's version, keeps it and registers the four records.
 //! - `take_save` says once that the window closed after a change, so your update can save.
 //! - `window_open` and `close_window` track the window the Window row opens.
 //! - `preview_row` is the row a preview beside the page should show, or `None` for no preview.
@@ -3472,9 +3796,10 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 // ANCHOR: settings
 // Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
 // ANCHOR_END: settings
@@ -3547,6 +3872,14 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.labels = OPEN.as_ptr();
             out.label_count = OPEN.count();
         }
+        // A opens the page whose `parent` and `parent_row` name this row: OPTIONS_MORE.
+        5 =&gt; {
+            out.name = c"More".as_ptr();
+            out.help = c"Opens a second page.".as_ptr();
+            out.kind = ROW_PAGE;
+            out.labels = OPEN.as_ptr();
+            out.label_count = OPEN.count();
+        }
         _ =&gt; return false,
     }
     true
@@ -3562,6 +3895,18 @@ pub extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&g
     }
 }
 // ANCHOR_END: value_text
+
+// ANCHOR: value_help
+/// The help line for one letter while the Letter list is open. The first and last letters have
+/// their own; null shows the row's help line for the rest.
+pub extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -&gt; *const c_char {
+    match (index, value) {
+        (3, 0) =&gt; c"Alpha is the first letter.".as_ptr(),
+        (3, 23) =&gt; c"Omega is the last letter.".as_ptr(),
+        _ =&gt; core::ptr::null(),
+    }
+}
+// ANCHOR_END: value_help
 
 // ANCHOR: get_set
 /// A row's value, below its count.
@@ -3608,6 +3953,32 @@ pub fn take_save() -&gt; bool {
 }
 // ANCHOR_END: closed
 
+// ---- The second page --------------------------------------------------------------------------
+
+// ANCHOR: more
+/// The page More opens. It is a whole page of its own, with its own title, rows, get and set.
+pub extern "C" fn more_title(_: *mut c_void, _: u32) -&gt; *const c_char {
+    c"More settings".as_ptr()
+}
+pub extern "C" fn more_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt; bool {
+    // SAFETY: Purple-lib passes a writable, zeroed row.
+    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    if index != 0 {
+        return false;
+    }
+    out.name = c"Sound".as_ptr();
+    out.labels = OFF_ON.as_ptr();
+    out.label_count = OFF_ON.count();
+    true
+}
+pub extern "C" fn more_get(_: *mut c_void, _: u32) -&gt; u32 {
+    SOUND.load(Ordering::Relaxed)
+}
+pub extern "C" fn more_set(_: *mut c_void, _: u32, value: u32) {
+    SOUND.store(value, Ordering::Relaxed);
+}
+// ANCHOR_END: more
+
 // ---- 3. Help topics ----------------------------------------------------------------------------
 
 // ANCHOR: help
@@ -3638,19 +4009,37 @@ pub extern "C" fn about_page(_: *mut c_void, _: u32, index: u32) -&gt; *const c_
 // ---- 4. Registration ---------------------------------------------------------------------------
 
 // ANCHOR: records
-/// The records Purple-lib copies. Category 18 is the village and hub Help, and 0 the page's own
-/// help. `open: None` shows the pages.
+/// The records Purple-lib copies. The second page names row 5 of `OPTIONS` as its parent row.
+/// Category 18 is the village and hub Help, and 0 the page's own help. `open: None` shows the pages.
 pub static OPTIONS: Options = Options {
     size: core::mem::size_of::&lt;Options&gt;() as u32,
     context: core::ptr::null_mut(),
     title: Some(title),
-    row_count: 5,
+    row_count: 6,
     row: Some(row),
     get: Some(get),
     set: Some(set),
     closed: Some(closed),
     value_text: Some(value_text),
     action: Some(action),
+    value_help: Some(value_help),
+    parent: core::ptr::null(),
+    parent_row: 0,
+};
+pub static OPTIONS_MORE: Options = Options {
+    size: core::mem::size_of::&lt;Options&gt;() as u32,
+    context: core::ptr::null_mut(),
+    title: Some(more_title),
+    row_count: 1,
+    row: Some(more_row),
+    get: Some(more_get),
+    set: Some(more_set),
+    closed: Some(closed),
+    value_text: None,
+    action: None,
+    value_help: None,
+    parent: &amp;OPTIONS,
+    parent_row: 5,
 };
 pub static HELP: Help = Help {
     size: core::mem::size_of::&lt;Help&gt;() as u32,
@@ -3684,7 +4073,7 @@ pub enum Registered {
 }
 static REGISTERED: AtomicU32 = AtomicU32::new(Registered::Waiting as u32);
 
-/// Checks the version, keeps the table and registers the three records. Call it only from
+/// Checks the version, keeps the table and registers the four records. Call it only from
 /// `purplelib_on_register`: registration is open during that call alone.
 /// # Safety
 /// `api` is null or the table Purple-lib passed to `purplelib_on_register`.
@@ -3693,10 +4082,13 @@ pub unsafe fn register_with(api: *const Api) -&gt; Registered {
     // SAFETY: the caller's contract.
     let Some(api) = (unsafe { keep(api) }) else { return Registered::OlderVersion };
     let page = add_options(api, &amp;OPTIONS);
+    // The second page may come before or after its parent: Purple-lib links them when
+    // registration closes.
+    let more = add_options(api, &amp;OPTIONS_MORE);
     // The page's own topic goes after the page.
     let page_help = page &amp;&amp; add_set_help(api, &amp;OPTIONS, &amp;PAGE_HELP);
     let help = add_help(api, &amp;HELP);
-    if page &amp;&amp; page_help &amp;&amp; help { Registered::Done } else { Registered::Refused }
+    if page &amp;&amp; more &amp;&amp; page_help &amp;&amp; help { Registered::Done } else { Registered::Refused }
 }
 
 /// How the registration went.

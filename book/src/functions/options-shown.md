@@ -23,8 +23,9 @@ Used in: [A preview beside the page](../manual/preview.md).
 
 ## Returns
 
-`true` from the moment the player opens your page with A on the list, until B goes back to the
-list or the window closes for any reason. `false` at all other times.
+`true` from the moment the player opens your page, with A on the list or on a page row, until B
+goes back or the window closes for any reason. `false` at all other times. While a page opened from
+yours is on screen, only that page's is `true`.
 
 It stays `true` while your page's own help is open over it, because the window still shows your
 page underneath. Check [`help_shown`](help-shown.md) as well if you want to hide your preview then.

@@ -1,7 +1,7 @@
 # PurpleLibOptions
 
 ```cpp
-typedef struct {
+typedef struct PurpleLibOptions {
     uint32_t size;
     void *context;
     const char *(*title)(void *context, uint32_t language);
@@ -12,6 +12,9 @@ typedef struct {
     void (*closed)(void *context);
     const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
     void (*action)(void *context, uint32_t index);
+    const char *(*value_help)(void *context, uint32_t language, uint32_t index, uint32_t value);
+    const struct PurpleLibOptions *parent;
+    uint32_t parent_row;
 } PurpleLibOptions;
 ```
 
@@ -29,11 +32,14 @@ pub struct Options {
     pub closed: Option<extern "C" fn(*mut c_void)>,
     pub value_text: Option<extern "C" fn(*mut c_void, u32, u32, u32) -> *const c_char>,
     pub action: Option<extern "C" fn(*mut c_void, u32)>,
+    pub value_help: Option<extern "C" fn(*mut c_void, u32, u32, u32) -> *const c_char>,
+    pub parent: *const Options,
+    pub parent_row: u32,
 }
 ```
 
-One Mod Options page, passed to [`add_options`](../functions/add-options.md). It is 40 bytes on the
-Switch.
+One Mod Options page, passed to [`add_options`](../functions/add-options.md). It is 52 bytes on the
+Switch; a plugin built for version 4 or earlier sends the first 40.
 
 | Field | Required | Description |
 | --- | --- | --- |
@@ -45,8 +51,11 @@ Switch.
 | `get` | Yes | [get](../callbacks/page.md#get): a row's current value. |
 | `set` | Yes | [set](../callbacks/page.md#set): applies a new value. |
 | `closed` | No | [closed](../callbacks/page.md#closed): the window closed after a change. |
-| `value_text` | For text rows | [value_text](../callbacks/page.md#value_text): the text of one value. |
+| `value_text` | For text rows | [value_text](../callbacks/values.md#value_text): the text of one value. |
 | `action` | For action rows | [action](../callbacks/page.md#action): A was pressed on an action row. |
+| `value_help` | No | [value_help](../callbacks/values.md#value_help): the help line of one value in an open picker list. Version 5. |
+| `parent` | No | The record of the page this page opens from, or null for a page in the Mod Options list. Version 5. |
+| `parent_row` | With `parent` | The index of the page row in `parent` that opens this page. Version 5. |
 
 ## Keep it at one address
 

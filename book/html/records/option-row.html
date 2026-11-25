@@ -213,14 +213,14 @@ field to 0 before each call, so you only fill the fields your row’s kind uses.
 <tbody>
 <tr><td><code>name</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Every row</td><td>The row’s name, on the left. Required.</td></tr>
 <tr><td><code>help</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Every row</td><td>The line in the help bar while the cursor is on the row, or null for none.</td></tr>
-<tr><td><code>labels</code></td><td><code>const char *const *</code></td><td><code>*const *const c_char</code></td><td>Labels, action</td><td>Labels row: one string for each value, none of them null. Action row: one string shown on the right, such as “Open”, or null when <code>label_count</code> is 0.</td></tr>
-<tr><td><code>label_count</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, action</td><td>Labels row: 2 to 65535. Action row: 0 or 1.</td></tr>
-<tr><td><code>kind</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Every row</td><td>Labels (0, the default), numbers, text or action. See <a href="#row-kinds">Row kinds</a>.</td></tr>
+<tr><td><code>labels</code></td><td><code>const char *const *</code></td><td><code>*const *const c_char</code></td><td>Labels, action, page</td><td>Labels row: one string for each value, none of them null. Action or page row: one string shown on the right, such as “Open”, or null when <code>label_count</code> is 0.</td></tr>
+<tr><td><code>label_count</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, action, page</td><td>Labels row: 2 to 65535. Action or page row: 0 or 1.</td></tr>
+<tr><td><code>kind</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Every row</td><td>Labels (0, the default), numbers, text, action or page. See <a href="#row-kinds">Row kinds</a>.</td></tr>
 <tr><td><code>value_count</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Numbers, text</td><td>How many values the row has, 2 to 65535.</td></tr>
 <tr><td><code>first</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>The number shown for value 0.</td></tr>
 <tr><td><code>step</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>Added for each value. Not 0; a negative step counts down.</td></tr>
 <tr><td><code>suffix</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Numbers</td><td>Text after the number, such as “%”, or null.</td></tr>
-<tr><td><code>flags</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust), <code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code>, labels and text rows), both or 0. Must be 0 on an action row.</td></tr>
+<tr><td><code>flags</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust), <code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code>, labels and text rows), both or 0. Must be 0 on an action or page row.</td></tr>
 </tbody>
 </table>
 </div>
@@ -239,11 +239,13 @@ In Rust, a <a href="index.html"><code>Labels</code></a> static fills <code>label
 <tr><td>1</td><td><code>PURPLELIB_ROW_NUMBERS</code></td><td><code>ROW_NUMBERS</code></td><td><code>first + v * step</code>, then <code>suffix</code></td><td><code>value_count</code>, <code>first</code>, <code>step</code>, <code>suffix</code></td></tr>
 <tr><td>2</td><td><code>PURPLELIB_ROW_TEXT</code></td><td><code>ROW_TEXT</code></td><td>what <code>value_text</code> returns for <code>v</code></td><td><code>value_count</code>, and the page’s <code>value_text</code></td></tr>
 <tr><td>3</td><td><code>PURPLELIB_ROW_ACTION</code></td><td><code>ROW_ACTION</code></td><td>the label on the right, if any; no value</td><td><code>labels</code> and <code>label_count</code> (optional), and the page’s <code>action</code></td></tr>
+<tr><td>4</td><td><code>PURPLELIB_ROW_PAGE</code></td><td><code>ROW_PAGE</code></td><td>the label on the right, if any; no value</td><td><code>labels</code> and <code>label_count</code> (optional), and a page whose <code>parent</code> names this row</td></tr>
 </tbody>
 </table>
 </div>
-<p>An action row has no value, so <code>get</code> and <code>set</code> are never called for it, and Left and Right do
-nothing on it. <a href="../manual/rows.html">Rows</a> fills one row of each kind.</p>
+<p>An action or page row has no value, so <code>get</code> and <code>set</code> are never called for it, and Left and Right
+do nothing on it. A page row (version 5) opens another page: <a href="../manual/pages.html">Pages inside
+pages</a>. <a href="../manual/rows.html">Rows</a> fills one row of each kind.</p>
 <h2 id="wrapping"><a class="header" href="#wrapping">Wrapping</a></h2>
 <p>By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> the row stops at both ends and hides the arrow

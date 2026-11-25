@@ -107,7 +107,8 @@ fn the_rust_example_registers_when_called_with_the_table() {
     assert_eq!((TABLE_SETS.len(), purplelib::api().is_none()), (0, true));
     unsafe { example::purplelib_on_register(as_client(current)) };
     assert_eq!(example::registered(), example::Registered::Done);
-    assert_eq!((TABLE_SETS.len(), TABLE_TOPICS.len()), (1, 2), "one page, a help topic and a page help topic");
+    let counts = (TABLE_SETS.len(), TABLE_TOPICS.len());
+    assert_eq!(counts, (2, 2), "two pages, a help topic and a page help topic");
     // The kept table answers through the bindings, and the preview hides under the page's help.
     let api = purplelib::api().expect("kept");
     assert_eq!(example::preview_row(), Some(4));
@@ -132,4 +133,32 @@ fn the_rust_example_flags_its_window_and_its_save() {
     assert!(!example::window_open());
     (options.closed.unwrap())(options.context);
     assert!(example::take_save() && !example::take_save(), "once per close");
+}
+
+/// The second page opens from the More row, by the real nesting check over the example's records,
+/// and the Letter list has its own help for its first and last letters only.
+#[test]
+fn the_rust_example_s_second_page_and_value_help() {
+    use purple_lib_core::nesting::{place, Link, Place};
+    let (main, more): (Options, Options) = (read(&example::OPTIONS), read(&example::OPTIONS_MORE));
+    assert!(api::options_acceptable(&more));
+    let mut out = OptionRow::EMPTY;
+    assert!((more.row.unwrap())(more.context, 0, 0, &mut out) && api::row_acceptable(&out, false, false));
+    // A record's key is its address, as Purple-lib's registry keys it; `parent` holds the same.
+    let main_key = &example::OPTIONS as *const purplelib::Options as usize as u32;
+    let more_key = &example::OPTIONS_MORE as *const purplelib::Options as usize as u32;
+    let parent = more.parent as usize as u32;
+    let links = [
+        Link { key: main_key, parent: 0, parent_row: 0, passed: true },
+        Link { key: more_key, parent, parent_row: more.parent_row, passed: true },
+    ];
+    let page_row = |set: usize, row: u32| {
+        let mut out = OptionRow::EMPTY;
+        set == 0 && (main.row.unwrap())(main.context, 0, row, &mut out) && out.kind == api::ROW_PAGE
+    };
+    let places = place::<4>(&links, page_row);
+    assert_eq!(places[1], Some(Place::Child { parent: 0, row: 5, depth: 2 }));
+    let help = main.value_help.unwrap();
+    assert!(!help(main.context, 0, 3, 0).is_null() && !help(main.context, 0, 3, 23).is_null());
+    assert!(help(main.context, 0, 3, 5).is_null() && help(main.context, 0, 0, 0).is_null(), "the row's help");
 }

@@ -196,8 +196,9 @@ beside the page, such as a live preview of your settings.</p>
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p><code>true</code> from the moment the player opens your page with A on the list, until B goes back to the
-list or the window closes for any reason. <code>false</code> at all other times.</p>
+<p><code>true</code> from the moment the player opens your page, with A on the list or on a page row, until B
+goes back or the window closes for any reason. <code>false</code> at all other times. While a page opened from
+yours is on screen, only that page’s is <code>true</code>.</p>
 <p>It stays <code>true</code> while your page’s own help is open over it, because the window still shows your
 page underneath. Check <a href="help-shown.html"><code>help_shown</code></a> as well if you want to hide your preview then.</p>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>

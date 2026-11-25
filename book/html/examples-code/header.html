@@ -263,6 +263,10 @@ enum {
     /* A row that calls PurpleLibOptions.action when the player presses A on it; the Options window
      * stays open. It has no value: `get` and `set` are never called for it. */
     PURPLELIB_ROW_ACTION = 3,
+    /* API version 5: a row that opens another page, the PurpleLibOptions whose `parent` and
+     * `parent_row` name it. Like an action row it has no value. An earlier Purple-lib refuses the
+     * kind and drops your page, so use it only with version 5. */
+    PURPLELIB_ROW_PAGE = 4,
 };
 
 /* PurpleLibOptionRow.flags: stop at the first and last value instead of wrapping around. */
@@ -316,8 +320,8 @@ typedef struct {
 
 /* Your Mod Options page set. The window shows eight rows a page; Mod Options lists every
  * registered set by its title, and A on that row opens it. */
-typedef struct {
-    /* sizeof(PurpleLibOptions): 40 on the Switch. */
+typedef struct PurpleLibOptions {
+    /* sizeof(PurpleLibOptions): 52 on the Switch (40 before API version 5). */
     uint32_t size;
     /* Passed back unchanged to every callback. */
     void *context;
@@ -343,6 +347,14 @@ typedef struct {
     /* Required when a row is PURPLELIB_ROW_ACTION: the player pressed A on row `index`. Runs from
      * Purple-lib's forge_onUpdate. */
     void (*action)(void *context, uint32_t index);
+    /* Optional, API version 5: the help line for value `value` of row `index` while that row's
+     * picker list is open, or NULL to show the row's own help. Purple-lib copies it at once, so it
+     * need only stay valid until your next call. Runs inside the game's update. */
+    const char *(*value_help)(void *context, uint32_t language, uint32_t index, uint32_t value);
+    /* Optional, API version 5: this page opens from row `parent_row` of `parent`, a
+     * PURPLELIB_ROW_PAGE row, and is left out of the Mod Options list. NULL for a top page. */
+    const struct PurpleLibOptions *parent;
+    uint32_t parent_row;
 } PurpleLibOptions;
 
 /* A help topic. In one of the game's help screens it comes after the game's own topics. Its pages
@@ -390,12 +402,12 @@ typedef struct {
 
 /* The records' sizes on the Switch, where pointers are 4 bytes. */
 #if defined(__arm__) &amp;&amp; defined(__cplusplus)
-static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 3 record size");
+static_assert(sizeof(PurpleLibOptions) == 52, "Purple-lib API 5 record size");
 static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
 static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
 static_assert(sizeof(PurpleLibApi) == 32, "Purple-lib API 4 table size");
 #elif defined(__arm__)
-_Static_assert(sizeof(PurpleLibOptions) == 40, "Purple-lib API 3 record size");
+_Static_assert(sizeof(PurpleLibOptions) == 52, "Purple-lib API 5 record size");
 _Static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
 _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
 _Static_assert(sizeof(PurpleLibApi) == 32, "Purple-lib API 4 table size");

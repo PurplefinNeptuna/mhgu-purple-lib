@@ -189,9 +189,10 @@ window drawn from your <code>forge_onImGuiFreeRender</code>, on top of the Optio
 flag is set:</p>
 <pre><code class="language-cpp">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
+volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
 volatile bool g_window_open = false;
 // Purple-lib's table, kept by register_with. nullptr for the whole run without Purple-lib.
@@ -215,9 +216,10 @@ extern "C" void forge_onImGuiFreeRender() {
 </code></pre>
 <pre><code class="language-rust">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
 

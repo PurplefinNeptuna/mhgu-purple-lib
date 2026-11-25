@@ -197,11 +197,15 @@ then A to keep it or B to put it back. Holding Left or Right keeps stepping.</p>
 <p><code>PurpleLibOptions</code> holds the page’s row count and its callbacks. Purple-lib copies it when you add
 it, and it also uses the record’s address to tell your pages apart. So keep it in a <code>static</code> or a
 global, never on the stack, and pass the same address every time.</p>
-<p>The example’s page has five rows. <code>value_text</code> serves its text row, and <code>action</code> its action row:</p>
-<!-- check: uses title row get set closed value_text action -->
-<pre><code class="language-cpp">// In order: size, context, title, row count, row, get, set, closed, value_text, action.
+<p>The example’s page has six rows. <code>value_text</code> serves its text row, <code>action</code> its action row and
+<code>value_help</code> the help lines of its text row’s list. A page that opens from another page’s row also
+fills <code>parent</code> and <code>parent_row</code>: <a href="pages.html">Pages inside pages</a> shows how. A page in the Mod
+Options list leaves them null and 0:</p>
+<!-- check: uses title row get set closed value_text action value_help -->
+<pre><code class="language-cpp">// In order: size, context, title, row count, row, get, set, closed, value_text, action,
+// value_help, parent, parent row.
 const PurpleLibOptions OPTIONS = {
-    sizeof(PurpleLibOptions), nullptr, title, 5, row, get, set, closed, value_text, action,
+    sizeof(PurpleLibOptions), nullptr, title, 6, row, get, set, closed, value_text, action, value_help, nullptr, 0,
 };
 
 bool add_page(const PurpleLibApi *api) { return api-&gt;add_options(&amp;OPTIONS); }
@@ -212,13 +216,16 @@ static OPTIONS: Options = Options {
     size: core::mem::size_of::&lt;Options&gt;() as u32,
     context: core::ptr::null_mut(),
     title: Some(title),
-    row_count: 5,
+    row_count: 6,
     row: Some(row),
     get: Some(get),
     set: Some(set),
     closed: Some(closed),
     value_text: Some(value_text),
     action: Some(action),
+    value_help: Some(value_help),
+    parent: core::ptr::null(),
+    parent_row: 0,
 };
 
 fn add_page(api: &amp;Api) -&gt; bool {
@@ -235,9 +242,10 @@ it runs from 0 to the row’s value count minus 1. Rows count from 0 too: row 0 
 and row 8 is the first of the next eight.</p>
 <pre><code class="language-cpp">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
+volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
 volatile bool g_window_open = false;
 // Purple-lib's table, kept by register_with. nullptr for the whole run without Purple-lib.
@@ -254,9 +262,10 @@ void set(void *, uint32_t index, uint32_t value) {
 </code></pre>
 <pre><code class="language-rust">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
 // 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row with no value. Purple-lib never stores a value: it asks `get` and
-// calls `set`.
+// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
+// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
 static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
 

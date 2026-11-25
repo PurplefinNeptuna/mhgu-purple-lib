@@ -33,6 +33,9 @@ pub const ROW_TEXT: u32 = 2;
 /// Calls `Options::action` when the player presses A on it. It has no value, so `get` and `set`
 /// are never called for it.
 pub const ROW_ACTION: u32 = 3;
+/// Version 5: opens another page, the `Options` whose `parent` and `parent_row` name it. Like an
+/// action row it has no value. An earlier Purple-lib refuses the kind and drops your page.
+pub const ROW_PAGE: u32 = 4;
 /// `OptionRow::flags`: stop at the first and last value instead of wrapping around.
 pub const ROW_NO_WRAP: u32 = 1;
 /// `OptionRow::flags`, labels and text rows only (version 5, Purple-lib r23): A on the row shows its
@@ -79,7 +82,7 @@ pub struct OptionRow {
 /// One Mod Options page, `PurpleLibOptions`. Keep it in a `static`: its address names the page.
 #[repr(C)]
 pub struct Options {
-    /// `size_of::<Options>()`: 40 on the Switch.
+    /// `size_of::<Options>()`: 52 on the Switch (40 before version 5).
     pub size: u32,
     /// Passed back unchanged to every callback.
     pub context: *mut c_void,
@@ -99,6 +102,13 @@ pub struct Options {
     pub value_text: Option<extern "C" fn(*mut c_void, u32, u32, u32) -> *const c_char>,
     /// Required with an action row: A was pressed on it. Runs from Purple-lib's `forge_onUpdate`.
     pub action: Option<extern "C" fn(*mut c_void, u32)>,
+    /// Optional, version 5: the help line for one value while its row's picker list is open, or null
+    /// for the row's own help. Purple-lib copies it at once. Runs inside the game's update.
+    pub value_help: Option<extern "C" fn(*mut c_void, u32, u32, u32) -> *const c_char>,
+    /// Optional, version 5: this page opens from row `parent_row` of `parent`, a `ROW_PAGE` row,
+    /// and is left out of the Mod Options list. Null for a top page.
+    pub parent: *const Options,
+    pub parent_row: u32,
 }
 // SAFETY: Purple-lib only reads the record. Its pointers are dereferenced only by unsafe code.
 unsafe impl Sync for Options {}
@@ -140,7 +150,7 @@ pub struct Api {
 #[cfg(target_pointer_width = "32")]
 const _: () = assert!(
     core::mem::size_of::<OptionRow>() == 40
-        && core::mem::size_of::<Options>() == 40
+        && core::mem::size_of::<Options>() == 52
         && core::mem::size_of::<Help>() == 28
         && core::mem::size_of::<Api>() == 32
 );

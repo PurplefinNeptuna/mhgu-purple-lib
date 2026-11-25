@@ -44,16 +44,25 @@ at once, A keeps, B restores the value from when A was pressed, B in browsing se
 the runner closes the window (below). Page turning wraps (Right on the last page shows the first); the
 help's page view does not (seen on Eden and MHGURecomp).
 
-The window opens on the list (`IN_SET` false): slot 0x60 gives the number of sets on show, 0x64
+The window opens on the list (`navigation`'s stack empty): slot 0x60 gives the number of top pages on show, 0x64
 "Mod Options" (`text::MOD_OPTIONS`), 0x68 a row named by the set's `title` and shaped as an
 action row, 0x90 the submenu's help line (`MOD_OPTIONS_HELP`). A on a list row reaches slot 0x84
-as an action row does; it leaves editing, sets `SET` and `IN_SET`, sizes the cursor to the set's
-rows (`0x54ee34(+0x4c, rows, 3)`), puts page +0x5c and row +0x59 at 0 and sets the dirty bit.
+as an action row does; it leaves editing, puts that set on the stack (`navigation::enter`), sizes
+the cursor to the set's rows (`0x54ee34(+0x4c, rows, 3)`), puts page +0x5c and row +0x59 at 0 and sets the dirty bit.
 B while browsing plays the cancel tone and stores state 8 and +0x80 = 2 (`0x5e5eb8`..`0x5e5ed0`),
 then the base update still runs the redraw and slot 0x94; the runner closes when +0x80 is not 1
 (`0x674e48`), and the open `0x5e5664` stores 1. So slot 0x94, seeing state 8 and +0x80 = 2 in a
-set, stores state 1 and +0x80 = 1 and shows the list again on that set's row
+set, stores state 1 and +0x80 = 1 and pops the stack (`navigation::back`). A top page goes back to
+the list on its own row, a child page to its parent with the cursor on the page row it opened from
 (`pages::list_position`). B on the list closes as before.
+
+Pages inside pages (`navigation.rs`, version 5): the stack holds up to `nesting::MAX_DEPTH` (8)
+registry indices, the one on screen last; each entry is written before the depth grows to cover it,
+so other threads read a whole stack. A on a `ROW_PAGE` row reaches slot 0x84 in state 2 as an
+action row does; the copy leaves editing, pushes the row's child (`registry::child_of`) and shows
+its rows from (0, 0) through the same `show` as list -> set. A page row whose child was left out at
+the check is drawn blank and does nothing. Page rows have no value (`Shape::no_value`), so
+describe, get, set and the hold treat them as action rows, and the popup rows never confirm one.
 
 In a set the slots call the set on screen (`registry`): 0x60 its `row_count`, 0x64 `title`, 0x68 `row`
 (left blank when the row's shape, its kind, value count and wrap, differs from the start-up
@@ -90,7 +99,11 @@ Picker lists (`picker.rs`, version 5): A on a set row with `ROW_LIST` (labels an
 copy leaves editing the same way, stores the row in `PICK` and shows the row's value count, the
 cursor on the current value (`pages::list_position`). While `PICK` is set, slots 0x60, 0x64, 0x68
 and 0x90 give the value count, the row's name, one action-shaped row per value (named by
-`value_text` into `TEXTS` slot 0) and the row's help; get answers 0 and set does nothing. A on a
+`value_text` into `TEXTS` slot 0) and a help line; get answers 0 and set does nothing. The help line
+is the set's `value_help` for the cursor's value, copied into one 128-byte buffer (`picker::LINE`,
+the bar keeps the pointer), or the row's `help` when there is none. The base update sets the dirty
+bit when the cursor's page or row changes and then runs slot 0x90 (`0x5e5840`), so the line follows
+the cursor. A on a
 value reaches slot 0x84 again: `set` runs when the value differs, then the set comes back on that
 row. B gives state 8 and +0x80 = 2 as in a set, and slot 0x94 goes back to the set instead.
 `CURSOR`, `BEFORE`, the guide and the help button are left alone while `PICK` is set, and
@@ -99,8 +112,8 @@ never open a game popup.
 
 Shown and row (`window.rs`): `prepare` sets `OPEN` and shows the list when it puts the copy on
 the window and `restore` clears it, on the runner's close and the forced close alike; slot 0x94 writes the cursor's
-set row into `CURSOR` every update. `purplelib_options_shown(options)` is `OPEN`, `IN_SET` and the set on
-screen being the one registered with `options` (the caller's record address, the set's registry
+set row into `CURSOR` every update. `purplelib_options_shown(options)` is `OPEN` and the page on
+screen, the top of the stack, being the one registered with `options` (the caller's record address, the set's registry
 key); `purplelib_options_row` adds `CURSOR`, else -1. `purplelib_help_shown(options)` (version 4)
 is `help::help_set()`, the set whose own help `open_set_help` opened (`SET_OPEN`, registry index
 + 1), being that set; `set_help_closed` clears it in the update after the help closes, so it is

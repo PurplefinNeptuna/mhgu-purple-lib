@@ -199,7 +199,7 @@ the callbacks in <code>options</code>.</p>
 <p><code>true</code> when Purple-lib accepted the page, <code>false</code> when it refused it. It refuses when:</p>
 <ul>
 <li><code>options</code> is null or not aligned to 4 bytes;</li>
-<li><code>size</code> is smaller than <code>sizeof(PurpleLibOptions)</code> in this header (40 on the Switch);</li>
+<li><code>size</code> is below 40, version 2’s record (this header’s is 52 on the Switch);</li>
 <li><code>title</code>, <code>row</code>, <code>get</code> or <code>set</code> is null;</li>
 <li><code>row_count</code> is outside 1 to 255;</li>
 <li>128 pages are already registered, counting every mod;</li>
@@ -231,7 +231,7 @@ same for the rest of the run. A row that later comes back different is drawn bla
 <pre><code class="language-cpp">// In order: size, context, title, row count, row, get, set, closed, value_text, action.
 // closed is optional; value_text and action are needed only for text and action rows.
 const PurpleLibOptions OPTIONS = {
-    sizeof(PurpleLibOptions), nullptr, title, 3, row, get, set, closed, nullptr, nullptr,
+    sizeof(PurpleLibOptions), nullptr, title, 3, row, get, set, closed, nullptr, nullptr, nullptr, nullptr, 0,
 };
 
 extern "C" void purplelib_on_register(const PurpleLibApi *api) {
@@ -253,6 +253,9 @@ static OPTIONS: Options = Options {
     closed: Some(closed),
     value_text: None,
     action: None,
+    value_help: None,
+    parent: core::ptr::null(),
+    parent_row: 0,
 };
 
 /// # Safety

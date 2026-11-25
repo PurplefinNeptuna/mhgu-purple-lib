@@ -11,10 +11,11 @@ your settings in your own file (an INI, say) and read them at start, and treat t
 page and help topics as an easier way to change and explain them. Don't make a feature reachable
 only through Purple-lib, and don't list it as a requirement of your mod.
 
-This is API version 5, which Purple-lib r23 and later provide. Version 5 adds the row flag
-`PURPLELIB_ROW_LIST`. Purple-lib r19 to r22 provide version 4, which has everything else. Version 4
-added one entry at the end of the table, `help_shown`; Purple-lib r17 and r18 provide version 3,
-which lacks it.
+This is API version 5, which Purple-lib r25 and later provide. Version 5 adds picker lists
+(`PURPLELIB_ROW_LIST`) with a help line for each value (`value_help`), and pages inside pages
+(`PURPLELIB_ROW_PAGE`, `parent` and `parent_row`). Purple-lib r19 to r22 provide version 4, which has
+everything else. Version 4 added one entry at the end of the table, `help_shown`; Purple-lib r17 and
+r18 provide version 3, which lacks it.
 Purple-lib r16 and earlier never call `purplelib_on_register`, so a mod built for this header adds
 nothing with them.
 
@@ -24,15 +25,18 @@ nothing with them.
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { PURPLELIB_ROW_LABELS = 0, PURPLELIB_ROW_NUMBERS = 1, PURPLELIB_ROW_TEXT = 2, PURPLELIB_ROW_ACTION = 3 };
+enum {
+    PURPLELIB_ROW_LABELS = 0, PURPLELIB_ROW_NUMBERS = 1, PURPLELIB_ROW_TEXT = 2, PURPLELIB_ROW_ACTION = 3,
+    PURPLELIB_ROW_PAGE = 4,
+};
 enum { PURPLELIB_ROW_NO_WRAP = 1, PURPLELIB_ROW_LIST = 2 };
 
 typedef struct {
     const char *name;            // row name
     const char *help;            // help-bar line while the cursor is on the row, or NULL
-    const char *const *labels;   // labels rows: label_count strings; action rows: the text on the right
-    uint32_t label_count;        // labels rows: 2..65535; action rows: 0 or 1
-    uint32_t kind;               // PURPLELIB_ROW_LABELS (0), _NUMBERS, _TEXT or _ACTION
+    const char *const *labels;   // labels rows: label_count strings; action and page rows: the text on the right
+    uint32_t label_count;        // labels rows: 2..65535; action and page rows: 0 or 1
+    uint32_t kind;               // PURPLELIB_ROW_LABELS (0), _NUMBERS, _TEXT, _ACTION or _PAGE
     uint32_t value_count;        // numbers and text rows: 2..65535
     int32_t first;               // numbers rows: the number value 0 shows
     int32_t step;                // numbers rows: added per value, not 0
@@ -40,8 +44,8 @@ typedef struct {
     uint32_t flags;              // PURPLELIB_ROW_NO_WRAP, PURPLELIB_ROW_LIST, both or 0
 } PurpleLibOptionRow;
 
-typedef struct {
-    uint32_t size;               // sizeof(PurpleLibOptions): 40
+typedef struct PurpleLibOptions {
+    uint32_t size;               // sizeof(PurpleLibOptions): 52
     void *context;               // passed back to every callback
     const char *(*title)(void *context, uint32_t language);   // window title, usually your mod's name
     uint32_t row_count;          // 1..255, fixed
@@ -53,6 +57,11 @@ typedef struct {
     const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
     // required when a row is PURPLELIB_ROW_ACTION
     void (*action)(void *context, uint32_t index);
+    // optional: the help line of one value of an open picker list, or NULL for the row's help
+    const char *(*value_help)(void *context, uint32_t language, uint32_t index, uint32_t value);
+    // optional: this page opens from row parent_row of parent; NULL for a page in the list
+    const struct PurpleLibOptions *parent;
+    uint32_t parent_row;
 } PurpleLibOptions;
 
 typedef struct {
@@ -132,7 +141,8 @@ greyed and cannot be opened, and its help line says that no mod added settings.
 Mod Options opens the game's own Options window with your rows, eight to a page. Left and Right
 turn the pages, and Right on the last page goes back to the first. Mod Options opens on a list of
 the registered sets, one row each with the set's `title`, paged the same way; A opens a set and B
-in a set goes back to the list. A row's value changes with A, then Left and Right; it wraps at both ends unless
+in a set goes back to the list. A set with a `parent` is not in the list: it opens from its
+parent's page row (see "Pages inside pages"). A row's value changes with A, then Left and Right; it wraps at both ends unless
 the row has `PURPLELIB_ROW_NO_WRAP`. On a row with `PURPLELIB_ROW_LIST`, A shows a list of its
 values instead (see "Picker lists").
 
@@ -161,6 +171,7 @@ only the first four fields is a labels row that wraps.
 | `PURPLELIB_ROW_NUMBERS` | `value_count` 2..65535, `first`, `step` (not 0), `suffix` | `first + v * step`, then `suffix` |
 | `PURPLELIB_ROW_TEXT` | `value_count` 2..65535, the set's `value_text` | `value_text(context, language, index, v)` |
 | `PURPLELIB_ROW_ACTION` | `labels` with one string or `label_count` 0, the set's `action` | The string, such as "Open", on the right |
+| `PURPLELIB_ROW_PAGE` | `labels` with one string or `label_count` 0, a set whose `parent` names this row | The string on the right |
 
 `PURPLELIB_ROW_NO_WRAP` stops a row at its first and last value, with the arrow hidden there, as
 the game does for its own rows; without it Left on the first value goes to the last. Holding Left
@@ -184,9 +195,37 @@ Left and Right never step such a row, so `PURPLELIB_ROW_NO_WRAP` changes nothing
 and action rows refuse the flag. While the list is on screen, `purplelib_options_shown` stays true,
 `purplelib_options_row` is the row the list is for, and the help bar shows that row's `help`.
 
-Purple-lib r22 and earlier refuse the flag, and with it your whole page. Register when `version`
-is 5 or more, as the examples do. A mod that should also work with r19 to r22 registers at 4 and
-sets the flag only when `version` is 5 or more.
+`value_help` (version 5, optional) gives each value of a list its own help line. Purple-lib calls
+it for the value under the cursor while the list is open, from the game's update, so keep it as
+short as `get`. It copies the string at once and cuts it at 127 bytes, on a character boundary, so
+the string need only last until your next call. Return NULL, or leave `value_help` unset, to show
+the row's own `help` for that value. Keep a line to about 48 columns, a Chinese character counting
+two: that is what the help bar fits. A Purple-lib older than r25 ignores the field and shows the
+row's help, so `value_help` needs no version check.
+
+Purple-lib r22 and earlier refuse the flag, and with it your whole page. A mod that should also work
+with r19 to r22 registers at 4 and sets the flag only when `version` is 5 or more.
+
+### Pages inside pages
+
+A `PURPLELIB_ROW_PAGE` row (version 5) opens another page. That page is an ordinary
+`PurpleLibOptions`, registered with `purplelib_add_options`, whose `parent` is the record of the
+page holding the row and whose `parent_row` is that row's index. It has its own `title`, rows,
+`closed`, page help and preview, and it is left out of the Mod Options list. A on the page row opens
+it. B on it goes back to the parent page, with the cursor on the page row, and B on a page from the
+list goes back to the list. Pages go eight deep at most, the page in the list counting as one.
+
+A page row has no value, as an action row has none: `get` and `set` are never called for it.
+`labels` holds one string shown on the right, such as "Open", or `label_count` is 0, and `flags` is
+0. Register the pages in any order: Purple-lib links them when registration closes. It then leaves
+out, with a warning in the log, a page whose parent is not registered or was left out, whose parent
+row is not a page row, whose row already opens an earlier-registered page, that would be more than
+eight deep, or whose parents loop back to it. A page row whose page was left out is drawn blank and
+does nothing; the page holding it stays.
+
+Purple-lib r24 and earlier refuse a page row, and with it the page that holds it, and show every
+child page in the list, because they don't read `parent`. Register page rows and child pages only
+when `version` is 5 or more.
 
 ### Action rows and your own window
 
@@ -220,7 +259,8 @@ with its overlay closed, so Y does nothing there.
 ### Drawing beside your page
 
 `purplelib_options_shown(options)` is true while the Options window shows your page: from when A on
-the list opens it, until B goes back to the list or the window closes, the forced close included. `purplelib_options_row(options)` is the row under the cursor (0-based, across pages)
+the list, or on a page row, opens it, until B goes back or the window closes, the forced close
+included. While a child page is on screen, only the child's is true. `purplelib_options_row(options)` is the row under the cursor (0-based, across pages)
 while it does, else -1. Pass the same `PurpleLibOptions` you gave `purplelib_add_options`, so a mod
 with several sets can tell them apart. Both may be called from any thread.
 
@@ -255,29 +295,10 @@ characters each.
 When `open` is set, choosing the topic closes the help and calls `open` instead of showing
 pages, for a mod that has its own window. `page_count` and `page` are still required.
 
-### Help categories
-
-| Category | Help screen |
-| --- | --- |
-| 1 | Panel schemes (touch panels) |
-| 2 | Hunter Search |
-| 3 | Item Box |
-| 4 | Soaratorium Lab |
-| 5 | Smithy |
-| 6 | Palico Armory |
-| 7 | Palico Board |
-| 8 | Felyne Bistro |
-| 9 | Melding Pot |
-| 10 | Trader |
-| 11 | Palico Scout |
-| 12 | Palico Dojo |
-| 13 | Meownster Hunters |
-| 14 | Meownster Hunters (second screen) |
-| 15 | Hunters for Hire |
-| 16 | Courier |
-| 17 | World Map |
-| 18 | Village/Hub (the Help in the village and the hub) |
-
+Help categories (`category`): 1 Panel schemes (touch panels), 2 Hunter Search, 3 Item Box, 4
+Soaratorium Lab, 5 Smithy, 6 Palico Armory, 7 Palico Board, 8 Felyne Bistro, 9 Melding Pot, 10
+Trader, 11 Palico Scout, 12 Palico Dojo, 13 Meownster Hunters, 14 Meownster Hunters (second screen),
+15 Hunters for Hire, 16 Courier, 17 World Map, 18 Village/Hub (the Help in the village and the hub).
 Category 0, the touch panels' own help, shows a picture per topic and is refused.
 
 ## Strings and language
@@ -293,44 +314,33 @@ The game has no Korean of its own. A Korean patch replaces the game's English te
 byte reads English; Purple-lib r21 and later find the patch and pass 6 instead. Earlier versions
 pass the English byte, so a mod that translates into Korean shows English with them.
 
-| Value | Language |
-| --- | --- |
-| 2 | French |
-| 3 | Spanish |
-| 4 | German |
-| 5 | Italian |
-| 6 | Korean (a Korean patch over the English text) |
-| 7 | Traditional Chinese |
-| 8 | Simplified Chinese |
-| anything else | English |
+The values: 2 French, 3 Spanish, 4 German, 5 Italian, 6 Korean (a Korean patch over the English
+text), 7 Traditional Chinese, 8 Simplified Chinese; anything else is English.
 
 ## Examples
 
-Two complete, built and tested examples add the same page and help topics: two labels rows, a
-numbers row (0% to 100% in steps of 5, stopping at the ends), a text row (the 24 Greek letters,
-which A shows as a list) and an action row that opens a window, a page help topic, and a two-page topic in the
-village and hub Help. Every function in one has a twin with the same name, inputs and result in
-the other.
+Two complete, built and tested examples add the same pages and help topics. The first page has two
+labels rows, a numbers row (0% to 100% in steps of 5, stopping at the ends), a text row (the 24
+Greek letters, which A shows as a list, with help lines for the first and last), an action row that
+opens a window, and a page row that opens a second, one-row page. There is a page help topic and a
+two-page topic in the village and hub Help. Each function in one has a twin of the same name.
 
-- C++: [`examples/cpp/example.cpp`](examples/cpp/example.cpp) with the header
-  [`examples/cpp/purplelib.h`](examples/cpp/purplelib.h) (also usable from C). It is written as the
-  workspace's C++ plugin template is (`g++ -std=c++17`, no exceptions, no RTTI, no standard
-  library) and ends with the exported `purplelib_on_register`, `forge_onUpdate` and
-  `forge_onImGuiFreeRender`. Purple-lib's `verify` builds it for the Switch with the template's
-  flags and checks that it defines `purplelib_on_register` and imports nothing.
-- Rust with forge-rs: [`examples/rust/purplelib.rs`](examples/rust/purplelib.rs), the bindings
-  (records, constants, the table, `keep`/`api()` and a safe function per table entry), and
-  [`examples/rust/example.rs`](examples/rust/example.rs), the plugin, which exports
-  `purplelib_on_register`. Both go in a plugin's `src/`; the example's header comment shows the
-  Forge callbacks that use it. `test` builds the pair without `std`, and the host tests register
-  its records through the real checks and call its `purplelib_on_register` with the table as
-  Purple-lib builds it.
+- C++: [`examples/cpp/example.cpp`](examples/cpp/example.cpp) and the header
+  [`examples/cpp/purplelib.h`](examples/cpp/purplelib.h) (also usable from C), written as the C++
+  plugin template is (`g++ -std=c++17`, no exceptions, no RTTI, no standard library). `verify`
+  builds it for the Switch with the template's flags and checks that it imports nothing.
+- Rust: [`examples/rust/purplelib.rs`](examples/rust/purplelib.rs), the bindings, and
+  [`examples/rust/example.rs`](examples/rust/example.rs), the plugin; both go in a forge-rs plugin's
+  `src/`. `test` builds them without `std`, and host tests register their records through the real
+  checks and the table as Purple-lib builds it.
 
 Three mods use the API and run in game:
 
-- [Purple-lib Tester](../purple-lib-tester) uses all of version 5: every row kind, picker lists, action rows that
-  open its own window with and without the input hold, a preview beside its pages that hides while
-  their help is open, page help and help topics with `open`. Its records are in `core/src/rows.rs`, the calls in `src/lib.rs`.
+- [Purple-lib Tester](../purple-lib-tester) uses all of version 5: every row kind, picker lists
+  with help for each value, pages inside pages eight deep, action rows that open its own window with
+  and without the input hold, a preview beside its pages that hides while their help is open, page
+  help and help topics with `open`. Its records are in `core/src/rows.rs`, `lists.rs` and
+  `pages.rs`, the calls in `src/lib.rs`.
 - [Please do Better](../please-do-better) is a small real page: two rows in seven languages, a
   help topic for each, and a save when the window closes (`src/purple_lib.rs`,
   `core/src/purple_lib.rs`).

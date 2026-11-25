@@ -39,14 +39,14 @@ field to 0 before each call, so you only fill the fields your row's kind uses.
 | --- | --- | --- | --- | --- |
 | `name` | `const char *` | `*const c_char` | Every row | The row's name, on the left. Required. |
 | `help` | `const char *` | `*const c_char` | Every row | The line in the help bar while the cursor is on the row, or null for none. |
-| `labels` | `const char *const *` | `*const *const c_char` | Labels, action | Labels row: one string for each value, none of them null. Action row: one string shown on the right, such as "Open", or null when `label_count` is 0. |
-| `label_count` | `uint32_t` | `u32` | Labels, action | Labels row: 2 to 65535. Action row: 0 or 1. |
-| `kind` | `uint32_t` | `u32` | Every row | Labels (0, the default), numbers, text or action. See [Row kinds](#row-kinds). |
+| `labels` | `const char *const *` | `*const *const c_char` | Labels, action, page | Labels row: one string for each value, none of them null. Action or page row: one string shown on the right, such as "Open", or null when `label_count` is 0. |
+| `label_count` | `uint32_t` | `u32` | Labels, action, page | Labels row: 2 to 65535. Action or page row: 0 or 1. |
+| `kind` | `uint32_t` | `u32` | Every row | Labels (0, the default), numbers, text, action or page. See [Row kinds](#row-kinds). |
 | `value_count` | `uint32_t` | `u32` | Numbers, text | How many values the row has, 2 to 65535. |
 | `first` | `int32_t` | `i32` | Numbers | The number shown for value 0. |
 | `step` | `int32_t` | `i32` | Numbers | Added for each value. Not 0; a negative step counts down. |
 | `suffix` | `const char *` | `*const c_char` | Numbers | Text after the number, such as "%", or null. |
-| `flags` | `uint32_t` | `u32` | Labels, numbers, text | `PURPLELIB_ROW_NO_WRAP` (`ROW_NO_WRAP` in Rust), `PURPLELIB_ROW_LIST` (`ROW_LIST`, labels and text rows), both or 0. Must be 0 on an action row. |
+| `flags` | `uint32_t` | `u32` | Labels, numbers, text | `PURPLELIB_ROW_NO_WRAP` (`ROW_NO_WRAP` in Rust), `PURPLELIB_ROW_LIST` (`ROW_LIST`, labels and text rows), both or 0. Must be 0 on an action or page row. |
 
 Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
 `kind`, with a flag bit other than these two, or with `PURPLELIB_ROW_LIST` on a numbers row, and
@@ -61,9 +61,11 @@ In Rust, a [`Labels`](index.md) static fills `labels` and `label_count`.
 | 1 | `PURPLELIB_ROW_NUMBERS` | `ROW_NUMBERS` | `first + v * step`, then `suffix` | `value_count`, `first`, `step`, `suffix` |
 | 2 | `PURPLELIB_ROW_TEXT` | `ROW_TEXT` | what `value_text` returns for `v` | `value_count`, and the page's `value_text` |
 | 3 | `PURPLELIB_ROW_ACTION` | `ROW_ACTION` | the label on the right, if any; no value | `labels` and `label_count` (optional), and the page's `action` |
+| 4 | `PURPLELIB_ROW_PAGE` | `ROW_PAGE` | the label on the right, if any; no value | `labels` and `label_count` (optional), and a page whose `parent` names this row |
 
-An action row has no value, so `get` and `set` are never called for it, and Left and Right do
-nothing on it. [Rows](../manual/rows.md) fills one row of each kind.
+An action or page row has no value, so `get` and `set` are never called for it, and Left and Right
+do nothing on it. A page row (version 5) opens another page: [Pages inside
+pages](../manual/pages.md). [Rows](../manual/rows.md) fills one row of each kind.
 
 ## Wrapping
 

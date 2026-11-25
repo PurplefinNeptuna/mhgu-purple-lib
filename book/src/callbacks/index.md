@@ -6,7 +6,8 @@ your help topic, and to tell you what the player did. Every callback receives th
 
 | Record | Callbacks | Page |
 | --- | --- | --- |
-| [`PurpleLibOptions`](../records/options.md) | `title`, `row`, `get`, `set`, `closed`, `value_text`, `action` | [Page callbacks](page.md) |
+| [`PurpleLibOptions`](../records/options.md) | `title`, `row`, `get`, `set`, `closed`, `action` | [Page callbacks](page.md) |
+| [`PurpleLibOptions`](../records/options.md) | `value_text`, `value_help` | [Value callbacks](values.md) |
 | [`PurpleLibHelp`](../records/help.md) | `title`, `page`, `open` | [Help callbacks](help.md) |
 
 In C++, write them as plain functions. In Rust, write them as `extern "C" fn` and put them in the

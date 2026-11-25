@@ -82,7 +82,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r24 and r23 have not run; the greyed Mod Options row and the picker list are checked by host tests and build only. r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
+    "r25, r24 and r23 have not run; value help lines, pages inside pages, the greyed Mod Options row and picker lists are checked by host tests and build only. That opening a child page redraws the window's title is inferred from the list-to-page path. r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -103,6 +103,7 @@
       "purple-lib-book/callbacks/help.html": "mods/purple-lib/book/html/callbacks/help.html",
       "purple-lib-book/callbacks/index.html": "mods/purple-lib/book/html/callbacks/index.html",
       "purple-lib-book/callbacks/page.html": "mods/purple-lib/book/html/callbacks/page.html",
+      "purple-lib-book/callbacks/values.html": "mods/purple-lib/book/html/callbacks/values.html",
       "purple-lib-book/clipboard.min.js": "mods/purple-lib/book/html/clipboard.min.js",
       "purple-lib-book/css/chrome.css": "mods/purple-lib/book/html/css/chrome.css",
       "purple-lib-book/css/general.css": "mods/purple-lib/book/html/css/general.css",
@@ -148,6 +149,7 @@
       "purple-lib-book/manual/own-window.html": "mods/purple-lib/book/html/manual/own-window.html",
       "purple-lib-book/manual/page-help.html": "mods/purple-lib/book/html/manual/page-help.html",
       "purple-lib-book/manual/page.html": "mods/purple-lib/book/html/manual/page.html",
+      "purple-lib-book/manual/pages.html": "mods/purple-lib/book/html/manual/pages.html",
       "purple-lib-book/manual/preview.html": "mods/purple-lib/book/html/manual/preview.html",
       "purple-lib-book/manual/rows.html": "mods/purple-lib/book/html/manual/rows.html",
       "purple-lib-book/mark.min.js": "mods/purple-lib/book/html/mark.min.js",
@@ -191,7 +193,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r25: not built yet.",
-    "manual_summary": "r24 and r23 not run. r22 works on Eden and MHGURecomp 0.17.5 (game actions on): the held window keeps the game still. r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5."
+    "manual_summary": "r25, r24 and r23 not run. r22 works on Eden and MHGURecomp 0.17.5 (game actions on): the held window keeps the game still. r21 works on Eden and MHGURecomp under MHGU_Korean 1.0.5."
   },
   "dependencies": [
     {

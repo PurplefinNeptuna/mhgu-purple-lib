@@ -32,15 +32,22 @@ Choosing **Options** in the start menu opens a small menu with two rows:
 | Move between rows | Up and Down |
 | Turn a page | Left and Right |
 | Open a mod's settings | A on its name in the list |
-| Go back to the list | B on a mod's settings |
+| Open another page of a mod's settings | A on the row that leads to it |
+| Go back | B: to the page you came from, or to the list from a mod's first page |
 | Change a setting | A, then Left and Right (hold to keep stepping) |
 | Keep the new setting | A |
 | Put the setting back as it was | B while changing it |
+| Pick a setting from its list, when it has one | A on the setting, then A on the value you want |
+| Leave a list without changing the setting | B |
 | Open the page's own help, when it has one | (−), or (+) if you swapped them in the game's settings |
 | Close the window | B on the list |
 
 A setting takes effect as soon as you change it with Left or Right. The list turns pages like
 the settings do, eight mods to a page, and B on a mod's settings returns to that mod's row.
+
+Some settings open a list of their values instead of stepping with Left and Right, and the help bar
+can then describe the value under the cursor. A mod can also spread its settings over several
+pages: a row such as "More" opens the next page, and B brings you back to that row.
 
 Purple-lib's own text follows the game's language: English, French, Spanish, German, Italian,
 and Traditional and Simplified Chinese, and Korean with a Korean patch installed. Each mod's pages and topics are in the languages that mod

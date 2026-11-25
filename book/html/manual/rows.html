@@ -299,6 +299,31 @@ cursor starts on the current value. A on a value calls <code>set</code> with it 
 B goes back without calling <code>set</code>. Left and Right never step the row, so it doesn’t wrap.</p>
 <p>Purple-lib r22 and earlier refuse the flag and drop your page. A mod that registers with version 4
 as well sets the flag only when <code>version</code> is 5 or more.</p>
+<p>While the list is open, the help bar shows the row’s <code>help</code>. To give each value its own line, set
+the page’s <a href="../callbacks/values.html#value_help"><code>value_help</code></a>. Purple-lib asks it for the value under
+the cursor, and a null shows the row’s help for that value. The example has lines for the first and
+last letters only:</p>
+<pre><code class="language-cpp">// The help line for one letter while the Letter list is open. The first and last letters have
+// their own; nullptr shows the row's help line for the rest.
+const char *value_help(void *, uint32_t, uint32_t index, uint32_t value) {
+    if (index != 3) return nullptr;
+    if (value == 0) return "Alpha is the first letter.";
+    if (value == 23) return "Omega is the last letter.";
+    return nullptr;
+}
+</code></pre>
+<pre><code class="language-rust">/// The help line for one letter while the Letter list is open. The first and last letters have
+/// their own; null shows the row's help line for the rest.
+pub extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -&gt; *const c_char {
+    match (index, value) {
+        (3, 0) =&gt; c"Alpha is the first letter.".as_ptr(),
+        (3, 23) =&gt; c"Omega is the last letter.".as_ptr(),
+        _ =&gt; core::ptr::null(),
+    }
+}</code></pre>
+<h2 id="page-row"><a class="header" href="#page-row">Page row</a></h2>
+<p><code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust, API version 5) opens another page, which comes back to
+this row with B. <a href="pages.html">Pages inside pages</a> covers the row and the page it opens.</p>
 <h2 id="wrapping-and-width"><a class="header" href="#wrapping-and-width">Wrapping and width</a></h2>
 <p>By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust) the row stops at both
@@ -314,7 +339,7 @@ and the labels may change, for example with the game’s language.</p>
 <p>Every string except <code>value_text</code>’s must stay valid for as long as the game runs, because the
 game’s interface keeps the pointer. String literals and static arrays do. Strings are UTF-8.</p>
 <h2 id="the-examples-rows"><a class="header" href="#the-examples-rows">The example’s rows</a></h2>
-<p>The example plugins fill all five rows in one callback. Only the first row has French; the
+<p>The example plugins fill all six rows in one callback. Only the first row has French; the
 <a href="languages.html">Languages</a> chapter explains <code>language</code>.</p>
 <pre><code class="language-cpp">// Every string handed to Purple-lib must stay valid for the whole run, because the game's
 // interface keeps the pointers. String literals and static arrays do.
@@ -366,6 +391,14 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;name = "Window";
         out-&gt;help = "Opens the example's own window.";
         out-&gt;kind = PURPLELIB_ROW_ACTION;
+        out-&gt;labels = OPEN;
+        out-&gt;label_count = 1;
+        return true;
+    case 5:
+        // A opens the page whose `parent` and `parent_row` name this row: OPTIONS_MORE.
+        out-&gt;name = "More";
+        out-&gt;help = "Opens a second page.";
+        out-&gt;kind = PURPLELIB_ROW_PAGE;
         out-&gt;labels = OPEN;
         out-&gt;label_count = 1;
         return true;
@@ -435,6 +468,14 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.labels = OPEN.as_ptr();
             out.label_count = OPEN.count();
         }
+        // A opens the page whose `parent` and `parent_row` name this row: OPTIONS_MORE.
+        5 =&gt; {
+            out.name = c"More".as_ptr();
+            out.help = c"Opens a second page.".as_ptr();
+            out.kind = ROW_PAGE;
+            out.labels = OPEN.as_ptr();
+            out.label_count = OPEN.count();
+        }
         _ =&gt; return false,
     }
     true
@@ -448,7 +489,7 @@ pub extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&g
     }
 }</code></pre>
 <p>Reference: <a href="../records/option-row.html"><code>PurpleLibOptionRow</code></a>, <a href="../callbacks/page.html#row"><code>row</code></a>,
-<a href="../callbacks/page.html#value_text"><code>value_text</code></a>, <a href="../callbacks/page.html#action"><code>action</code></a>,
+<a href="../callbacks/values.html#value_text"><code>value_text</code></a>, <a href="../callbacks/page.html#action"><code>action</code></a>,
 <a href="../reference/limits.html">Limits</a></p>
 
                     </main>
@@ -459,7 +500,7 @@ pub extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&g
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../manual/languages.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../manual/pages.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -473,7 +514,7 @@ pub extern "C" fn value_text(_: *mut c_void, _: u32, index: u32, value: u32) -&g
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../manual/languages.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../manual/pages.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

@@ -51,13 +51,15 @@ CONTEXT = {
     'closed': 'void closed(void *context);',
     'value_text': 'const char *value_text(void *context, uint32_t language, uint32_t index, uint32_t value);',
     'action': 'void action(void *context, uint32_t index);',
+    'value_help': 'const char *value_help(void *context, uint32_t language, uint32_t index, uint32_t value);',
 }
 # The C++ plugin template's flags.
 CPP = ['g++', '-std=c++17', '-fno-exceptions', '-fno-rtti', '-x', 'c++']
 WARNINGS = ['-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter', '-Wno-unused-function',
             '-Wno-unused-variable', '-Wno-unused-but-set-variable']
 BLOCK = re.compile(r'(?:<!-- check: (?P<check>[^>]*) -->\n)?```(?P<lang>\w*)\n(?P<code>.*?)```', re.S)
-STRUCT = re.compile(r'typedef struct \{(.*?)\}\s*(\w+);', re.S)
+# A struct may carry a tag, as PurpleLibOptions does so its `parent` can point at its own type.
+STRUCT = re.compile(r'typedef struct (?:\w+ )?\{(.*?)\}\s*(\w+);', re.S)
 INCLUDE = re.compile(r'\{\{#include ([^}:]+)(?::([\w-]+))?\}\}')
 
 
