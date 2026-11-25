@@ -266,7 +266,7 @@ fn long_rows_need_a_value_count_and_their_kind_s_fields() {
     let text = OptionRow { kind: api::ROW_TEXT, flags: api::ROW_NO_WRAP, ..numbers };
     assert!(api::row_acceptable(&text, true, false) && !text.wraps());
     assert!(!api::row_acceptable(&text, false, false), "a text row needs value_text");
-    assert!(!api::row_acceptable(&OptionRow { flags: 2, ..text }, true, false), "an unknown flag");
+    assert!(!api::row_acceptable(&OptionRow { flags: 4, ..text }, true, false), "an unknown flag");
     assert!(!api::row_acceptable(&OptionRow { kind: 3, ..text }, true, false), "an unknown kind");
 }
 
@@ -294,16 +294,16 @@ fn a_long_row_shows_three_labels_and_steps_through_the_real_value() {
 fn a_row_s_shape_survives_packing_and_marks_long_rows() {
     use purple_lib_core::values::*;
     for shape in [
-        Shape { kind: api::ROW_LABELS, count: 16, wraps: true },
-        Shape { kind: api::ROW_NUMBERS, count: 65535, wraps: false },
-        Shape { kind: api::ROW_TEXT, count: 2, wraps: true },
+        Shape { kind: api::ROW_LABELS, count: 16, wraps: true, list: false },
+        Shape { kind: api::ROW_NUMBERS, count: 65535, wraps: false, list: false },
+        Shape { kind: api::ROW_TEXT, count: 2, wraps: true, list: false },
     ] {
         assert_ne!(shape.pack(), 0);
         assert_eq!(Shape::unpack(shape.pack()), Some(shape));
     }
     assert_eq!(Shape::unpack(0), None, "no row");
     let numbers = OptionRow { name: c"Volume".as_ptr(), kind: api::ROW_NUMBERS, value_count: 21, step: 5, flags: api::ROW_NO_WRAP, ..OptionRow::EMPTY };
-    assert_eq!(Shape::of(&numbers), Shape { kind: api::ROW_NUMBERS, count: 21, wraps: false });
+    assert_eq!(Shape::of(&numbers), Shape { kind: api::ROW_NUMBERS, count: 21, wraps: false, list: false });
     assert!(Shape::of(&numbers).long());
     let mut labels = OptionRow::EMPTY;
     row(std::ptr::null_mut(), 0, 0, &mut labels);
@@ -321,7 +321,7 @@ fn an_action_row_has_one_value_an_optional_text_and_needs_action() {
     assert!(!api::row_acceptable(&OptionRow { label_count: 2, ..action }, false, true), "one text at most");
     assert!(!api::row_acceptable(&OptionRow { flags: api::ROW_NO_WRAP, ..action }, false, true), "no flags");
     let shape = Shape::of(&action);
-    assert_eq!(shape, Shape { kind: api::ROW_ACTION, count: 1, wraps: false });
+    assert_eq!(shape, Shape { kind: api::ROW_ACTION, count: 1, wraps: false, list: false });
     assert!(shape.action() && !shape.long());
     assert_eq!(Shape::unpack(shape.pack()), Some(shape));
     assert_eq!(shape.range().repeat(0, 0, PAD_RIGHT), Step::Ignore, "holding never steps it");
@@ -354,16 +354,16 @@ fn the_input_hold_lasts_while_called_then_until_every_button_is_up() {
 #[test]
 fn labels_rows_on_the_popup_rows_use_the_three_label_window() {
     use purple_lib_core::values::*;
-    let labels = Shape { kind: api::ROW_LABELS, count: 2, wraps: true };
+    let labels = Shape { kind: api::ROW_LABELS, count: 2, wraps: true, list: false };
     for index in [21, 25, 200] {
         assert!(!labels.long_at(index), "row {index} keeps the window's own value");
     }
     for index in purple_lib_core::pages::POPUP_ROWS {
         assert!(labels.long_at(index), "row {index}: its value stays 1, so no confirm popup opens");
     }
-    let action = Shape { kind: api::ROW_ACTION, count: 1, wraps: false };
+    let action = Shape { kind: api::ROW_ACTION, count: 1, wraps: false, list: false };
     assert!(!action.long_at(22), "an action row never confirms an edit");
-    assert!(Shape { kind: api::ROW_NUMBERS, count: 5, wraps: true }.long_at(0));
+    assert!(Shape { kind: api::ROW_NUMBERS, count: 5, wraps: true, list: false }.long_at(0));
 }
 
 #[test]

@@ -83,6 +83,18 @@ ForGame (`0x5e69cc`). The copy's slot 0x84 sees state 2 on an action row and lea
 `0x5e5bc4` does (`0x54ecc0(+0x4c, 0)`, state 1, the dirty bit), then queues `Event::Action` for
 `forge_onUpdate`, which calls the set's `action`. get and set are never called for action rows.
 
+Picker lists (`picker.rs`, version 5): A on a set row with `ROW_LIST` (labels and text rows;
+`Shape::list`, bit 19 of the packed shape) reaches slot 0x84 in state 2 as an action row does. The
+copy leaves editing the same way, stores the row in `PICK` and shows the row's value count, the
+cursor on the current value (`pages::list_position`). While `PICK` is set, slots 0x60, 0x64, 0x68
+and 0x90 give the value count, the row's name, one action-shaped row per value (named by
+`value_text` into `TEXTS` slot 0) and the row's help; get answers 0 and set does nothing. A on a
+value reaches slot 0x84 again: `set` runs when the value differs, then the set comes back on that
+row. B gives state 8 and +0x80 = 2 as in a set, and slot 0x94 goes back to the set instead.
+`CURSOR`, `BEFORE`, the guide and the help button are left alone while `PICK` is set, and
+`prepare` and `restore` clear it. The window never confirms an edit there, so the popup rows
+never open a game popup.
+
 Shown and row (`window.rs`): `prepare` sets `OPEN` and shows the list when it puts the copy on
 the window and `restore` clears it, on the runner's close and the forced close alike; slot 0x94 writes the cursor's
 set row into `CURSOR` every update. `purplelib_options_shown(options)` is `OPEN`, `IN_SET` and the set on

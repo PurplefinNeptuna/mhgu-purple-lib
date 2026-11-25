@@ -35,7 +35,7 @@ Rust, `#[unsafe(no_mangle)] pub unsafe extern "C"` exports it.
 
 ## What to do in it
 
-1. Check `version`. Register only when it is at least `PURPLELIB_API_VERSION`, 4 for this book. A
+1. Check `version`. Register only when it is at least `PURPLELIB_API_VERSION`, 5 for this book. A
    later version is fine. In Rust, `keep` does this check.
 2. Keep the table if you will call [`hold_input`](hold-input.md),
    [`options_shown`](options-shown.md), [`options_row`](options-row.md) or

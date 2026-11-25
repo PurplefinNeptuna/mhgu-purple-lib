@@ -46,10 +46,11 @@ field to 0 before each call, so you only fill the fields your row's kind uses.
 | `first` | `int32_t` | `i32` | Numbers | The number shown for value 0. |
 | `step` | `int32_t` | `i32` | Numbers | Added for each value. Not 0; a negative step counts down. |
 | `suffix` | `const char *` | `*const c_char` | Numbers | Text after the number, such as "%", or null. |
-| `flags` | `uint32_t` | `u32` | Labels, numbers, text | `PURPLELIB_ROW_NO_WRAP` (`ROW_NO_WRAP` in Rust) or 0. Must be 0 on an action row. |
+| `flags` | `uint32_t` | `u32` | Labels, numbers, text | `PURPLELIB_ROW_NO_WRAP` (`ROW_NO_WRAP` in Rust), `PURPLELIB_ROW_LIST` (`ROW_LIST`, labels and text rows), both or 0. Must be 0 on an action row. |
 
 Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
-`kind`, or with a flag bit other than `PURPLELIB_ROW_NO_WRAP`, and drops the page it belongs to.
+`kind`, with a flag bit other than these two, or with `PURPLELIB_ROW_LIST` on a numbers row, and
+drops the page it belongs to. Purple-lib r22 and earlier know only `PURPLELIB_ROW_NO_WRAP`.
 In Rust, a [`Labels`](index.md) static fills `labels` and `label_count`.
 
 ## Row kinds
@@ -69,6 +70,12 @@ nothing on it. [Rows](../manual/rows.md) fills one row of each kind.
 By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With `PURPLELIB_ROW_NO_WRAP` the row stops at both ends and hides the arrow
 there, as the game does with its own rows.
+
+## Picker list
+
+With `PURPLELIB_ROW_LIST` (API version 5), A shows the row's values as a list in the same window,
+and A on one sets it. B goes back unchanged. Left and Right never step the row. [Picker
+list](../manual/rows.md#picker-list) has the details.
 
 ## Value width
 

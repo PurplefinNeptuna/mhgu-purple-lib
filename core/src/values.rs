@@ -143,7 +143,7 @@ pub fn number_text(first: i32, step: i32, value: u32, suffix: &[u8], out: &mut [
 }
 
 /// A row as checked at the first update: its kind (`api::ROW_*`), how many values it has (1 for an
-/// action row) and whether it wraps. Later calls must describe the same shape, or the row is drawn
+/// action row), whether it wraps and whether A shows its values as a list (`api::ROW_LIST`). Later calls must describe the same shape, or the row is drawn
 /// blank.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shape {
@@ -151,6 +151,7 @@ pub struct Shape {
     /// 2..=MAX_VALUES, or 1 for an action row.
     pub count: u32,
     pub wraps: bool,
+    pub list: bool,
 }
 
 impl Shape {
@@ -158,7 +159,7 @@ impl Shape {
         self.kind == crate::api::ROW_ACTION
     }
     pub fn of(row: &crate::api::OptionRow) -> Shape {
-        Shape { kind: row.kind, count: row.values(), wraps: row.wraps() }
+        Shape { kind: row.kind, count: row.values(), wraps: row.wraps(), list: row.flags & crate::api::ROW_LIST != 0 }
     }
     /// Labels rows of up to 16 labels keep the window's own value; the others use the three-label
     /// window.
@@ -178,12 +179,13 @@ impl Shape {
     pub fn range(self) -> Range {
         Range { count: self.count, wraps: self.wraps }
     }
-    /// One word, never 0 for a real shape: count in bits 0..16, kind in 16..18, wrap in bit 18.
+    /// One word, never 0 for a real shape: count in bits 0..16, kind in 16..18, wrap in bit 18,
+    /// list in bit 19.
     pub fn pack(self) -> u32 {
-        self.count | (self.kind & 3) << 16 | (self.wraps as u32) << 18
+        self.count | (self.kind & 3) << 16 | (self.wraps as u32) << 18 | (self.list as u32) << 19
     }
     pub fn unpack(word: u32) -> Option<Shape> {
-        let shape = Shape { kind: word >> 16 & 3, count: word & 0xffff, wraps: word >> 18 & 1 != 0 };
+        let shape = Shape { kind: word >> 16 & 3, count: word & 0xffff, wraps: word >> 18 & 1 != 0, list: word >> 19 & 1 != 0 };
         (shape.count >= 1).then_some(shape)
     }
 }

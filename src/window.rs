@@ -5,11 +5,12 @@
 //! those call the registered mods (`registry`). The shared base update keeps input, paging,
 //! editing and B: every Left or Right in editing calls the set slot at once, and B restores the
 //! value the row had when A was pressed. Numbers and text rows, and labels rows of more than 16
-//! labels, are shown as three labels around the mod's value (`values`).
+//! labels, are shown as three labels around the mod's value (`values`). A on a row with
+//! `ROW_LIST` shows its values as a list instead (`picker`).
 use crate::native::{self, base};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
 use crate::guide::guide_sync;
-use crate::{help, registry};
+use crate::{help, picker, registry};
 use crate::EVENTS;
 use purple_lib_core::events::Event;
 use core::cell::UnsafeCell;
@@ -41,7 +42,7 @@ const _: () = assert!(api::MAX_SETS % 32 == 0);
 static CHANGED: [AtomicU32; api::MAX_SETS / 32] = [const { AtomicU32::new(0) }; api::MAX_SETS / 32];
 
 /// The set on screen: registry index and record. None on the list.
-fn current() -> Option<(usize, Options)> {
+pub(crate) fn current() -> Option<(usize, Options)> {
     let count = registry::shown_sets();
     if count == 0 || !IN_SET.load(Ordering::Relaxed) {
         return None;
@@ -58,11 +59,11 @@ fn row_at(page: u32, row: u32) -> Option<(usize, Options, u32, Shape)> {
 }
 
 /// The mod's value for a row, 0 when it is not below the row's value count.
-fn value_of(options: &Options, index: u32, shape: Shape) -> u32 {
+pub(crate) fn value_of(options: &Options, index: u32, shape: Shape) -> u32 {
     let value = (options.get.unwrap())(options.context, index);
     if value < shape.count { value } else { 0 }
 }
-fn changed(set: usize) {
+pub(crate) fn changed(set: usize) {
     CHANGED[set / 32].fetch_or(1 << (set % 32), Ordering::AcqRel);
 }
 
@@ -75,7 +76,7 @@ unsafe impl Sync for Texts {}
 static TEXTS: Texts = Texts(UnsafeCell::new([[[0; TEXT_BYTES]; 3]; pages::ROWS_PER_PAGE as usize]));
 
 /// Write the text of `value` into the buffer of label `slot` on page row `row`; its address.
-fn value_text(options: &Options, row: &OptionRow, index: u32, value: u32, page_row: u32, slot: usize) -> u32 {
+pub(crate) fn value_text(options: &Options, row: &OptionRow, index: u32, value: u32, page_row: u32, slot: usize) -> u32 {
     // SAFETY: game thread only, as `Texts` says; nothing holds a reference across calls.
     let out = unsafe { &mut (*TEXTS.0.get())[page_row as usize % pages::ROWS_PER_PAGE as usize][slot] };
     if row.kind == api::ROW_LABELS {
@@ -154,6 +155,7 @@ pub fn prepare(menu: u32, mods: bool) -> bool {
     if mods && available() {
         SET.store(0, Ordering::Relaxed);
         IN_SET.store(false, Ordering::Relaxed);
+        picker::reset();
         CHANGED.iter().for_each(|w| w.store(0, Ordering::Relaxed));
         CURSOR.store(0, Ordering::Relaxed);
         write_word(window, ours());
@@ -171,6 +173,7 @@ pub fn restore(menu: u32) -> bool {
         return false;
     }
     OPEN.store(false, Ordering::Release);
+    picker::reset();
     write_word(window, forgame());
     true
 }
@@ -217,11 +220,17 @@ pub fn notify_closed() {
 // The slots. `this` is the window the base update or redraw calls through.
 
 extern "C" fn v_count(_this: u32) -> u32 {
+    if picker::picking().is_some() {
+        return picker::count();
+    }
     if IN_SET.load(Ordering::Relaxed) { current().map_or(0, |(_, o)| o.row_count) } else { registry::shown_sets() as u32 }
 }
 
 /// The game's text setter `strlen`s the title, so a null from the mod becomes an empty title.
 extern "C" fn v_title(_this: u32) -> *const u8 {
+    if picker::picking().is_some() {
+        return picker::title();
+    }
     if !IN_SET.load(Ordering::Relaxed) {
         return MOD_OPTIONS[text::language_index(registry::language())].as_ptr().cast();
     }
@@ -234,6 +243,10 @@ extern "C" fn v_title(_this: u32) -> *const u8 {
 /// shows three labels around the mod's value (`values::Range::window`). A row the mod now describes with
 /// another shape than at the check is left blank.
 extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
+    if picker::picking().is_some() {
+        picker::describe(record, page, row);
+        return;
+    }
     if !IN_SET.load(Ordering::Relaxed) {
         list_row(record, page, row);
         return;
@@ -282,7 +295,12 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
 fn list_row(record: u32, page: u32, row: u32) {
     let Some((_, options)) = registry::shown(pages::row_index(page, row)) else { return };
     let title = (options.title.unwrap())(options.context, registry::language());
-    write_word(record + RECORD_NAME, if title.is_null() { c"".as_ptr() } else { title } as u32);
+    action_record(record, if title.is_null() { c"".as_ptr() } else { title } as u32);
+}
+
+/// A row named `name`, drawn as an action row: one empty label, nothing to step.
+pub(crate) fn action_record(record: u32, name: u32) {
+    write_word(record + RECORD_NAME, name);
     write_word(record + RECORD_KIND, KIND_LABELS);
     write_byte(record + RECORD_WRAP, 0);
     write_half(record + RECORD_MIN, 0);
@@ -293,6 +311,9 @@ fn list_row(record: u32, page: u32, row: u32) {
 
 /// A labels row's value; a long row is always on its middle label, an action row on its only one.
 extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
+    if picker::picking().is_some() {
+        return 0;
+    }
     let Some((_, options, index, shape)) = row_at(page, row) else { return 0 };
     if shape.action() {
         0
@@ -307,6 +328,9 @@ extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
 /// cancel: passed on at once. For a long row 0 and 2 step back and forward, and 1 is the cancel,
 /// which restores the value `v_frame` recorded before editing began.
 extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
+    if picker::picking().is_some() {
+        return;
+    }
     let Some((set, options, index, shape)) = row_at(page, row) else { return };
     if shape.action() {
         return;
@@ -329,14 +353,19 @@ extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
 /// Called whenever the base update stores a new state. A on an action row has just entered
 /// editing (state 2, the cursor in its editing mode, the A tone played): put the window back to
 /// browsing as leaving editing does (`0x5e5bc4`..`0x5e5c00`), and have `forge_onUpdate` call the
-/// set's `action`. On the list, A opens the set on that row instead.
+/// set's `action`. On the list, A opens the set on that row instead. A on a `ROW_LIST` row opens
+/// its picker list, and A on that list picks the value.
 extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
     if word(this + WINDOW_STATE) != STATE_EDITING {
         return;
     }
+    if picker::picking().is_some() {
+        browse(this);
+        picker::pick(this, page, row);
+        return;
+    }
     if !IN_SET.load(Ordering::Relaxed) {
-        native::cursor_mode(this + WINDOW_CURSOR, 0);
-        write_word(this + WINDOW_STATE, STATE_BROWSING);
+        browse(this);
         let n = pages::row_index(page, row);
         if let Some((_, options)) = registry::shown(n) {
             SET.store(n, Ordering::Relaxed);
@@ -345,14 +374,24 @@ extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
         }
         return;
     }
-    let Some((set, _, index, shape)) = row_at(page, row) else { return };
+    let Some((set, options, index, shape)) = row_at(page, row) else { return };
+    if shape.list {
+        browse(this);
+        picker::open(this, &options, index, shape);
+        return;
+    }
     if !shape.action() {
         return;
     }
+    browse(this);
+    EVENTS.push(Event::Action { set: set as u8, row: index as u8 });
+}
+
+/// Leave editing as `0x5e5bc4`..`0x5e5c00` does: the cursor's browsing mode, state 1, the dirty bit.
+fn browse(this: u32) {
     native::cursor_mode(this + WINDOW_CURSOR, 0);
     write_word(this + WINDOW_STATE, STATE_BROWSING);
     write_word(this + WINDOW_DIRTY, word(this + WINDOW_DIRTY) | 1);
-    EVENTS.push(Event::Action { set: set as u8, row: index as u8 });
 }
 
 /// From `forge_onUpdate`: the set's `action` for row `row`.
@@ -376,6 +415,10 @@ fn before_editing(set: usize, index: u32) -> Option<u32> {
 /// The base redraw, then the cursor row's help line, as ForGame's redraw does with its own.
 extern "C" fn v_redraw(this: u32) {
     native::base_redraw(this);
+    if picker::picking().is_some() {
+        picker::help_line();
+        return;
+    }
     if !IN_SET.load(Ordering::Relaxed) {
         native::help_line(MOD_OPTIONS_HELP[text::language_index(registry::language())]);
         return;
@@ -389,7 +432,7 @@ extern "C" fn v_redraw(this: u32) {
 }
 
 /// Point the window's cursor at `rows` rows, on (page, row), and redraw.
-fn show(this: u32, rows: u32, (page, row): (u32, u32)) {
+pub(crate) fn show(this: u32, rows: u32, (page, row): (u32, u32)) {
     native::cursor_length(this + WINDOW_CURSOR, rows);
     write_half(this + WINDOW_PAGE, page as u16);
     write_byte(this + WINDOW_ROW, row as u8);
@@ -397,12 +440,23 @@ fn show(this: u32, rows: u32, (page, row): (u32, u32)) {
 }
 
 /// Every update while shown. B in a set: back to the list on its row, instead of the close the
-/// base update just asked for (it already played the cancel tone). Browsing a set: remember the
+/// base update just asked for (it already played the cancel tone); B in a picker list: back to the
+/// set, and nothing else runs while the list is on screen. Browsing a set: remember the
 /// cursor row's value for a cancel, and the help button opens the set's own help. Editing: a held
 /// Left or Right steps the row, which the base update does only on a press.
 extern "C" fn v_frame(this: u32) {
     let state = word(this + WINDOW_STATE);
-    if IN_SET.load(Ordering::Relaxed) && state == STATE_CLOSING && word(this + WINDOW_RUNNING) == RUNNING_CLOSING {
+    let back = state == STATE_CLOSING && word(this + WINDOW_RUNNING) == RUNNING_CLOSING;
+    if picker::picking().is_some() {
+        if back {
+            write_word(this + WINDOW_STATE, STATE_BROWSING);
+            write_word(this + WINDOW_RUNNING, RUNNING_OPEN);
+            picker::back(this);
+        }
+        guide_sync(&[]);
+        return;
+    }
+    if IN_SET.load(Ordering::Relaxed) && back {
         IN_SET.store(false, Ordering::Relaxed);
         write_word(this + WINDOW_STATE, STATE_BROWSING);
         write_word(this + WINDOW_RUNNING, RUNNING_OPEN);

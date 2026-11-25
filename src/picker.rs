@@ -1,0 +1,86 @@
+//! The picker list. A on a set row with `ROW_LIST` shows that row's values in the same Options
+//! window, one action-shaped row per value, titled with the row's name, the cursor on the current
+//! value. A on a value sets it (when it differs) and goes back to the set on that row; B goes back
+//! with nothing changed. Game thread only: the window's slots call it.
+use crate::native;
+use crate::registry;
+use crate::window;
+use core::sync::atomic::{AtomicU32, Ordering};
+use purple_lib_core::api::{OptionRow, Options};
+use purple_lib_core::pages;
+use purple_lib_core::values::Shape;
+
+/// The set row the list is for, plus 1; 0 while no list is on screen.
+static PICK: AtomicU32 = AtomicU32::new(0);
+
+/// The set row the list on screen is for.
+pub fn picking() -> Option<u32> {
+    PICK.load(Ordering::Relaxed).checked_sub(1)
+}
+pub fn reset() {
+    PICK.store(0, Ordering::Relaxed);
+}
+
+/// The set on screen, the row picked for, its description now and its shape from the check. None
+/// when the mod now describes the row with another shape.
+fn picked() -> Option<(usize, Options, u32, OptionRow, Shape)> {
+    let index = picking()?;
+    let (set, options) = window::current()?;
+    let shape = registry::shape(set, index as usize)?;
+    let row = registry::row(&options, index)?;
+    (Shape::of(&row) == shape).then_some((set, options, index, row, shape))
+}
+
+pub fn count() -> u32 {
+    picked().map_or(0, |(.., shape)| shape.count)
+}
+
+/// The row's name; the game's text setter `strlen`s it, so never null.
+pub fn title() -> *const u8 {
+    picked().map_or(c"".as_ptr(), |(_, _, _, row, _)| if row.name.is_null() { c"".as_ptr() } else { row.name }).cast()
+}
+
+/// List row (page, row) is value `row_index(page, row)`, named by that value's text.
+pub fn describe(record: u32, page: u32, row: u32) {
+    let Some((_, options, index, described, shape)) = picked() else { return };
+    let value = pages::row_index(page, row) as u32;
+    if value < shape.count {
+        window::action_record(record, window::value_text(&options, &described, index, value, row, 0));
+    }
+}
+
+/// The row's help line, as on the set.
+pub fn help_line() {
+    if let Some((_, _, _, row, _)) = picked() {
+        if !row.help.is_null() {
+            native::help_line_raw(row.help);
+        }
+    }
+}
+
+/// A on set row `index`: show its values, the cursor on the current one.
+pub fn open(this: u32, options: &Options, index: u32, shape: Shape) {
+    PICK.store(index + 1, Ordering::Relaxed);
+    let value = window::value_of(options, index, shape);
+    window::show(this, shape.count, pages::list_position(value as usize));
+}
+
+/// A on list row (page, row): set that value when it differs, then back to the set.
+pub fn pick(this: u32, page: u32, row: u32) {
+    if let Some((set, options, index, _, shape)) = picked() {
+        let value = pages::row_index(page, row) as u32;
+        if value < shape.count && value != window::value_of(&options, index, shape) {
+            (options.set.unwrap())(options.context, index, value);
+            window::changed(set);
+        }
+    }
+    back(this);
+}
+
+/// Back to the set, the cursor on the row the list was for.
+pub fn back(this: u32) {
+    let Some(index) = picking() else { return };
+    reset();
+    let rows = window::current().map_or(0, |(_, options)| options.row_count);
+    window::show(this, rows, pages::list_position(index as usize));
+}

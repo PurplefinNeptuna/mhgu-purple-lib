@@ -1,10 +1,10 @@
 # Purple-lib: development
 
-**Current state.** r22 is READY_TO_DISTRIBUTE, released at `build/purple-lib/releases/r22/` and
-working on Eden and MHGURecomp 0.17.5 with its game actions on: a mod window that holds the input
-keeps the game still. The API stays version 4. The tested candidate stays in
-`build/purple-lib/candidates/r22/`; the release before it is
-`build/purple-lib/candidates/r21/purple-lib-r21.zip`. Purple-lib Tester (`mods/purple-lib-tester`), Please do Better
+**Current state.** r23 is a DEVELOPMENT candidate at `build/purple-lib/candidates/r23/`, not run
+yet. It adds picker lists, the row flag `ROW_LIST` (API version 5), and ships `manifest.json`.
+The last accepted build is r22, working on Eden and MHGURecomp 0.17.5 with its game actions on;
+its candidate stays in `build/purple-lib/candidates/r22/`. Purple-lib Tester
+(`mods/purple-lib-tester`, r15 for the picker lists), Please do Better
 (`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, this workspace's version 4 user)
 are the clients and the examples to copy from.
 [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
@@ -52,7 +52,7 @@ Design, hooks and native detail are in `docs/worked/`: [Purple-lib: hooks and th
 
 `examples/cpp/` (header and plugin source), `examples/rust/purplelib.rs` (bindings) and
 `examples/rust/example.rs` (plugin) register a five-row page (two labels rows, a numbers row, a
-text row, an action row), a page help topic and a two-page topic. Each function in `example.cpp`
+text row that opens a picker list, an action row), a page help topic and a two-page topic. Each function in `example.cpp`
 has a twin in `example.rs` with the same name, inputs and result. `purplelib.rs` cannot export
 `purplelib_on_register` for the plugin, because registration happens inside that call; its `keep`
 checks the version and keeps the table, and the plugin's own export calls it. `verify.py`

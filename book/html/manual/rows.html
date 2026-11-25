@@ -249,17 +249,20 @@ both ends:</p>
 <p><code>step</code> is never 0. A negative step counts down.</p>
 <h2 id="text-row"><a class="header" href="#text-row">Text row</a></h2>
 <p>Values whose text your code makes, through the page’s <code>value_text</code>. Use it when the values are too
-many or too varied for a list of labels. This one has the 24 Greek letters and wraps around:</p>
+many or too varied for a list of labels. This one has the 24 Greek letters, which A shows as a
+<a href="#picker-list">picker list</a>:</p>
 <pre><code class="language-cpp">void letter_row(PurpleLibOptionRow *out) {
     out-&gt;name = "Letter";
     out-&gt;kind = PURPLELIB_ROW_TEXT;
     out-&gt;value_count = 24;
+    out-&gt;flags = PURPLELIB_ROW_LIST;
 }
 </code></pre>
 <pre><code class="language-rust">fn letter_row(out: &amp;mut OptionRow) {
     out.name = c"Letter".as_ptr();
     out.kind = ROW_TEXT;
     out.value_count = 24;
+    out.flags = ROW_LIST;
 }</code></pre>
 <p>Purple-lib copies the string <code>value_text</code> returns at once. So unlike every other string, it only
 has to stay valid until your next call, and a shared buffer you overwrite each time is fine.</p>
@@ -289,6 +292,13 @@ fn window_row(out: &amp;mut OptionRow) {
 <p><code>label_count</code> is 0 or 1 on an action row, and <code>flags</code> stays 0. Use the row to open your own
 window, run a command such as “Restore defaults”, or anything else that isn’t a value. <a href="own-window.html">Your own
 window</a> covers the window.</p>
+<h2 id="picker-list"><a class="header" href="#picker-list">Picker list</a></h2>
+<p><code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code> in Rust, API version 5) works on labels and text rows. A on such a
+row shows its values in the same Options window, one value a row, titled with the row’s name. The
+cursor starts on the current value. A on a value calls <code>set</code> with it and goes back to your page.
+B goes back without calling <code>set</code>. Left and Right never step the row, so it doesn’t wrap.</p>
+<p>Purple-lib r22 and earlier refuse the flag and drop your page. A mod that registers with version 4
+as well sets the flag only when <code>version</code> is 5 or more.</p>
 <h2 id="wrapping-and-width"><a class="header" href="#wrapping-and-width">Wrapping and width</a></h2>
 <p>By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust) the row stops at both
@@ -345,10 +355,11 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;flags = PURPLELIB_ROW_NO_WRAP;
         return true;
     case 3:
-        // 24 values named by value_text. Left on Alpha wraps to Omega.
+        // 24 values named by value_text. A shows them as a list to pick from.
         out-&gt;name = "Letter";
         out-&gt;kind = PURPLELIB_ROW_TEXT;
         out-&gt;value_count = 24;
+        out-&gt;flags = PURPLELIB_ROW_LIST;
         return true;
     case 4:
         // A calls `action`. "Open" shows on the right.
@@ -409,11 +420,12 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.suffix = c"%".as_ptr();
             out.flags = ROW_NO_WRAP;
         }
-        // 24 values named by value_text. Left on Alpha wraps to Omega.
+        // 24 values named by value_text. A shows them as a list to pick from.
         3 =&gt; {
             out.name = c"Letter".as_ptr();
             out.kind = ROW_TEXT;
             out.value_count = LETTERS.len() as u32;
+            out.flags = ROW_LIST;
         }
         // A calls `action`. "Open" shows on the right.
         4 =&gt; {

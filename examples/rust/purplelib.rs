@@ -21,7 +21,7 @@ use core::sync::atomic::{AtomicPtr, Ordering};
 
 /// The table version this module is written for. A later version only adds entries at the end of
 /// the table and fields at the end of a record, and Purple-lib reads a record by its `size`.
-pub const PURPLELIB_API_VERSION: u32 = 4;
+pub const PURPLELIB_API_VERSION: u32 = 5;
 
 /// Row kinds, for `OptionRow::kind`. A value counts from 0 in every kind, below the row's count.
 /// A labels row shows `labels[value]`.
@@ -35,6 +35,10 @@ pub const ROW_TEXT: u32 = 2;
 pub const ROW_ACTION: u32 = 3;
 /// `OptionRow::flags`: stop at the first and last value instead of wrapping around.
 pub const ROW_NO_WRAP: u32 = 1;
+/// `OptionRow::flags`, labels and text rows only (version 5, Purple-lib r23): A on the row shows its
+/// values as a list in the same window, and A on one picks it. B goes back unchanged. An earlier
+/// Purple-lib refuses the flag and drops your page, so set it only with version 5.
+pub const ROW_LIST: u32 = 2;
 
 /// The game's language, as the callbacks receive it. Any other value is English.
 pub const FRENCH: u32 = 2;
@@ -68,7 +72,7 @@ pub struct OptionRow {
     pub step: i32,
     /// Numbers row: text after the number, such as "%", or null.
     pub suffix: *const c_char,
-    /// `ROW_NO_WRAP` or 0. Always 0 on an action row.
+    /// `ROW_NO_WRAP`, `ROW_LIST`, both or 0. Always 0 on an action row.
     pub flags: u32,
 }
 
@@ -216,7 +220,7 @@ pub fn options_shown(api: &Api, options: &Options) -> bool {
 pub fn options_row(api: &Api, options: &Options) -> Option<u32> {
     u32::try_from((api.options_row)(options)).ok()
 }
-/// Whether this page's own help screen is open over it. `keep` takes version 4 or later, which
+/// Whether this page's own help screen is open over it. `keep` takes version 5 or later, which
 /// has this entry.
 pub fn help_shown(api: &Api, options: &Options) -> bool {
     (api.help_shown)(options)

@@ -168,7 +168,7 @@ usual. So check for the table before each use, and let your mod do its whole job
 > If your second `forge_onUpdate` comes and you still have no table, Purple-lib is missing,
 > switched off, older than r17, or refused to start. In the last case its log says why.
 
-Check `version` too. Register only when it is at least `PURPLELIB_API_VERSION`, 4 for this book.
+Check `version` too. Register only when it is at least `PURPLELIB_API_VERSION`, 5 for this book.
 A later version only adds entries at the end of the table and fields at the end of a record, so it
 still reads your records.
 

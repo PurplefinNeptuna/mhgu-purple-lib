@@ -223,7 +223,7 @@ topic; see <a href="../callbacks/help.html">Help callbacks</a>.</p>
 <!-- check: uses OPTIONS -->
 <pre><code class="language-cpp">const char *const ABOUT[] = {
     "Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    "Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    "Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 };
 const char *about_title(void *, uint32_t) { return "About the rows"; }
 const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? ABOUT[index] : nullptr; }
@@ -240,7 +240,7 @@ extern "C" void purplelib_on_register(const PurpleLibApi *api) {
 </code></pre>
 <pre><code class="language-rust">static ABOUT: [&amp;CStr; 2] = [
     c"Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    c"Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    c"Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 ];
 extern "C" fn about_title(_: *mut c_void, _: u32) -&gt; *const c_char {
     c"About the rows".as_ptr()

@@ -9,7 +9,7 @@ NRO='purple_lib.nro'
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def source_hashes():
     """Tie receipts to the exact owned executable recipe inputs."""
-    files=['Cargo.toml','Cargo.lock','.cargo/config.toml','armv7a-none-eabi.json','build.rs','manifest.txt']
+    files=['Cargo.toml','Cargo.lock','.cargo/config.toml','armv7a-none-eabi.json','build.rs','manifest.json']
     files+=[str(p.relative_to(MOD)) for folder in ['src','core/src','core/tests','link','examples']
             for p in sorted((MOD/folder).rglob('*')) if p.is_file()]
     return {n:digest(MOD/n) for n in files}
@@ -54,8 +54,8 @@ def build():
     if digest(MOD/'Cargo.lock')!=lock: raise ValueError('Cargo.lock changed during build')
     dest=BUILD_ROOT/('package/romfs/nativeNX/plugins/'+NRO)
     dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(CARGO_TARGET/NRO,dest)
-    # Mod managers read manifest.txt beside romfs/ for the name, version and authors.
-    shutil.copy2(MOD/'manifest.txt',BUILD_ROOT/'package/manifest.txt')
+    # Mod managers read manifest.json beside romfs/ (docs/DEVELOPMENT.md, Releases).
+    shutil.copy2(MOD/'manifest.json',BUILD_ROOT/'package/manifest.json')
     record('build.json',{'version':VERSION,'status':'BUILT','nro_sha256':digest(dest),
         'forge_rs_revision':'d1865b68e9b194eb3eacc8bd71bbf601a5fac63e','runtime_active':True,
         'source_sha256':source_hashes(),'runtime_test':'NOT RUN'})

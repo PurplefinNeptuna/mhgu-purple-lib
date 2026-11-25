@@ -205,7 +205,7 @@ C++, add it to your export list beside <code>forge_onInit</code>; the header dec
 Rust, <code>#[unsafe(no_mangle)] pub unsafe extern "C"</code> exports it.</p>
 <h2 id="what-to-do-in-it"><a class="header" href="#what-to-do-in-it">What to do in it</a></h2>
 <ol>
-<li>Check <code>version</code>. Register only when it is at least <code>PURPLELIB_API_VERSION</code>, 4 for this book. A
+<li>Check <code>version</code>. Register only when it is at least <code>PURPLELIB_API_VERSION</code>, 5 for this book. A
 later version is fine. In Rust, <code>keep</code> does this check.</li>
 <li>Keep the table if you will call <a href="hold-input.html"><code>hold_input</code></a>,
 <a href="options-shown.html"><code>options_shown</code></a>, <a href="options-row.html"><code>options_row</code></a> or

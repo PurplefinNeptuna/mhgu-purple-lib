@@ -201,7 +201,7 @@ results and when it fails.</li>
 </ul>
 <p>Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.</p>
-<p>This book describes API version 4, which Purple-lib r19 and later provide. Purple-lib is on
+<p>This book describes API version 5, which Purple-lib r23 and later provide. Purple-lib is on
 GameBanana: <a href="https://gamebanana.com/mods/740376">https://gamebanana.com/mods/740376</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
@@ -361,7 +361,7 @@ requirement of your mod.</li>
 <p>If your second <code>forge_onUpdate</code> comes and you still have no table, Purple-lib is missing,
 switched off, older than r17, or refused to start. In the last case its log says why.</p>
 </blockquote>
-<p>Check <code>version</code> too. Register only when it is at least <code>PURPLELIB_API_VERSION</code>, 4 for this book.
+<p>Check <code>version</code> too. Register only when it is at least <code>PURPLELIB_API_VERSION</code>, 5 for this book.
 A later version only adds entries at the end of the table and fields at the end of a record, so it
 still reads your records.</p>
 <p>Reference: <a href="#purplelib_on_register"><code>purplelib_on_register</code></a>, <a href="#purplelibapi"><code>PurpleLibApi</code></a>,
@@ -659,17 +659,20 @@ both ends:</p>
 <p><code>step</code> is never 0. A negative step counts down.</p>
 <h2 id="text-row"><a class="header" href="#text-row">Text row</a></h2>
 <p>Values whose text your code makes, through the page’s <code>value_text</code>. Use it when the values are too
-many or too varied for a list of labels. This one has the 24 Greek letters and wraps around:</p>
+many or too varied for a list of labels. This one has the 24 Greek letters, which A shows as a
+<a href="#picker-list">picker list</a>:</p>
 <pre><code class="language-cpp">void letter_row(PurpleLibOptionRow *out) {
     out-&gt;name = "Letter";
     out-&gt;kind = PURPLELIB_ROW_TEXT;
     out-&gt;value_count = 24;
+    out-&gt;flags = PURPLELIB_ROW_LIST;
 }
 </code></pre>
 <pre><code class="language-rust">fn letter_row(out: &amp;mut OptionRow) {
     out.name = c"Letter".as_ptr();
     out.kind = ROW_TEXT;
     out.value_count = 24;
+    out.flags = ROW_LIST;
 }</code></pre>
 <p>Purple-lib copies the string <code>value_text</code> returns at once. So unlike every other string, it only
 has to stay valid until your next call, and a shared buffer you overwrite each time is fine.</p>
@@ -699,6 +702,13 @@ fn window_row(out: &amp;mut OptionRow) {
 <p><code>label_count</code> is 0 or 1 on an action row, and <code>flags</code> stays 0. Use the row to open your own
 window, run a command such as “Restore defaults”, or anything else that isn’t a value. <a href="#your-own-window">Your own
 window</a> covers the window.</p>
+<h2 id="picker-list"><a class="header" href="#picker-list">Picker list</a></h2>
+<p><code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code> in Rust, API version 5) works on labels and text rows. A on such a
+row shows its values in the same Options window, one value a row, titled with the row’s name. The
+cursor starts on the current value. A on a value calls <code>set</code> with it and goes back to your page.
+B goes back without calling <code>set</code>. Left and Right never step the row, so it doesn’t wrap.</p>
+<p>Purple-lib r22 and earlier refuse the flag and drop your page. A mod that registers with version 4
+as well sets the flag only when <code>version</code> is 5 or more.</p>
 <h2 id="wrapping-and-width"><a class="header" href="#wrapping-and-width">Wrapping and width</a></h2>
 <p>By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust) the row stops at both
@@ -755,10 +765,11 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;flags = PURPLELIB_ROW_NO_WRAP;
         return true;
     case 3:
-        // 24 values named by value_text. Left on Alpha wraps to Omega.
+        // 24 values named by value_text. A shows them as a list to pick from.
         out-&gt;name = "Letter";
         out-&gt;kind = PURPLELIB_ROW_TEXT;
         out-&gt;value_count = 24;
+        out-&gt;flags = PURPLELIB_ROW_LIST;
         return true;
     case 4:
         // A calls `action`. "Open" shows on the right.
@@ -819,11 +830,12 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.suffix = c"%".as_ptr();
             out.flags = ROW_NO_WRAP;
         }
-        // 24 values named by value_text. Left on Alpha wraps to Omega.
+        // 24 values named by value_text. A shows them as a list to pick from.
         3 =&gt; {
             out.name = c"Letter".as_ptr();
             out.kind = ROW_TEXT;
             out.value_count = LETTERS.len() as u32;
+            out.flags = ROW_LIST;
         }
         // A calls `action`. "Open" shows on the right.
         4 =&gt; {
@@ -903,7 +915,7 @@ topics. Closing it returns to your page as it was.</p>
 <pre><code class="language-cpp">// The page's own help topic.
 const char *const ABOUT[] = {
     "Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    "Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    "Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 };
 const char *about_title(void *, uint32_t) { return "About the rows"; }
 const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? ABOUT[index] : nullptr; }
@@ -918,7 +930,7 @@ bool add_page_and_help(const PurpleLibApi *api) {
 <pre><code class="language-rust">/// The page's own help topic.
 static ABOUT: [&amp;CStr; 2] = [
     c"Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    c"Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    c"Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 ];
 pub extern "C" fn about_title(_: *mut c_void, _: u32) -&gt; *const c_char {
     c"About the rows".as_ptr()
@@ -1230,8 +1242,8 @@ only when it is 4 or more:</p>
     // Version 3 can't tell when the help is open: treat the page as visible.
     api.version &lt; 4 || !help_shown(api, &amp;OPTIONS)
 }</code></pre>
-<p><code>keep</code> in <code>purplelib.rs</code> takes version 4 and later only. A Rust plugin that registers with version
-3 checks the version itself before it keeps the table.</p>
+<p><code>keep</code> in <code>purplelib.rs</code> takes version 5 and later only. A Rust plugin that registers with an
+earlier version checks the version itself before it keeps the table.</p>
 <p>Reference: <a href="#options_shown"><code>options_shown</code></a>, <a href="#options_row"><code>options_row</code></a>,
 <a href="#help_shown"><code>help_shown</code></a>, <a href="#versions">Versions</a></p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -1254,6 +1266,7 @@ only when it is 4 or more:</p>
 <tr><td>Mod Options</td><td>The row under the start menu’s <strong>Options</strong> that lists every mod’s page.</td></tr>
 <tr><td>numbers row</td><td>A row whose value <code>v</code> shows as <code>first + v * step</code>, then the suffix.</td></tr>
 <tr><td>page</td><td>One mod’s settings in Mod Options, described by a <code>PurpleLibOptions</code>. A mod may add several.</td></tr>
+<tr><td>picker list</td><td>The list A opens on a row with <code>PURPLELIB_ROW_LIST</code>: one value a row, and A on one sets it.</td></tr>
 <tr><td>page’s own help</td><td>The help screen the help button opens while your page is on screen. <code>add_set_help</code> fills it.</td></tr>
 <tr><td>record</td><td>A struct you pass to Purple-lib: <code>PurpleLibOptions</code>, <code>PurpleLibOptionRow</code> or <code>PurpleLibHelp</code>.</td></tr>
 <tr><td>registration</td><td>Adding pages and topics. It is open only during <code>purplelib_on_register</code>.</td></tr>
@@ -1348,7 +1361,7 @@ C++, add it to your export list beside <code>forge_onInit</code>; the header dec
 Rust, <code>#[unsafe(no_mangle)] pub unsafe extern "C"</code> exports it.</p>
 <h2 id="what-to-do-in-it"><a class="header" href="#what-to-do-in-it">What to do in it</a></h2>
 <ol>
-<li>Check <code>version</code>. Register only when it is at least <code>PURPLELIB_API_VERSION</code>, 4 for this book. A
+<li>Check <code>version</code>. Register only when it is at least <code>PURPLELIB_API_VERSION</code>, 5 for this book. A
 later version is fine. In Rust, <code>keep</code> does this check.</li>
 <li>Keep the table if you will call <a href="#hold_input"><code>hold_input</code></a>,
 <a href="#options_shown"><code>options_shown</code></a>, <a href="#options_row"><code>options_row</code></a> or
@@ -1538,7 +1551,7 @@ topic; see <a href="#help-callbacks">Help callbacks</a>.</p>
 <!-- check: uses OPTIONS -->
 <pre><code class="language-cpp">const char *const ABOUT[] = {
     "Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    "Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    "Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 };
 const char *about_title(void *, uint32_t) { return "About the rows"; }
 const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? ABOUT[index] : nullptr; }
@@ -1555,7 +1568,7 @@ extern "C" void purplelib_on_register(const PurpleLibApi *api) {
 </code></pre>
 <pre><code class="language-rust">static ABOUT: [&amp;CStr; 2] = [
     c"Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    c"Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    c"Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 ];
 extern "C" fn about_title(_: *mut c_void, _: u32) -&gt; *const c_char {
     c"About the rows".as_ptr()
@@ -1872,7 +1885,7 @@ stays <code>true</code> under the help, so a preview beside your page should che
 <h2 id="availability"><a class="header" href="#availability">Availability</a></h2>
 <p>This entry exists from API version 4, Purple-lib r19. A version 3 table (Purple-lib r17 and r18)
 ends before it, so reading it there reads past the table. If your mod also supports version 3, call
-it only when <code>version</code> is 4 or more. In Rust, <code>keep</code> takes version 4 and later only, so a table it
+it only when <code>version</code> is 4 or more. In Rust, <code>keep</code> takes version 5 and later only, so a table it
 returns always has the entry.</p>
 <h2 id="example-7"><a class="header" href="#example-7">Example</a></h2>
 <!-- check: uses OPTIONS -->
@@ -2400,12 +2413,13 @@ field to 0 before each call, so you only fill the fields your row’s kind uses.
 <tr><td><code>first</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>The number shown for value 0.</td></tr>
 <tr><td><code>step</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>Added for each value. Not 0; a negative step counts down.</td></tr>
 <tr><td><code>suffix</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Numbers</td><td>Text after the number, such as “%”, or null.</td></tr>
-<tr><td><code>flags</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust) or 0. Must be 0 on an action row.</td></tr>
+<tr><td><code>flags</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust), <code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code>, labels and text rows), both or 0. Must be 0 on an action row.</td></tr>
 </tbody>
 </table>
 </div>
 <p>Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
-<code>kind</code>, or with a flag bit other than <code>PURPLELIB_ROW_NO_WRAP</code>, and drops the page it belongs to.
+<code>kind</code>, with a flag bit other than these two, or with <code>PURPLELIB_ROW_LIST</code> on a numbers row, and
+drops the page it belongs to. Purple-lib r22 and earlier know only <code>PURPLELIB_ROW_NO_WRAP</code>.
 In Rust, a <a href="#records"><code>Labels</code></a> static fills <code>labels</code> and <code>label_count</code>.</p>
 <h2 id="row-kinds"><a class="header" href="#row-kinds">Row kinds</a></h2>
 <div class="table-wrapper">
@@ -2427,6 +2441,10 @@ nothing on it. <a href="#rows">Rows</a> fills one row of each kind.</p>
 <p>By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> the row stops at both ends and hides the arrow
 there, as the game does with its own rows.</p>
+<h2 id="picker-list-1"><a class="header" href="#picker-list-1">Picker list</a></h2>
+<p>With <code>PURPLELIB_ROW_LIST</code> (API version 5), A shows the row’s values as a list in the same window,
+and A on one sets it. B goes back unchanged. Left and Right never step the row. <a href="#picker-list">Picker
+list</a> has the details.</p>
 <h2 id="value-width"><a class="header" href="#value-width">Value width</a></h2>
 <p>A number with its suffix, or <code>value_text</code>’s string, is cut at 63 bytes. Keep any value to about
 11 columns, a Chinese character counting as two: the game’s own values are never wider than that,
@@ -2484,10 +2502,10 @@ is 28 bytes on the Switch.</p>
 </thead>
 <tbody>
 <tr><td>Row kinds</td><td>0 labels, 1 numbers, 2 text, 3 action</td><td><a href="#row-kinds">Row kinds</a></td></tr>
-<tr><td>Row flags</td><td>1 stop at both ends instead of wrapping</td><td><a href="#wrapping">Wrapping</a></td></tr>
+<tr><td>Row flags</td><td>1 stop at both ends instead of wrapping; 2 A shows a list (version 5)</td><td><a href="#wrapping">Wrapping</a>, <a href="#picker-list-1">Picker list</a></td></tr>
 <tr><td>Languages</td><td>2 to 8; any other value is English</td><td><a href="#languages-1">Languages</a></td></tr>
 <tr><td>Help screens</td><td>1 to 18 for <code>add_help</code>, 0 for <code>add_set_help</code></td><td><a href="#help-screens">Help screens</a></td></tr>
-<tr><td>API version</td><td>4</td><td><a href="#versions">Versions</a></td></tr>
+<tr><td>API version</td><td>5</td><td><a href="#versions">Versions</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -2499,7 +2517,7 @@ is 28 bytes on the Switch.</p>
 </thead>
 <tbody>
 <tr><td><code>PURPLELIB_ROW_LABELS</code>, <code>_NUMBERS</code>, <code>_TEXT</code>, <code>_ACTION</code></td><td><code>ROW_LABELS</code>, <code>ROW_NUMBERS</code>, <code>ROW_TEXT</code>, <code>ROW_ACTION</code></td></tr>
-<tr><td><code>PURPLELIB_ROW_NO_WRAP</code></td><td><code>ROW_NO_WRAP</code></td></tr>
+<tr><td><code>PURPLELIB_ROW_NO_WRAP</code>, <code>PURPLELIB_ROW_LIST</code></td><td><code>ROW_NO_WRAP</code>, <code>ROW_LIST</code></td></tr>
 <tr><td><code>PURPLELIB_FRENCH</code> and the other language names</td><td><code>FRENCH</code> and the other language names</td></tr>
 <tr><td><code>PURPLELIB_API_VERSION</code></td><td><code>PURPLELIB_API_VERSION</code></td></tr>
 </tbody>
@@ -2651,22 +2669,23 @@ screen or one page’s help.</p>
 <tr><th>Purple-lib</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r21 and later</td><td>4</td><td>Everything in this book; <code>language</code> is 6 with a Korean patch</td></tr>
-<tr><td>r19, r20</td><td>4</td><td>Everything in this book; a Korean patch shows as English</td></tr>
-<tr><td>r17, r18</td><td>3</td><td>Everything except <a href="#help_shown"><code>help_shown</code></a>; lower topic limits in r17</td></tr>
+<tr><td>r23 and later</td><td>5</td><td>Everything in this book</td></tr>
+<tr><td>r21, r22</td><td>4</td><td>Everything except <a href="#picker-list"><code>PURPLELIB_ROW_LIST</code></a>; <code>language</code> is 6 with a Korean patch</td></tr>
+<tr><td>r19, r20</td><td>4</td><td>Everything except <code>PURPLELIB_ROW_LIST</code>; a Korean patch shows as English</td></tr>
+<tr><td>r17, r18</td><td>3</td><td>Everything except <a href="#help_shown"><code>help_shown</code></a> and <code>PURPLELIB_ROW_LIST</code>; lower topic limits in r17</td></tr>
 <tr><td>r16 and earlier</td><td>none</td><td>Never calls <code>purplelib_on_register</code></td></tr>
 </tbody>
 </table>
 </div>
 <p>A later version only adds entries at the end of the table and fields at the end of a record, and
-Purple-lib reads a record by its <code>size</code>. So a plugin built for version 4 keeps working with later
+Purple-lib reads a record by its <code>size</code>. So a plugin built for version 5 keeps working with later
 Purple-lib releases.</p>
 <p><a href="#supporting-purple-lib-r17-and-r18">Supporting Purple-lib r17 and r18</a>
 shows how to register with version 3 as well. <a href="#limits">Limits</a> lists r17’s lower limits.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="c-header"><a class="header" href="#c-header">C header</a></h1>
 <p>Copy <code>purplelib.h</code> into your plugin. It works from C and C++.</p>
-<pre><code class="language-c">/* Purple-lib API version 4, for C++ (and C) Forge plugins.
+<pre><code class="language-c">/* Purple-lib API version 5, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * Purple-lib puts other mods' settings in the game's own Options window, under
@@ -2682,7 +2701,7 @@ shows how to register with version 3 as well. <a href="#limits">Limits</a> lists
  *   once, from Purple-lib's first forge_onUpdate, after every plugin's forge_onInit. The plugins'
  *   load order does not matter. When it has not been called by your second forge_onUpdate,
  *   Purple-lib is not installed or is older than API version 3.
- * - Register when the table's `version` is PURPLELIB_API_VERSION (4) or more. A later Purple-lib
+ * - Register when the table's `version` is PURPLELIB_API_VERSION (5) or more. A later Purple-lib
  *   only adds entries at the end of the table and fields at the end of a record, and reads your
  *   record by its `size`, so this header keeps working with it.
  * - Each table entry is the Purple-lib function purplelib_ plus the entry's name: add_options is
@@ -2740,7 +2759,7 @@ shows how to register with version 3 as well. <a href="#limits">Limits</a> lists
 extern "C" {
 #endif
 
-#define PURPLELIB_API_VERSION 4u
+#define PURPLELIB_API_VERSION 5u
 
 /* Row kinds (PurpleLibOptionRow.kind). In every kind a value is 0-based, below the row's value
  * count. A labels row shows labels[value]; a numbers row shows first + value * step, then suffix;
@@ -2756,6 +2775,11 @@ enum {
 
 /* PurpleLibOptionRow.flags: stop at the first and last value instead of wrapping around. */
 enum { PURPLELIB_ROW_NO_WRAP = 1 };
+
+/* PurpleLibOptionRow.flags, labels and text rows only (API version 5, Purple-lib r23): A on the
+ * row shows its values as a list in the same window, and A on one picks it. B goes back unchanged.
+ * An earlier Purple-lib refuses the flag and drops your page, so set it only with version 5. */
+enum { PURPLELIB_ROW_LIST = 2 };
 
 /* The game's language byte, as the callbacks receive it. Any other value is English. Return your
  * English text for any language you do not translate: Purple-lib shows whatever you return. */
@@ -2793,7 +2817,8 @@ typedef struct {
     int32_t step;
     /* Numbers rows: text after the number, such as "%", or NULL. */
     const char *suffix;
-    /* PURPLELIB_ROW_NO_WRAP or 0, the same at every call; 0 for action rows. */
+    /* PURPLELIB_ROW_NO_WRAP, PURPLELIB_ROW_LIST, both or 0, the same at every call; 0 for action
+     * rows. */
     uint32_t flags;
 } PurpleLibOptionRow;
 
@@ -2853,7 +2878,7 @@ typedef struct {
 /* Purple-lib's functions, as it passes them to your purplelib_on_register. The table stays valid
  * for as long as the game runs. */
 typedef struct {
-    /* The API version of the Purple-lib that is installed: 4 or more once you registered. */
+    /* The API version of the Purple-lib that is installed: 5 or more once you registered. */
     uint32_t version;
     /* Copies your page set; false when it refuses the record. */
     bool (*add_options)(const PurpleLibOptions *options);
@@ -2989,10 +3014,11 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;flags = PURPLELIB_ROW_NO_WRAP;
         return true;
     case 3:
-        // 24 values named by value_text. Left on Alpha wraps to Omega.
+        // 24 values named by value_text. A shows them as a list to pick from.
         out-&gt;name = "Letter";
         out-&gt;kind = PURPLELIB_ROW_TEXT;
         out-&gt;value_count = 24;
+        out-&gt;flags = PURPLELIB_ROW_LIST;
         return true;
     case 4:
         // A calls `action`. "Open" shows on the right.
@@ -3065,7 +3091,7 @@ const char *help_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? 
 // The page's own help topic.
 const char *const ABOUT[] = {
     "Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    "Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    "Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 };
 const char *about_title(void *, uint32_t) { return "About the rows"; }
 const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? ABOUT[index] : nullptr; }
@@ -3178,7 +3204,7 @@ use core::sync::atomic::{AtomicPtr, Ordering};
 
 /// The table version this module is written for. A later version only adds entries at the end of
 /// the table and fields at the end of a record, and Purple-lib reads a record by its `size`.
-pub const PURPLELIB_API_VERSION: u32 = 4;
+pub const PURPLELIB_API_VERSION: u32 = 5;
 
 /// Row kinds, for `OptionRow::kind`. A value counts from 0 in every kind, below the row's count.
 /// A labels row shows `labels[value]`.
@@ -3192,6 +3218,10 @@ pub const ROW_TEXT: u32 = 2;
 pub const ROW_ACTION: u32 = 3;
 /// `OptionRow::flags`: stop at the first and last value instead of wrapping around.
 pub const ROW_NO_WRAP: u32 = 1;
+/// `OptionRow::flags`, labels and text rows only (version 5, Purple-lib r23): A on the row shows its
+/// values as a list in the same window, and A on one picks it. B goes back unchanged. An earlier
+/// Purple-lib refuses the flag and drops your page, so set it only with version 5.
+pub const ROW_LIST: u32 = 2;
 
 /// The game's language, as the callbacks receive it. Any other value is English.
 pub const FRENCH: u32 = 2;
@@ -3225,7 +3255,7 @@ pub struct OptionRow {
     pub step: i32,
     /// Numbers row: text after the number, such as "%", or null.
     pub suffix: *const c_char,
-    /// `ROW_NO_WRAP` or 0. Always 0 on an action row.
+    /// `ROW_NO_WRAP`, `ROW_LIST`, both or 0. Always 0 on an action row.
     pub flags: u32,
 }
 
@@ -3373,7 +3403,7 @@ pub fn options_shown(api: &amp;Api, options: &amp;Options) -&gt; bool {
 pub fn options_row(api: &amp;Api, options: &amp;Options) -&gt; Option&lt;u32&gt; {
     u32::try_from((api.options_row)(options)).ok()
 }
-/// Whether this page's own help screen is open over it. `keep` takes version 4 or later, which
+/// Whether this page's own help screen is open over it. `keep` takes version 5 or later, which
 /// has this entry.
 pub fn help_shown(api: &amp;Api, options: &amp;Options) -&gt; bool {
     (api.help_shown)(options)
@@ -3502,11 +3532,12 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.suffix = c"%".as_ptr();
             out.flags = ROW_NO_WRAP;
         }
-        // 24 values named by value_text. Left on Alpha wraps to Omega.
+        // 24 values named by value_text. A shows them as a list to pick from.
         3 =&gt; {
             out.name = c"Letter".as_ptr();
             out.kind = ROW_TEXT;
             out.value_count = LETTERS.len() as u32;
+            out.flags = ROW_LIST;
         }
         // A calls `action`. "Open" shows on the right.
         4 =&gt; {
@@ -3594,7 +3625,7 @@ pub extern "C" fn help_page(_: *mut c_void, _: u32, index: u32) -&gt; *const c_c
 /// The page's own help topic.
 static ABOUT: [&amp;CStr; 2] = [
     c"Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    c"Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    c"Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 ];
 pub extern "C" fn about_title(_: *mut c_void, _: u32) -&gt; *const c_char {
     c"About the rows".as_ptr()

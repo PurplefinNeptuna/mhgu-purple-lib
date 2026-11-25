@@ -114,11 +114,12 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.suffix = c"%".as_ptr();
             out.flags = ROW_NO_WRAP;
         }
-        // 24 values named by value_text. Left on Alpha wraps to Omega.
+        // 24 values named by value_text. A shows them as a list to pick from.
         3 => {
             out.name = c"Letter".as_ptr();
             out.kind = ROW_TEXT;
             out.value_count = LETTERS.len() as u32;
+            out.flags = ROW_LIST;
         }
         // A calls `action`. "Open" shows on the right.
         4 => {
@@ -206,7 +207,7 @@ pub extern "C" fn help_page(_: *mut c_void, _: u32, index: u32) -> *const c_char
 /// The page's own help topic.
 static ABOUT: [&CStr; 2] = [
     c"Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    c"Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    c"Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 ];
 pub extern "C" fn about_title(_: *mut c_void, _: u32) -> *const c_char {
     c"About the rows".as_ptr()

@@ -86,13 +86,15 @@ fn volume_row(out: &mut OptionRow) {
 ## Text row
 
 Values whose text your code makes, through the page's `value_text`. Use it when the values are too
-many or too varied for a list of labels. This one has the 24 Greek letters and wraps around:
+many or too varied for a list of labels. This one has the 24 Greek letters, which A shows as a
+[picker list](#picker-list):
 
 ```cpp
 void letter_row(PurpleLibOptionRow *out) {
     out->name = "Letter";
     out->kind = PURPLELIB_ROW_TEXT;
     out->value_count = 24;
+    out->flags = PURPLELIB_ROW_LIST;
 }
 ```
 
@@ -101,6 +103,7 @@ fn letter_row(out: &mut OptionRow) {
     out.name = c"Letter".as_ptr();
     out.kind = ROW_TEXT;
     out.value_count = 24;
+    out.flags = ROW_LIST;
 }
 ```
 
@@ -140,6 +143,16 @@ fn window_row(out: &mut OptionRow) {
 `label_count` is 0 or 1 on an action row, and `flags` stays 0. Use the row to open your own
 window, run a command such as "Restore defaults", or anything else that isn't a value. [Your own
 window](own-window.md) covers the window.
+
+## Picker list
+
+`PURPLELIB_ROW_LIST` (`ROW_LIST` in Rust, API version 5) works on labels and text rows. A on such a
+row shows its values in the same Options window, one value a row, titled with the row's name. The
+cursor starts on the current value. A on a value calls `set` with it and goes back to your page.
+B goes back without calling `set`. Left and Right never step the row, so it doesn't wrap.
+
+Purple-lib r22 and earlier refuse the flag and drop your page. A mod that registers with version 4
+as well sets the flag only when `version` is 5 or more.
 
 ## Wrapping and width
 

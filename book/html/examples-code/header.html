@@ -177,7 +177,7 @@
                     <main>
                         <h1 id="c-header"><a class="header" href="#c-header">C header</a></h1>
 <p>Copy <code>purplelib.h</code> into your plugin. It works from C and C++.</p>
-<pre><code class="language-c">/* Purple-lib API version 4, for C++ (and C) Forge plugins.
+<pre><code class="language-c">/* Purple-lib API version 5, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * Purple-lib puts other mods' settings in the game's own Options window, under
@@ -193,7 +193,7 @@
  *   once, from Purple-lib's first forge_onUpdate, after every plugin's forge_onInit. The plugins'
  *   load order does not matter. When it has not been called by your second forge_onUpdate,
  *   Purple-lib is not installed or is older than API version 3.
- * - Register when the table's `version` is PURPLELIB_API_VERSION (4) or more. A later Purple-lib
+ * - Register when the table's `version` is PURPLELIB_API_VERSION (5) or more. A later Purple-lib
  *   only adds entries at the end of the table and fields at the end of a record, and reads your
  *   record by its `size`, so this header keeps working with it.
  * - Each table entry is the Purple-lib function purplelib_ plus the entry's name: add_options is
@@ -251,7 +251,7 @@
 extern "C" {
 #endif
 
-#define PURPLELIB_API_VERSION 4u
+#define PURPLELIB_API_VERSION 5u
 
 /* Row kinds (PurpleLibOptionRow.kind). In every kind a value is 0-based, below the row's value
  * count. A labels row shows labels[value]; a numbers row shows first + value * step, then suffix;
@@ -267,6 +267,11 @@ enum {
 
 /* PurpleLibOptionRow.flags: stop at the first and last value instead of wrapping around. */
 enum { PURPLELIB_ROW_NO_WRAP = 1 };
+
+/* PurpleLibOptionRow.flags, labels and text rows only (API version 5, Purple-lib r23): A on the
+ * row shows its values as a list in the same window, and A on one picks it. B goes back unchanged.
+ * An earlier Purple-lib refuses the flag and drops your page, so set it only with version 5. */
+enum { PURPLELIB_ROW_LIST = 2 };
 
 /* The game's language byte, as the callbacks receive it. Any other value is English. Return your
  * English text for any language you do not translate: Purple-lib shows whatever you return. */
@@ -304,7 +309,8 @@ typedef struct {
     int32_t step;
     /* Numbers rows: text after the number, such as "%", or NULL. */
     const char *suffix;
-    /* PURPLELIB_ROW_NO_WRAP or 0, the same at every call; 0 for action rows. */
+    /* PURPLELIB_ROW_NO_WRAP, PURPLELIB_ROW_LIST, both or 0, the same at every call; 0 for action
+     * rows. */
     uint32_t flags;
 } PurpleLibOptionRow;
 
@@ -364,7 +370,7 @@ typedef struct {
 /* Purple-lib's functions, as it passes them to your purplelib_on_register. The table stays valid
  * for as long as the game runs. */
 typedef struct {
-    /* The API version of the Purple-lib that is installed: 4 or more once you registered. */
+    /* The API version of the Purple-lib that is installed: 5 or more once you registered. */
     uint32_t version;
     /* Copies your page set; false when it refuses the record. */
     bool (*add_options)(const PurpleLibOptions *options);

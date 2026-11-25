@@ -12,7 +12,8 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 /// read by its `size` (`read_record`), so a mod built for an earlier header keeps working.
 /// Version 2: rows with up to 65535 values, action rows and the input hold. Version 3: Purple-lib
 /// calls `purplelib_on_register` with the `Api` table. Version 4: `help_shown` at the table's end.
-pub const API_VERSION: u32 = 4;
+/// Version 5: the `ROW_LIST` flag.
+pub const API_VERSION: u32 = 5;
 /// What a mod exports to be handed the `Api` table.
 pub const CLIENT_EXPORT: &[u8] = b"purplelib_on_register";
 pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
@@ -62,6 +63,9 @@ pub const ROW_TEXT: u32 = 2;
 pub const ROW_ACTION: u32 = 3;
 /// `OptionRow::flags`: the row stops at its ends instead of wrapping.
 pub const ROW_NO_WRAP: u32 = 1;
+/// `OptionRow::flags`, labels and text rows only (version 5): A shows the row's values as a list
+/// in the same window, and picking one sets it. An earlier Purple-lib refuses the flag.
+pub const ROW_LIST: u32 = 2;
 
 /// One Mod Options row, filled by the mod's `row` callback. Purple-lib zeroes it before each call,
 /// so a field the mod leaves alone is 0.
@@ -85,7 +89,7 @@ pub struct OptionRow {
     pub step: i32,
     /// Numbers rows: text after the number, or null.
     pub suffix: *const c_char,
-    /// `ROW_NO_WRAP` or 0.
+    /// `ROW_NO_WRAP`, `ROW_LIST`, both or 0.
     pub flags: u32,
 }
 
@@ -249,9 +253,12 @@ pub fn set_help_acceptable(h: &Help) -> bool {
 /// labels, the first 16 non-null (all of them are checked once, by `labels_present`, at the first
 /// update). Numbers: 2..=65535 values and a step. Text: 2..=65535 values, and the set has
 /// `value_text`. Action: at most one label (the text on the right), no flags, and the set has
-/// `action`.
+/// `action`. `ROW_LIST` only on labels and text rows.
 pub fn row_acceptable(row: &OptionRow, has_value_text: bool, has_action: bool) -> bool {
-    if row.name.is_null() || row.flags & !ROW_NO_WRAP != 0 {
+    if row.name.is_null() || row.flags & !(ROW_NO_WRAP | ROW_LIST) != 0 {
+        return false;
+    }
+    if row.flags & ROW_LIST != 0 && !matches!(row.kind, ROW_LABELS | ROW_TEXT) {
         return false;
     }
     let values = 2..=crate::values::MAX_VALUES;

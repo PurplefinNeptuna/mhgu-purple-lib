@@ -220,12 +220,13 @@ field to 0 before each call, so you only fill the fields your row’s kind uses.
 <tr><td><code>first</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>The number shown for value 0.</td></tr>
 <tr><td><code>step</code></td><td><code>int32_t</code></td><td><code>i32</code></td><td>Numbers</td><td>Added for each value. Not 0; a negative step counts down.</td></tr>
 <tr><td><code>suffix</code></td><td><code>const char *</code></td><td><code>*const c_char</code></td><td>Numbers</td><td>Text after the number, such as “%”, or null.</td></tr>
-<tr><td><code>flags</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust) or 0. Must be 0 on an action row.</td></tr>
+<tr><td><code>flags</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>Labels, numbers, text</td><td><code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust), <code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code>, labels and text rows), both or 0. Must be 0 on an action row.</td></tr>
 </tbody>
 </table>
 </div>
 <p>Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
-<code>kind</code>, or with a flag bit other than <code>PURPLELIB_ROW_NO_WRAP</code>, and drops the page it belongs to.
+<code>kind</code>, with a flag bit other than these two, or with <code>PURPLELIB_ROW_LIST</code> on a numbers row, and
+drops the page it belongs to. Purple-lib r22 and earlier know only <code>PURPLELIB_ROW_NO_WRAP</code>.
 In Rust, a <a href="index.html"><code>Labels</code></a> static fills <code>labels</code> and <code>label_count</code>.</p>
 <h2 id="row-kinds"><a class="header" href="#row-kinds">Row kinds</a></h2>
 <div class="table-wrapper">
@@ -247,6 +248,10 @@ nothing on it. <a href="../manual/rows.html">Rows</a> fills one row of each kind
 <p>By default a row wraps around: Left on the first value goes to the last, and Right on the last
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> the row stops at both ends and hides the arrow
 there, as the game does with its own rows.</p>
+<h2 id="picker-list"><a class="header" href="#picker-list">Picker list</a></h2>
+<p>With <code>PURPLELIB_ROW_LIST</code> (API version 5), A shows the row’s values as a list in the same window,
+and A on one sets it. B goes back unchanged. Left and Right never step the row. <a href="../manual/rows.html#picker-list">Picker
+list</a> has the details.</p>
 <h2 id="value-width"><a class="header" href="#value-width">Value width</a></h2>
 <p>A number with its suffix, or <code>value_text</code>’s string, is cut at 63 bytes. Keep any value to about
 11 columns, a Chinese character counting as two: the game’s own values are never wider than that,

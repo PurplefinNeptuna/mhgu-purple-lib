@@ -79,8 +79,8 @@ fn page_visible(api: &Api) -> bool {
 }
 ```
 
-`keep` in `purplelib.rs` takes version 4 and later only. A Rust plugin that registers with version
-3 checks the version itself before it keeps the table.
+`keep` in `purplelib.rs` takes version 5 and later only. A Rust plugin that registers with an
+earlier version checks the version itself before it keeps the table.
 
 Reference: [`options_shown`](../functions/options-shown.md), [`options_row`](../functions/options-row.md),
 [`help_shown`](../functions/help-shown.md), [Versions](../reference/versions.md)

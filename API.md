@@ -11,8 +11,10 @@ your settings in your own file (an INI, say) and read them at start, and treat t
 page and help topics as an easier way to change and explain them. Don't make a feature reachable
 only through Purple-lib, and don't list it as a requirement of your mod.
 
-This is API version 4, which Purple-lib r19 and later provide. Version 4 adds one entry at the end
-of the table, `help_shown`; Purple-lib r17 and r18 provide version 3, which has everything else.
+This is API version 5, which Purple-lib r23 and later provide. Version 5 adds the row flag
+`PURPLELIB_ROW_LIST`. Purple-lib r19 to r22 provide version 4, which has everything else. Version 4
+added one entry at the end of the table, `help_shown`; Purple-lib r17 and r18 provide version 3,
+which lacks it.
 Purple-lib r16 and earlier never call `purplelib_on_register`, so a mod built for this header adds
 nothing with them.
 
@@ -23,7 +25,7 @@ nothing with them.
 #include <stdint.h>
 
 enum { PURPLELIB_ROW_LABELS = 0, PURPLELIB_ROW_NUMBERS = 1, PURPLELIB_ROW_TEXT = 2, PURPLELIB_ROW_ACTION = 3 };
-enum { PURPLELIB_ROW_NO_WRAP = 1 };
+enum { PURPLELIB_ROW_NO_WRAP = 1, PURPLELIB_ROW_LIST = 2 };
 
 typedef struct {
     const char *name;            // row name
@@ -35,7 +37,7 @@ typedef struct {
     int32_t first;               // numbers rows: the number value 0 shows
     int32_t step;                // numbers rows: added per value, not 0
     const char *suffix;          // numbers rows: text after the number, or NULL
-    uint32_t flags;              // PURPLELIB_ROW_NO_WRAP or 0
+    uint32_t flags;              // PURPLELIB_ROW_NO_WRAP, PURPLELIB_ROW_LIST, both or 0
 } PurpleLibOptionRow;
 
 typedef struct {
@@ -106,7 +108,7 @@ plugins' load order does not matter. Register inside the call: registration clos
 calls return. Keep the `api` pointer for the functions you call later. The table stays valid
 for as long as the game runs.
 
-Register when `api->version` is at least the version you were built for, 4 for this header. A
+Register when `api->version` is at least the version you were built for, 5 for this header. A
 later version only adds entries at the end of the table and fields at the end of a record.
 Purple-lib reads a record by its `size`: the fields your header lacks count as 0 or `NULL`, and
 all of those are optional. So a mod built for this header keeps working with a later Purple-lib.
@@ -130,7 +132,8 @@ Mod Options opens the game's own Options window with your rows, eight to a page.
 turn the pages, and Right on the last page goes back to the first. Mod Options opens on a list of
 the registered sets, one row each with the set's `title`, paged the same way; A opens a set and B
 in a set goes back to the list. A row's value changes with A, then Left and Right; it wraps at both ends unless
-the row has `PURPLELIB_ROW_NO_WRAP`.
+the row has `PURPLELIB_ROW_NO_WRAP`. On a row with `PURPLELIB_ROW_LIST`, A shows a list of its
+values instead (see "Picker lists").
 
 Every index the callbacks receive counts from 0: row `index` 0 is the first row of the first
 page, row 8 the first of the second page, and help page `index` 0 is a topic's first page.
@@ -167,6 +170,22 @@ and cut at 63 bytes, at a character boundary, so `value_text`'s string need only
 next call. Keep a value
 to about 11 columns, a Chinese character counting two: the game's own values are at most that
 wide in every language.
+
+### Picker lists
+
+`PURPLELIB_ROW_LIST` (version 5) gives a labels or text row a list. A on the row shows its values
+in the same Options window, one value a row and eight to a page. The list is titled with the row's
+name, and the cursor starts on the current value. A on a value calls `set` with it and goes back
+to your page, with the cursor on the row. B goes back without calling `set`, and so does A on the
+current value. `closed` runs after the window closes, as for any other change.
+
+Left and Right never step such a row, so `PURPLELIB_ROW_NO_WRAP` changes nothing on it. Numbers
+and action rows refuse the flag. While the list is on screen, `purplelib_options_shown` stays true,
+`purplelib_options_row` is the row the list is for, and the help bar shows that row's `help`.
+
+Purple-lib r22 and earlier refuse the flag, and with it your whole page. Register when `version`
+is 5 or more, as the examples do. A mod that should also work with r19 to r22 registers at 4 and
+sets the flag only when `version` is 5 or more.
 
 ### Action rows and your own window
 
@@ -288,7 +307,7 @@ pass the English byte, so a mod that translates into Korean shows English with t
 
 Two complete, built and tested examples add the same page and help topics: two labels rows, a
 numbers row (0% to 100% in steps of 5, stopping at the ends), a text row (the 24 Greek letters,
-wrapping) and an action row that opens a window, a page help topic, and a two-page topic in the
+which A shows as a list) and an action row that opens a window, a page help topic, and a two-page topic in the
 village and hub Help. Every function in one has a twin with the same name, inputs and result in
 the other.
 
@@ -308,7 +327,7 @@ the other.
 
 Three mods use the API and run in game:
 
-- [Purple-lib Tester](../purple-lib-tester) uses all of version 4: every row kind, action rows that
+- [Purple-lib Tester](../purple-lib-tester) uses all of version 5: every row kind, picker lists, action rows that
   open its own window with and without the input hold, a preview beside its pages that hides while
   their help is open, page help and help topics with `open`. Its records are in `core/src/rows.rs`, the calls in `src/lib.rs`.
 - [Please do Better](../please-do-better) is a small real page: two rows in seven languages, a

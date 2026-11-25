@@ -8,6 +8,7 @@ mod hooks;
 mod input;
 mod menu;
 mod native;
+mod picker;
 mod platform;
 mod registry;
 mod guide;

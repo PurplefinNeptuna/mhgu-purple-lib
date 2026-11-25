@@ -69,7 +69,7 @@ def verify():
     if undefined: raise ValueError('C++ example imports '+str(undefined))
     defined=subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-g','--defined-only',example],text=True)
     if not re.search(r' T purplelib_on_register$',defined,re.M): raise ValueError('C++ example does not define purplelib_on_register')
-    expected={'romfs/nativeNX/plugins/'+NRO,'manifest.txt'}
+    expected={'romfs/nativeNX/plugins/'+NRO,'manifest.json'}
     package=BUILD_ROOT/'package';actual={str(p.relative_to(package)) for p in package.rglob('*') if p.is_file()}
     if actual!=expected: raise ValueError('Unexpected runtime payload files: '+str(actual))
     record('verify.json',{'status':'PASSED','nro_sha256':digest(path),'elf_sha256':digest(elf),

@@ -268,10 +268,11 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;flags = PURPLELIB_ROW_NO_WRAP;
         return true;
     case 3:
-        // 24 values named by value_text. Left on Alpha wraps to Omega.
+        // 24 values named by value_text. A shows them as a list to pick from.
         out-&gt;name = "Letter";
         out-&gt;kind = PURPLELIB_ROW_TEXT;
         out-&gt;value_count = 24;
+        out-&gt;flags = PURPLELIB_ROW_LIST;
         return true;
     case 4:
         // A calls `action`. "Open" shows on the right.
@@ -344,7 +345,7 @@ const char *help_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? 
 // The page's own help topic.
 const char *const ABOUT[] = {
     "Volume runs from 0% to 100% in steps\r\nof 5. Hold Left or Right to keep\r\nstepping.",
-    "Letter picks one of the 24 Greek\r\nletters. Left on Alpha goes to Omega.",
+    "Letter picks one of the 24 Greek\r\nletters. A shows them as a list.",
 };
 const char *about_title(void *, uint32_t) { return "About the rows"; }
 const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ? ABOUT[index] : nullptr; }

@@ -5,7 +5,7 @@ Worked example from `mods/purple-lib/`. Game facts it rests on are in `mhgu-unde
 ## API and registry
 
 The plugin has eight API exports (`api::EXPORTS`): `registry.rs` holds `purplelib_api_version`
-(4) and the three add calls, `window.rs` `purplelib_options_shown`, `_row` and
+(5) and the three add calls, `window.rs` `purplelib_options_shown`, `_row` and
 `purplelib_help_shown`, `input.rs` `purplelib_hold_input`. `registry::API` is the same eight as a
 table (`api::Api`: the version word, then seven function pointers, 32 bytes; version 3's table
 ends after `add_set_help`, at 28), which is what `API.md` documents. `link/exported.txt`
