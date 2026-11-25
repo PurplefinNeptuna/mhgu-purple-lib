@@ -200,7 +200,7 @@ for the value under the cursor while the list is open, from the game's update, s
 as `get`. It copies the string at once and cuts it at 255 bytes, on a character boundary, so the
 string need only last until your next call. Return NULL, or leave `value_help` unset, to show the
 row's own `help` for that value. A help line wider than the help bar wraps (about 65 characters a
-row on MHGURecomp, fewer on emulators); the bar holds 3 rows, and r29 and older squeeze it onto one.
+row on MHGURecomp and Eden); the bar holds 3 rows, and r29 and older squeeze it onto one.
 A Purple-lib older than r25 ignores the field and shows the row's help, so it needs no version check.
 
 Purple-lib r22 and earlier refuse the flag, and with it your whole page. A mod that should also work

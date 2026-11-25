@@ -64,8 +64,10 @@ pub const OBJECT_ACCESSORS: Accessors =
 pub const INSTANCE_ACCESSORS: Accessors =
     Accessors { get_wrap: 0xa3d434, set_wrap: 0xa3d440, get_scale: 0xa3d460, set_scale: 0xa3d46c };
 
-/// The AutoWrap value Purple-lib sets while Mod Options is open. What 1..=3 mean is not read yet.
-pub const WRAP_ON: u32 = 1;
+/// The AutoWrap value Purple-lib sets while Mod Options is open. 1 breaks a line wherever the row fills,
+/// mid-word. The layout (`0xa45914`) treats 2 apart: it looks each character up (`0xba2c28`) and keeps
+/// the last one whose flags allow a break.
+pub const WRAP_ON: u32 = 2;
 
 /// Which accessors a text holder with vtable `vtable` (main-relative) takes, if it is one.
 pub const fn accessors(vtable: u32) -> Option<(Accessors, &'static str)> {

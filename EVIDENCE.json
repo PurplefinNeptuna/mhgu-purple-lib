@@ -473,5 +473,15 @@
       "start menu help lines: \"yes, still the same as usual\""
     ],
     "meaning": "AutoWrap 1 on the help bar's cGUIObjMessage wraps a long help line at the box's width; restoring 0 on close leaves the game's own lines as they were. The box holds 3 rows on MHGURecomp; a 4th draws outside it."
+  },
+  "runtime_r30_wrap_eden_2026_11_25": {
+    "emulator": "Eden (eden_log.txt 2026-11-25 18:01)",
+    "installed": "Purple-lib r30, Purple-lib Tester r19",
+    "log": [
+      "[purple-lib] r30 loaded: 13 hooks; API version 5",
+      "[purple-lib] help bar text: cGUIObjMessage in cUIOKaiwaExpWindow, AutoWrap 0, AutoScale 1; AutoWrap 1 while Mod Options is open"
+    ],
+    "user": "\"in eden: also breaks at 65 chars\"; \"but both breaks in middle of word, not space\"",
+    "meaning": "The help bar's width is the same on Eden as on MHGURecomp. AutoWrap 1 breaks wherever the row fills, mid-word, on both."
   }
 }

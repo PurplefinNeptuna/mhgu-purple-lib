@@ -1,7 +1,8 @@
 # Purple-lib: development
 
-**Current state.** r30 is in DEVELOPMENT and works on MHGURecomp: while Mod Options is open the help
-bar's text wraps (`src/wrap.rs`, AutoWrap 1), and the game's own help lines stay as they were. The last accepted build is r22,
+**Current state.** r31 is in DEVELOPMENT, not run yet: it sets the help bar's AutoWrap to 2 while Mod
+Options is open (`src/wrap.rs`). r30, with 1, wraps help lines at about 65 characters on MHGURecomp and
+Eden, but mid-word. The last accepted build is r22,
 working on Eden and MHGURecomp 0.17.5 with its game actions on; its candidate stays in
 `build/purple-lib/candidates/r22/`. Purple-lib Tester (`mods/purple-lib-tester`, r16 for version 5),
 Please do Better

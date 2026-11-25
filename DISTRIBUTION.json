@@ -2,19 +2,19 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "The help bar wrap checked the text holder against four vtables converted wrongly from the DTI dump's decimal values",
+  "reason": "AutoWrap 1 breaks help lines mid-word; try the game's AutoWrap 2, which breaks at allowed characters",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r30",
+  "version": "r31",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r30-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r30/delivery",
+  "archive": "purple-lib-r31-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r31/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r30 has not run. See EVIDENCE.json.",
+  "runtime_test": "r31 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -82,7 +82,7 @@
   },
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
-    "r29 has not run; what AutoWrap 1 does to the help bar is unknown. r28 ran on MHGURecomp and did not find the help bar's text (its class was not the base help bar class). r27 ran on MHGURecomp only (254 pages, 16 deep, 255-byte help lines; the help bar holds 3 rows). r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
+    "r31 has not run; whether AutoWrap 2 breaks help lines at spaces is unknown. r30 (AutoWrap 1) wraps at about 65 characters on MHGURecomp and Eden, mid-word. r27 ran on MHGURecomp only (254 pages, 16 deep, 255-byte help lines; the help bar holds 3 rows). r22 ran on Eden and MHGURecomp 0.17.5 only; the town avatar path (0x792728) and a closing press bound only through MHGURecomp's actions are untested, nor Ryubing or a Switch",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
     "The forced close path (0x674e7c) has no logged save in a test",
@@ -95,7 +95,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r30.zip": {
+    "purple-lib-api-r31.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -192,8 +192,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r30: not built yet.",
-    "manual_summary": "r30 works on MHGURecomp with Purple-lib Tester r19: long help lines wrap, 3 rows fit, and the game's own help lines are unchanged. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
+    "static_summary": "r31: not built yet.",
+    "manual_summary": "r31 not run. r30 works on MHGURecomp and Eden with Purple-lib Tester r19: long help lines wrap at about 65 characters, mid-word, 3 rows fit, and the game's own help lines are unchanged. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
     {
@@ -204,11 +204,11 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r30/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "source": "build/purple-lib/candidates/r31/package/romfs/nativeNX/plugins/purple_lib.nro",
       "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r30/package/manifest.json",
+      "source": "build/purple-lib/candidates/r31/package/manifest.json",
       "sha256": ""
     }
   }
