@@ -1583,7 +1583,8 @@ runs, so keep the pointer. It is 32 bytes on the Switch.</p>
 </tbody>
 </table>
 </div>
-<p><code>version</code> is the installed Purple-lib’s API version: 3 for r17 and r18, 4 from r19.</p>
+<p><code>version</code> is the installed Purple-lib’s API version: 3 for r17 and r18, 4 for r19 to r22, and 5 from
+r33.</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>Each entry is also a function Purple-lib exports, named <code>purplelib_</code> and the entry’s name:
 <code>api-&gt;add_options</code> is <code>purplelib_add_options</code>. <code>version</code> is what <code>purplelib_api_version</code> returns.
@@ -1632,7 +1633,7 @@ topics in the game’s help screens.</li>
 </ol>
 <!-- check: copy -->
 <pre><code class="language-rust">pub unsafe fn keep(api: *const Api) -&gt; Option&lt;&amp;'static Api&gt;   // purplelib.rs</code></pre>
-<p><code>keep</code> returns the table when its version is 4 or later, and <code>None</code> for null or an older
+<p><code>keep</code> returns the table when its version is 5 or later, and <code>None</code> for null or an older
 Purple-lib.</p>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
 <p>The table stays valid for as long as the game runs, so you may keep the pointer.</p>

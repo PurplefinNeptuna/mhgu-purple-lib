@@ -50,7 +50,7 @@ Rust, `#[unsafe(no_mangle)] pub unsafe extern "C"` exports it.
 pub unsafe fn keep(api: *const Api) -> Option<&'static Api>   // purplelib.rs
 ```
 
-`keep` returns the table when its version is 4 or later, and `None` for null or an older
+`keep` returns the table when its version is 5 or later, and `None` for null or an older
 Purple-lib.
 
 ## Notes

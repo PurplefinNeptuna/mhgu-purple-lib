@@ -47,7 +47,8 @@ In Rust, call the safe functions in `purplelib.rs` instead of the fields: `add_o
 | [`options_row`](../functions/options-row.md) | `int32_t` | `Option<u32>` | The cursor's row on your page. |
 | [`help_shown`](../functions/help-shown.md) | `bool` | `bool` | Whether your page's own help is open. Version 4 only. |
 
-`version` is the installed Purple-lib's API version: 3 for r17 and r18, 4 from r19.
+`version` is the installed Purple-lib's API version: 3 for r17 and r18, 4 for r19 to r22, and 5 from
+r33.
 
 ## Names
 
