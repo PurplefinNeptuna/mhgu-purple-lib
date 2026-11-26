@@ -6,7 +6,7 @@ Options list: the player reaches it from the row, and B takes them back to that 
 from the list goes back to the list, as before. Pages go 16 deep at most, the page in the list
 counting as one.
 
-This needs API version 5, Purple-lib r25 or later.
+This needs API version 5, Purple-lib r33 or later.
 
 ## The page row
 
@@ -153,7 +153,7 @@ The page row of a page left out is drawn blank and does nothing. The page that h
 
 ## Older Purple-lib
 
-Purple-lib r24 and earlier don't know page rows. They refuse the row, and with it the page holding
+Purple-lib r22 and earlier don't know page rows. They refuse the row, and with it the page holding
 it, and they show every child page in the Mod Options list, because they don't read `parent`. So
 register page rows and child pages only when the table's `version` is 5 or more. The example
 plugins register only with version 5 or later, so they need no extra check.

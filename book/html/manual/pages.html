@@ -181,7 +181,7 @@ own, with its own title, rows, <code>get</code>, <code>set</code>, <code>closed<
 Options list: the player reaches it from the row, and B takes them back to that row. B on a page
 from the list goes back to the list, as before. Pages go 16 deep at most, the page in the list
 counting as one.</p>
-<p>This needs API version 5, Purple-lib r25 or later.</p>
+<p>This needs API version 5, Purple-lib r33 or later.</p>
 <h2 id="the-page-row"><a class="header" href="#the-page-row">The page row</a></h2>
 <p>The row that opens the page is a page row, <code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust). Like an
 action row it has no value, so <code>get</code> and <code>set</code> are never called for it. It may show one string on
@@ -302,7 +302,7 @@ registration closes, Purple-lib leaves a page out, with a warning in its log, wh
 </ul>
 <p>The page row of a page left out is drawn blank and does nothing. The page that holds the row stays.</p>
 <h2 id="older-purple-lib"><a class="header" href="#older-purple-lib">Older Purple-lib</a></h2>
-<p>Purple-lib r24 and earlier don’t know page rows. They refuse the row, and with it the page holding
+<p>Purple-lib r22 and earlier don’t know page rows. They refuse the row, and with it the page holding
 it, and they show every child page in the Mod Options list, because they don’t read <code>parent</code>. So
 register page rows and child pages only when the table’s <code>version</code> is 5 or more. The example
 plugins register only with version 5 or later, so they need no extra check.</p>

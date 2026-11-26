@@ -322,7 +322,7 @@ pub extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -&g
     }
 }</code></pre>
 <h2 id="disabled-row"><a class="header" href="#disabled-row">Disabled row</a></h2>
-<p><code>PURPLELIB_ROW_DISABLED</code> (<code>ROW_DISABLED</code> in Rust, API version 5, Purple-lib r32) works on every kind
+<p><code>PURPLELIB_ROW_DISABLED</code> (<code>ROW_DISABLED</code> in Rust, API version 5) works on every kind
 of row. The row shows in the game’s gray, the one the start menu uses for an option you can’t pick.
 A on it plays the game’s “can’t” sound and does nothing else: no editing, list, action or page.
 The cursor still stops on it and the help bar shows its <code>help</code>, so use that line to say why it’s
@@ -351,7 +351,7 @@ fn gray_strength(index: u32, out: &amp;mut OptionRow) {
 }</code></pre>
 <p>The example plugins gray Volume the same way while Enabled is Off (see <a href="#the-examples-rows">the example’s
 rows</a>).</p>
-<p>Purple-lib r31 and earlier refuse the flag and drop your page.</p>
+<p>Purple-lib r22 and earlier refuse the flag and drop your page.</p>
 <h2 id="page-row"><a class="header" href="#page-row">Page row</a></h2>
 <p><code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust, API version 5) opens another page, which comes back to
 this row with B. <a href="pages.html">Pages inside pages</a> covers the row and the page it opens.</p>

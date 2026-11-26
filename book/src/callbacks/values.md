@@ -89,10 +89,10 @@ Returns a UTF-8 string, or null to show the row's own `help` for that value. Pur
 once, so it only has to stay valid until your next call. The copy is cut at 255 bytes, on a
 character boundary. A line wider than the help bar wraps at a space onto the next row: about 65
 characters fit in a row on MHGURecomp and Eden. Keep a line to 3 rows, because a fourth draws below
-the box. Purple-lib r29 and older keep the line to one row and squeeze it sideways to fit.
+the box. Purple-lib r22 and earlier keep the line to one row and squeeze it sideways to fit.
 
 Optional. It runs inside the game's update, so keep it as short as `get`: no file access, no locks.
-A Purple-lib older than r25 doesn't read the field and shows the row's help, so it needs no version
+Purple-lib r22 and earlier don't read the field and shows the row's help, so it needs no version
 check.
 
 ```cpp

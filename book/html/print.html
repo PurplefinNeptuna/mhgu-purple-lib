@@ -201,7 +201,7 @@ results and when it fails.</li>
 </ul>
 <p>Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.</p>
-<p>This book describes API version 5, which Purple-lib r25 and later provide. Purple-lib is on
+<p>This book describes API version 5, which Purple-lib r33 and later provide. Purple-lib is on
 GameBanana: <a href="https://gamebanana.com/mods/740376">https://gamebanana.com/mods/740376</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
@@ -746,7 +746,7 @@ pub extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -&g
     }
 }</code></pre>
 <h2 id="disabled-row"><a class="header" href="#disabled-row">Disabled row</a></h2>
-<p><code>PURPLELIB_ROW_DISABLED</code> (<code>ROW_DISABLED</code> in Rust, API version 5, Purple-lib r32) works on every kind
+<p><code>PURPLELIB_ROW_DISABLED</code> (<code>ROW_DISABLED</code> in Rust, API version 5) works on every kind
 of row. The row shows in the game’s gray, the one the start menu uses for an option you can’t pick.
 A on it plays the game’s “can’t” sound and does nothing else: no editing, list, action or page.
 The cursor still stops on it and the help bar shows its <code>help</code>, so use that line to say why it’s
@@ -775,7 +775,7 @@ fn gray_strength(index: u32, out: &amp;mut OptionRow) {
 }</code></pre>
 <p>The example plugins gray Volume the same way while Enabled is Off (see <a href="#the-examples-rows">the example’s
 rows</a>).</p>
-<p>Purple-lib r31 and earlier refuse the flag and drop your page.</p>
+<p>Purple-lib r22 and earlier refuse the flag and drop your page.</p>
 <h2 id="page-row"><a class="header" href="#page-row">Page row</a></h2>
 <p><code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust, API version 5) opens another page, which comes back to
 this row with B. <a href="#pages-inside-pages">Pages inside pages</a> covers the row and the page it opens.</p>
@@ -986,7 +986,7 @@ own, with its own title, rows, <code>get</code>, <code>set</code>, <code>closed<
 Options list: the player reaches it from the row, and B takes them back to that row. B on a page
 from the list goes back to the list, as before. Pages go 16 deep at most, the page in the list
 counting as one.</p>
-<p>This needs API version 5, Purple-lib r25 or later.</p>
+<p>This needs API version 5, Purple-lib r33 or later.</p>
 <h2 id="the-page-row"><a class="header" href="#the-page-row">The page row</a></h2>
 <p>The row that opens the page is a page row, <code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust). Like an
 action row it has no value, so <code>get</code> and <code>set</code> are never called for it. It may show one string on
@@ -1107,7 +1107,7 @@ registration closes, Purple-lib leaves a page out, with a warning in its log, wh
 </ul>
 <p>The page row of a page left out is drawn blank and does nothing. The page that holds the row stays.</p>
 <h2 id="older-purple-lib"><a class="header" href="#older-purple-lib">Older Purple-lib</a></h2>
-<p>Purple-lib r24 and earlier don’t know page rows. They refuse the row, and with it the page holding
+<p>Purple-lib r22 and earlier don’t know page rows. They refuse the row, and with it the page holding
 it, and they show every child page in the Mod Options list, because they don’t read <code>parent</code>. So
 register page rows and child pages only when the table’s <code>version</code> is 5 or more. The example
 plugins register only with version 5 or later, so they need no extra check.</p>
@@ -2498,9 +2498,9 @@ moves. API version 5.</p>
 once, so it only has to stay valid until your next call. The copy is cut at 255 bytes, on a
 character boundary. A line wider than the help bar wraps at a space onto the next row: about 65
 characters fit in a row on MHGURecomp and Eden. Keep a line to 3 rows, because a fourth draws below
-the box. Purple-lib r29 and older keep the line to one row and squeeze it sideways to fit.</p>
+the box. Purple-lib r22 and earlier keep the line to one row and squeeze it sideways to fit.</p>
 <p>Optional. It runs inside the game’s update, so keep it as short as <code>get</code>: no file access, no locks.
-A Purple-lib older than r25 doesn’t read the field and shows the row’s help, so it needs no version
+Purple-lib r22 and earlier don’t read the field and shows the row’s help, so it needs no version
 check.</p>
 <pre><code class="language-cpp">const char *value_help(void *, uint32_t, uint32_t index, uint32_t value) {
     if (index != 3) return nullptr;
@@ -2742,8 +2742,7 @@ field to 0 before each call, so you only fill the fields your row’s kind uses.
 </div>
 <p>Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
 <code>kind</code>, with a flag bit other than these three, or with <code>PURPLELIB_ROW_LIST</code> on a numbers row, and
-drops the page it belongs to. Purple-lib r22 and earlier know only <code>PURPLELIB_ROW_NO_WRAP</code>, and r31
-and earlier don’t know <code>PURPLELIB_ROW_DISABLED</code>.
+drops the page it belongs to. Purple-lib r22 and earlier know only <code>PURPLELIB_ROW_NO_WRAP</code>.
 In Rust, a <a href="#records"><code>Labels</code></a> static fills <code>labels</code> and <code>label_count</code>.</p>
 <h2 id="row-kinds"><a class="header" href="#row-kinds">Row kinds</a></h2>
 <div class="table-wrapper">
@@ -2772,7 +2771,7 @@ there, as the game does with its own rows.</p>
 and A on one sets it. B goes back unchanged. Left and Right never step the row. <a href="#picker-list">Picker
 list</a> has the details.</p>
 <h2 id="disabled"><a class="header" href="#disabled">Disabled</a></h2>
-<p>With <code>PURPLELIB_ROW_DISABLED</code> (API version 5, Purple-lib r32), the row shows in the game’s gray and
+<p>With <code>PURPLELIB_ROW_DISABLED</code> (API version 5), the row shows in the game’s gray and
 A on it plays the game’s “can’t” sound and does nothing else. It’s the one flag that may change
 from call to call. <a href="#disabled-row">Disabled row</a> has the details.</p>
 <h2 id="value-width"><a class="header" href="#value-width">Value width</a></h2>
@@ -3003,8 +3002,7 @@ screen or one page’s help.</p>
 <tr><th>Purple-lib</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r32 and later</td><td>5</td><td>Everything in this book</td></tr>
-<tr><td>r25 to r31</td><td>5</td><td>Everything except <a href="#disabled-row">disabled rows</a>: a page that sets the flag is dropped</td></tr>
+<tr><td>r33 and later</td><td>5</td><td>Everything in this book</td></tr>
 <tr><td>r21, r22</td><td>4</td><td>Everything except <a href="#picker-list">picker lists</a>, <code>value_help</code> and <a href="#pages-inside-pages">pages inside pages</a>; <code>language</code> is 6 with a Korean patch</td></tr>
 <tr><td>r19, r20</td><td>4</td><td>The same as r21, but a Korean patch shows as English</td></tr>
 <tr><td>r17, r18</td><td>3</td><td>The same as r19, without <a href="#help_shown"><code>help_shown</code></a>; lower topic limits in r17</td></tr>
@@ -3116,11 +3114,11 @@ enum {
 /* PurpleLibOptionRow.flags: stop at the first and last value instead of wrapping around. */
 enum { PURPLELIB_ROW_NO_WRAP = 1 };
 
-/* PurpleLibOptionRow.flags, labels and text rows only (API version 5, Purple-lib r23): A on the
+/* PurpleLibOptionRow.flags, labels and text rows only (API version 5): A on the
  * row shows its values as a list in the same window, and A on one picks it. B goes back unchanged.
  * An earlier Purple-lib refuses the flag and drops your page, so set it only with version 5. */
 enum { PURPLELIB_ROW_LIST = 2 };
-/* PurpleLibOptionRow.flags, any row (API version 5, Purple-lib r32): the row shows grayed, and A on
+/* PurpleLibOptionRow.flags, any row (API version 5): the row shows grayed, and A on
  * it plays the game's "can't" sound and does nothing. Purple-lib asks for the row each time it draws
  * the page, so you can set the flag from another row's value. An earlier Purple-lib refuses the flag
  * and drops your page, so set it only with version 5. */
@@ -3626,11 +3624,11 @@ pub const ROW_ACTION: u32 = 3;
 pub const ROW_PAGE: u32 = 4;
 /// `OptionRow::flags`: stop at the first and last value instead of wrapping around.
 pub const ROW_NO_WRAP: u32 = 1;
-/// `OptionRow::flags`, labels and text rows only (version 5, Purple-lib r23): A on the row shows its
+/// `OptionRow::flags`, labels and text rows only (version 5): A on the row shows its
 /// values as a list in the same window, and A on one picks it. B goes back unchanged. An earlier
 /// Purple-lib refuses the flag and drops your page, so set it only with version 5.
 pub const ROW_LIST: u32 = 2;
-/// `OptionRow::flags`, any row (version 5, Purple-lib r32): the row shows grayed, and A on it plays
+/// `OptionRow::flags`, any row (version 5): the row shows grayed, and A on it plays
 /// the game's "can't" sound and does nothing. Purple-lib asks for the row each time it draws the
 /// page, so you can set the flag from another row's value. An earlier Purple-lib refuses the flag
 /// and drops your page, so set it only with version 5.

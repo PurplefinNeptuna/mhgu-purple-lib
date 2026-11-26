@@ -11,9 +11,9 @@ your settings in your own file (an INI, say) and read them at start, and treat t
 page and help topics as an easier way to change and explain them. Don't make a feature reachable
 only through Purple-lib, and don't list it as a requirement of your mod.
 
-This is API version 5, which Purple-lib r25 and later provide (disabled rows need r32). It adds
-picker lists (`PURPLELIB_ROW_LIST`) with a help line for each value (`value_help`), pages inside
-pages (`PURPLELIB_ROW_PAGE`, `parent`, `parent_row`) and disabled rows (`PURPLELIB_ROW_DISABLED`).
+This is API version 5, which Purple-lib r33 and later provide. It adds picker lists
+(`PURPLELIB_ROW_LIST`) with a help line for each value (`value_help`), pages inside pages
+(`PURPLELIB_ROW_PAGE`, `parent`, `parent_row`) and disabled rows (`PURPLELIB_ROW_DISABLED`).
 Purple-lib r19 to r22 provide version 4, which has everything else. Version 4 added one entry at the
 end of the table, `help_shown`; Purple-lib r17 and r18 provide version 3, which lacks it. Purple-lib
 r16 and earlier never call `purplelib_on_register`, so your mod adds nothing with them.
@@ -173,11 +173,11 @@ only the first four fields is a labels row that wraps.
 the game does for its own rows; without it Left on the first value goes to the last. Holding Left
 or Right keeps stepping.
 
-`PURPLELIB_ROW_DISABLED` (version 5, Purple-lib r32) grays a row of any kind in the game's disabled
-color. A on it plays the game's "can't" sound and does nothing else. The cursor still stops on it
-and its `help` shows, so say there why it is off. Purple-lib calls `row` each time it draws the
-page, after every step too, so you can set the flag from your other values: on/off or any other. An
-earlier Purple-lib refuses the flag and drops your page.
+`PURPLELIB_ROW_DISABLED` (version 5) grays a row of any kind in the game's disabled color. A on it
+plays the game's "can't" sound and does nothing else. The cursor still stops on it and its `help`
+shows, so say there why it is off. Purple-lib calls `row` each time it draws the page, after every
+step too, so you can set the flag from your other values: on/off or any other. An earlier Purple-lib
+refuses the flag and drops your page.
 
 A value's text (a numbers row's number and suffix, or `value_text`'s string) is copied at once and
 cut at 63 bytes, at a character boundary, so `value_text`'s string need only last until your next
@@ -202,7 +202,7 @@ as `get`. It copies the string at once and cuts it at 255 bytes, on a character 
 string need only last until your next call. Return NULL, or leave `value_help` unset, to show the
 row's own `help` for that value. A help line wider than the help bar wraps at a space, about 65
 characters a row on MHGURecomp and Eden. Keep it to 3 rows: a 4th draws below the box.
-A Purple-lib older than r25 ignores the field and shows the row's help, so it needs no version check.
+Purple-lib r22 and earlier ignore the field and show the row's help, so it needs no version check.
 
 Purple-lib r22 and earlier refuse the flag, and with it your whole page. A mod that should also work
 with r19 to r22 registers at 4 and sets the flag only when `version` is 5 or more.
@@ -224,7 +224,7 @@ row is not a page row, whose row already opens an earlier-registered page, that 
 16 deep, or whose parents loop back to it. A page row whose page was left out is drawn blank and
 does nothing; the page holding it stays.
 
-Purple-lib r24 and earlier refuse a page row, and with it the page that holds it, and show every
+Purple-lib r22 and earlier refuse a page row, and with it the page that holds it, and show every
 child page in the list, because they don't read `parent`. Register page rows and child pages only
 when `version` is 5 or more.
 

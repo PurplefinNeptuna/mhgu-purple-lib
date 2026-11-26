@@ -169,7 +169,7 @@ last letters only:
 
 ## Disabled row
 
-`PURPLELIB_ROW_DISABLED` (`ROW_DISABLED` in Rust, API version 5, Purple-lib r32) works on every kind
+`PURPLELIB_ROW_DISABLED` (`ROW_DISABLED` in Rust, API version 5) works on every kind
 of row. The row shows in the game's gray, the one the start menu uses for an option you can't pick.
 A on it plays the game's "can't" sound and does nothing else: no editing, list, action or page.
 The cursor still stops on it and the help bar shows its `help`, so use that line to say why it's
@@ -206,7 +206,7 @@ fn gray_strength(index: u32, out: &mut OptionRow) {
 The example plugins gray Volume the same way while Enabled is Off (see [the example's
 rows](#the-examples-rows)).
 
-Purple-lib r31 and earlier refuse the flag and drop your page.
+Purple-lib r22 and earlier refuse the flag and drop your page.
 
 ## Page row
 

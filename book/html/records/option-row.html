@@ -226,8 +226,7 @@ field to 0 before each call, so you only fill the fields your row’s kind uses.
 </div>
 <p>Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
 <code>kind</code>, with a flag bit other than these three, or with <code>PURPLELIB_ROW_LIST</code> on a numbers row, and
-drops the page it belongs to. Purple-lib r22 and earlier know only <code>PURPLELIB_ROW_NO_WRAP</code>, and r31
-and earlier don’t know <code>PURPLELIB_ROW_DISABLED</code>.
+drops the page it belongs to. Purple-lib r22 and earlier know only <code>PURPLELIB_ROW_NO_WRAP</code>.
 In Rust, a <a href="index.html"><code>Labels</code></a> static fills <code>labels</code> and <code>label_count</code>.</p>
 <h2 id="row-kinds"><a class="header" href="#row-kinds">Row kinds</a></h2>
 <div class="table-wrapper">
@@ -256,7 +255,7 @@ there, as the game does with its own rows.</p>
 and A on one sets it. B goes back unchanged. Left and Right never step the row. <a href="../manual/rows.html#picker-list">Picker
 list</a> has the details.</p>
 <h2 id="disabled"><a class="header" href="#disabled">Disabled</a></h2>
-<p>With <code>PURPLELIB_ROW_DISABLED</code> (API version 5, Purple-lib r32), the row shows in the game’s gray and
+<p>With <code>PURPLELIB_ROW_DISABLED</code> (API version 5), the row shows in the game’s gray and
 A on it plays the game’s “can’t” sound and does nothing else. It’s the one flag that may change
 from call to call. <a href="../manual/rows.html#disabled-row">Disabled row</a> has the details.</p>
 <h2 id="value-width"><a class="header" href="#value-width">Value width</a></h2>

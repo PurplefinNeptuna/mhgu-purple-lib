@@ -273,11 +273,11 @@ enum {
 /* PurpleLibOptionRow.flags: stop at the first and last value instead of wrapping around. */
 enum { PURPLELIB_ROW_NO_WRAP = 1 };
 
-/* PurpleLibOptionRow.flags, labels and text rows only (API version 5, Purple-lib r23): A on the
+/* PurpleLibOptionRow.flags, labels and text rows only (API version 5): A on the
  * row shows its values as a list in the same window, and A on one picks it. B goes back unchanged.
  * An earlier Purple-lib refuses the flag and drops your page, so set it only with version 5. */
 enum { PURPLELIB_ROW_LIST = 2 };
-/* PurpleLibOptionRow.flags, any row (API version 5, Purple-lib r32): the row shows grayed, and A on
+/* PurpleLibOptionRow.flags, any row (API version 5): the row shows grayed, and A on
  * it plays the game's "can't" sound and does nothing. Purple-lib asks for the row each time it draws
  * the page, so you can set the flag from another row's value. An earlier Purple-lib refuses the flag
  * and drops your page, so set it only with version 5. */

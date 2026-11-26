@@ -50,8 +50,7 @@ field to 0 before each call, so you only fill the fields your row's kind uses.
 
 Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
 `kind`, with a flag bit other than these three, or with `PURPLELIB_ROW_LIST` on a numbers row, and
-drops the page it belongs to. Purple-lib r22 and earlier know only `PURPLELIB_ROW_NO_WRAP`, and r31
-and earlier don't know `PURPLELIB_ROW_DISABLED`.
+drops the page it belongs to. Purple-lib r22 and earlier know only `PURPLELIB_ROW_NO_WRAP`.
 In Rust, a [`Labels`](index.md) static fills `labels` and `label_count`.
 
 ## Row kinds
@@ -82,7 +81,7 @@ list](../manual/rows.md#picker-list) has the details.
 
 ## Disabled
 
-With `PURPLELIB_ROW_DISABLED` (API version 5, Purple-lib r32), the row shows in the game's gray and
+With `PURPLELIB_ROW_DISABLED` (API version 5), the row shows in the game's gray and
 A on it plays the game's "can't" sound and does nothing else. It's the one flag that may change
 from call to call. [Disabled row](../manual/rows.md#disabled-row) has the details.
 
