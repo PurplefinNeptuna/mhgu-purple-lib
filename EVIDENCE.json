@@ -498,5 +498,33 @@
       "start menu help lines: \"still the same\""
     ],
     "meaning": "AutoWrap 2 wraps help lines at a space on both hosts, at about 65 characters a row. The box holds 3 rows; a 255-byte line takes 4 and the 4th draws outside it."
+  },
+  "runtime_r32_disabled_recomp_2026_11_26": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-26 08:14)",
+    "installed": "purple_lib.nro 0c0a23bf3ba8dc24... (r32 candidate) with Purple-lib Tester r20 (8d5cdfdd03ff0b87...)",
+    "log": [
+      "[purple-lib] r32 loaded: 13 hooks; API version 5\n",
+      "[purple-lib-tester] r20 loaded\n",
+      "[purple-lib-tester] purplelib_on_register: 182 option sets, 2 help topics and 5 page help topics added\n",
+      "[purple-lib-tester] purplelib_on_register: Purple-lib took 8 of 8 extra option sets\n",
+      "[purple-lib] purplelib_on_register called in 9 mods\n",
+      "[purple-lib] Mod Options: 199 sets (177 opened from page rows), 15 topics in their own help\n",
+      "[purple-lib] help category 5 \"Smithy\": 12 game topics + 1 added\n",
+      "[purple-lib] help category 18 \"Village/Hub\": 10 game topics + 2 added\n",
+      "[purple-lib] no Korean patch\n",
+      "[purple-lib] help bar text: cGUIObjMessage in cUIOKaiwaExpWindow, AutoWrap 0, AutoScale 1; AutoWrap 2 while Mod Options is open\n",
+      "[purple-lib-tester] Purple-lib Test 5: action called for row 7\n",
+      "[purple-lib-tester] Purple-lib Test 5: action called for row 7\n",
+      "[purple-lib-tester] Purple-lib Test 4: closed after changes\n",
+      "[purple-lib-tester]   row 0 \"Purple-lib Test 4\": 1 -> 1 after 1 set calls\n",
+      "[purple-lib-tester] Purple-lib Test 5: closed after changes\n",
+      "[purple-lib-tester]   row 1 \"Switch\": 0 -> 1 after 9 set calls\n",
+      "[purple-lib-tester]   row 2 \"Needs the switch\": 1 -> 1 after 6 set calls\n",
+      "[purple-lib-tester]   row 3 \"Mode\": 1 -> 2 after 1 set calls\n",
+      "[purple-lib-tester]   row 9 \"Second page row\": 0 -> 1 after 1 set calls\n",
+      "[purple-lib-tester]   row 10 \"Child value\": 0 -> 1 after 1 set calls\n"
+    ],
+    "user": "\"okay, tested the disabled, and empty help lines in recomp\"",
+    "meaning": "Disabled rows and empty help lines work on MHGURecomp: the action row ran only once Mode turned it on, and the switch and mode changes reached the tester."
   }
 }
