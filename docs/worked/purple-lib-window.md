@@ -5,7 +5,7 @@ Worked example from `mods/purple-lib/`. Game facts it rests on are in `mhgu-unde
 ## Hooks
 
 Thirteen Forge entry hooks. The submenu hooks act once the window copy is built. Mod Options is
-enabled only while some mod's set passed the check, and greyed otherwise (fill writes its enabled
+enabled only while some mod's set passed the check, and grayed otherwise (fill writes its enabled
 byte; the help reader writes `text::NO_MOD_OPTIONS_HELP`). The help hooks act for added topics.
 Otherwise each passes straight through. Each runs the original once with its own arguments and only reads or
 writes around it, so each may stack on another plugin's hook (WishFinder hooks the sizers, fills
@@ -116,8 +116,8 @@ Disabled rows (`disabled.rs`, `core/src/disabled.rs`, version 5): the window has
 (see `mhgu-understanding` options-and-help), so Purple-lib makes one. The redraw clears the page's
 disabled bits, the base redraw's describe of each row sets its bit from `ROW_DISABLED` (the flag is
 outside the shape, so it may change on any call), and after the base redraw every disabled row's
-name and value parts (instances `0x16256bc`, parts 1 and 2) get colour id 11, the start menu's
-disabled colour, through the `Color` setter. Each part's colour is saved before the first change
+name and value parts (instances `0x16256bc`, parts 1 and 2) get color id 11, the start menu's
+disabled color, through the `Color` setter. Each part's color is saved before the first change
 and put back when its row is enabled again, and at the window's open and close. Slot 0x4c wraps
 ForGame's update `0x5e7000`: while browsing a page with A pressed on a disabled row, it plays tone
 3 and clears A in the menu pressed word for the call, then puts it back. So the base update plays

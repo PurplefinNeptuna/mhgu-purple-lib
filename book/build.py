@@ -71,7 +71,7 @@ def uncommented(text):
 
 
 def fields(text):
-    """A struct's fields as normalised declarations."""
+    """A struct's fields as normalized declarations."""
     return [d.strip() for d in uncommented(text).split(';') if d.strip()]
 
 

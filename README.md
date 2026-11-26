@@ -12,7 +12,7 @@ supports it, such as Please do Better.
 ## Installation
 
 1. Close the emulator.
-2. Extract `purple-lib-r32.zip`.
+2. Extract `purple-lib-r33.zip`.
 3. Copy the whole `Purple-lib` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
@@ -64,7 +64,7 @@ Mods can also add topics to a help screen. They appear after the game's own topi
 them. Some topics open the mod's own window instead and close the help.
 
 Purple-lib has no settings of its own and adds no Plugin UI panel. If no installed mod uses it,
-**Mod Options** is greyed out, and its help line says Purple-lib works but no mod has added
+**Mod Options** is grayed out, and its help line says Purple-lib works but no mod has added
 settings. If **Options** opens the game's Options with no **Mod Options** row at all, Purple-lib
 did not load: check that it is enabled, then look for `[purple-lib]` lines in the emulator's log.
 

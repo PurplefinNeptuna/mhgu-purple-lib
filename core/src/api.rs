@@ -69,7 +69,7 @@ pub const ROW_NO_WRAP: u32 = 1;
 /// `OptionRow::flags`, labels and text rows only (version 5): A shows the row's values as a list
 /// in the same window, and picking one sets it. An earlier Purple-lib refuses the flag.
 pub const ROW_LIST: u32 = 2;
-/// `OptionRow::flags`, any row (version 5): the row is drawn in the game's disabled colour and A on it
+/// `OptionRow::flags`, any row (version 5): the row is drawn in the game's disabled color and A on it
 /// plays the game's deny tone and does nothing. Read each time the page is drawn, so a mod may set it
 /// from other rows' values. An earlier Purple-lib refuses the flag.
 pub const ROW_DISABLED: u32 = 4;

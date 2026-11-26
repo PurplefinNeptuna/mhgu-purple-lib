@@ -538,5 +538,9 @@
     ],
     "user": "\"okay, gray mod options works well\"",
     "meaning": "With no client mod, Mod Options shows grayed with its help line and refuses A, as built since r24."
+  },
+  "static_r33_spelling_2026_11_26": {
+    "kind": "static comparison, no run (user: \"rebuild with american fix, but i dont want retest\")",
+    "meaning": "The r33 NRO's strings differ from r32's only in British to American spelling and the version string; code is otherwise the same source."
   }
 }

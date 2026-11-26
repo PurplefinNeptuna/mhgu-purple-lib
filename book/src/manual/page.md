@@ -12,7 +12,7 @@ few callbacks. Purple-lib asks the callbacks what to show and tells them what th
 ## What the player sees
 
 Choosing **Options** in the start menu offers two rows: **Options**, the game's own, and **Mod
-Options**. While no mod has added a page, Mod Options is greyed and its help line says so. Mod Options opens the game's Options window on a
+Options**. While no mod has added a page, Mod Options is grayed and its help line says so. Mod Options opens the game's Options window on a
 list of the pages, one row each, named by each page's `title`. A on a row opens that page, and B
 on a page goes back to the list.
 

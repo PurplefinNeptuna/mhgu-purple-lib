@@ -84,7 +84,7 @@ pub extern "C" fn forge_onInit() {
     detours[PAD_MOVE] = input::pad_move as *const () as u32;
     detours[FESTA_PAD_MOVE] = input::festa_pad_move as *const () as u32;
     detours[TOWN_PAD] = input::town_pad as *const () as u32;
-    // The window copy first: a class it does not recognise leaves the game with no hook at all.
+    // The window copy first: a class it does not recognize leaves the game with no hook at all.
     match window::build().and_then(|()| hooks::install(base, &detours)) {
         Ok(()) => {
             ACTIVE.store(true, Ordering::Release);
@@ -129,7 +129,7 @@ fn freeze() {
         );
     }
     if summary.sets == 0 {
-        log::info!("{TAG} no Mod Options registered; Mod Options shows greyed");
+        log::info!("{TAG} no Mod Options registered; Mod Options shows grayed");
     } else {
         log::info!(
             "{TAG} Mod Options: {} sets ({} opened from page rows), {} topics in their own help",

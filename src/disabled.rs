@@ -1,6 +1,6 @@
 //! Disabled rows (`api::ROW_DISABLED`). The describe slot records which page rows the mod disabled,
-//! the redraw colours those rows' name and value in the game's disabled colour and puts every other
-//! row's own colour back, and the wrapped update takes A away from the base update on a disabled row
+//! the redraw colors those rows' name and value in the game's disabled color and puts every other
+//! row's own color back, and the wrapped update takes A away from the base update on a disabled row
 //! and plays the deny tone. Game thread only, from the window's slots and its open and close.
 use crate::native::{self, base};
 use crate::platform::{byte, readable, word, write_word};
@@ -15,7 +15,7 @@ use purple_lib_core::wrap::{OBJ_MESSAGE_VTABLE, OBJ_TEXT_VTABLE};
 const TEXTS: usize = ROWS_ON_PAGE * ROW_TEXT_PARTS.len();
 /// The page rows on screen the mod disabled, as `Rows` bits, from the last describe of each row.
 static DISABLED: AtomicU8 = AtomicU8::new(0);
-/// Each text Purple-lib coloured: its holder (0 for none) and its colour from before.
+/// Each text Purple-lib colored: its holder (0 for none) and its color from before.
 static HOLDERS: [AtomicU32; TEXTS] = [const { AtomicU32::new(0) }; TEXTS];
 static SAVED: [AtomicU32; TEXTS] = [const { AtomicU32::new(0) }; TEXTS];
 
@@ -38,7 +38,7 @@ pub fn mark(row: u32, on: bool) {
 }
 
 /// Part `part` of GUI instance `instance` in the window's GUI, when it is a `cGUIObjMessage` or a
-/// `cGUIObjText`: the classes whose colour `0x54700c` sets through `COLOUR_SET`.
+/// `cGUIObjText`: the classes whose color `0x54700c` sets through `COLOR_SET`.
 fn text_part(gui: u32, instance: u32, part: u32) -> Option<u32> {
     let table = read(gui + GUI_INSTANCES);
     if gui == 0 || table == 0 || read(gui + GUI_INSTANCE_COUNT) <= instance {
@@ -50,40 +50,40 @@ fn text_part(gui: u32, instance: u32, part: u32) -> Option<u32> {
     (holder != 0 && (vtable == OBJ_MESSAGE_VTABLE || vtable == OBJ_TEXT_VTABLE)).then_some(holder)
 }
 
-/// After the base redraw: the disabled rows' texts in the game's disabled colour, each one's own
-/// colour saved first; every other text Purple-lib coloured gets its own colour back.
+/// After the base redraw: the disabled rows' texts in the game's disabled color, each one's own
+/// color saved first; every other text Purple-lib colored gets its own color back.
 pub fn apply(window: u32) {
     let gui = read(window + UI_GUI);
-    let grey = read(base() + COLOURS + COLOUR_DISABLED * 4);
+    let gray = read(base() + COLORS + COLOR_DISABLED * 4);
     let disabled = rows();
     for row in 0..ROWS_ON_PAGE {
         let instance = read(base() + ROW_INSTANCES + row as u32 * 4);
         for (i, &part) in ROW_TEXT_PARTS.iter().enumerate() {
             let slot = row * ROW_TEXT_PARTS.len() + i;
             let Some(holder) = text_part(gui, instance, part) else { continue };
-            let coloured = HOLDERS[slot].load(Ordering::Relaxed) == holder;
-            if disabled.has(row as u32) && grey != 0 {
-                if !coloured {
-                    SAVED[slot].store(native::text_colour(holder), Ordering::Relaxed);
+            let colored = HOLDERS[slot].load(Ordering::Relaxed) == holder;
+            if disabled.has(row as u32) && gray != 0 {
+                if !colored {
+                    SAVED[slot].store(native::text_color(holder), Ordering::Relaxed);
                     HOLDERS[slot].store(holder, Ordering::Relaxed);
                 }
-                native::set_text_colour(holder, grey);
-            } else if coloured {
-                native::set_text_colour(holder, SAVED[slot].load(Ordering::Relaxed));
+                native::set_text_color(holder, gray);
+            } else if colored {
+                native::set_text_color(holder, SAVED[slot].load(Ordering::Relaxed));
                 HOLDERS[slot].store(0, Ordering::Relaxed);
             }
         }
     }
 }
 
-/// When the window opens or closes: every text Purple-lib coloured gets its own colour back.
+/// When the window opens or closes: every text Purple-lib colored gets its own color back.
 pub fn restore() {
     clear();
     for slot in 0..TEXTS {
         let holder = HOLDERS[slot].swap(0, Ordering::Relaxed);
         let vtable = read(holder).wrapping_sub(base());
         if holder != 0 && (vtable == OBJ_MESSAGE_VTABLE || vtable == OBJ_TEXT_VTABLE) {
-            native::set_text_colour(holder, SAVED[slot].load(Ordering::Relaxed));
+            native::set_text_color(holder, SAVED[slot].load(Ordering::Relaxed));
         }
     }
 }

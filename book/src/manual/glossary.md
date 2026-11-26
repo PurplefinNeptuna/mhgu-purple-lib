@@ -8,7 +8,7 @@ The terms this book uses.
 | callback | A function you write and put in a record. Purple-lib calls it to draw the page or to report what the player did. |
 | category | The number of a help screen in a `PurpleLibHelp`: 1 to 18 for the game's screens, 0 for a page's own help. |
 | context | A pointer you put in a record. Every callback gets it back unchanged, and Purple-lib never reads it. |
-| disabled row | A row with `PURPLELIB_ROW_DISABLED`: shown grey, and A on it plays the game's "can't" sound and does nothing. |
+| disabled row | A row with `PURPLELIB_ROW_DISABLED`: shown gray, and A on it plays the game's "can't" sound and does nothing. |
 | help screen | One of the game's help lists, such as the Help in the village and the hub, or a page's own help. |
 | help topic | One entry in a help screen: a title and 1 to 16 pages. A `PurpleLibHelp`. |
 | labels row | A row whose values are a fixed list of strings. The default kind. |

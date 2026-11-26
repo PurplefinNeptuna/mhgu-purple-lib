@@ -48,9 +48,9 @@ WINDOWS = [
     (0xa3d434, 'call: cGUIInstMessage AutoWrap get (instance)'),
     (0xa3d440, 'call: cGUIInstMessage AutoWrap set (instance, value)'),
     (0xa3d460, 'call: cGUIInstMessage AutoScale get (instance)'),
-    (0xa530b0, 'call: cGUIObjMessage Color get (out, object) and set (object, &colour), disabled rows'),
-    (0x550354, 'check: the start menu row colour id, 11 for a disabled row, read from COLOURS by 0x560e90'),
-    (0x560e90, 'check: the colour table read, word id at main+0x18993e4 (GOT word 0x183f1bc)'),
+    (0xa530b0, 'call: cGUIObjMessage Color get (out, object) and set (object, &color), disabled rows'),
+    (0x550354, 'check: the start menu row color id, 11 for a disabled row, read from COLORS by 0x560e90'),
+    (0x560e90, 'check: the color table read, word id at main+0x18993e4 (GOT word 0x183f1bc)'),
     (0x172e52c, 'GNU note with the build ID'),
 ]
 

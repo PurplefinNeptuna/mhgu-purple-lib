@@ -323,18 +323,18 @@ pub extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -&g
 }</code></pre>
 <h2 id="disabled-row"><a class="header" href="#disabled-row">Disabled row</a></h2>
 <p><code>PURPLELIB_ROW_DISABLED</code> (<code>ROW_DISABLED</code> in Rust, API version 5, Purple-lib r32) works on every kind
-of row. The row shows in the game’s grey, the one the start menu uses for an option you can’t pick.
+of row. The row shows in the game’s gray, the one the start menu uses for an option you can’t pick.
 A on it plays the game’s “can’t” sound and does nothing else: no editing, list, action or page.
 The cursor still stops on it and the help bar shows its <code>help</code>, so use that line to say why it’s
 off.</p>
 <p>Purple-lib calls <code>row</code> each time it draws the page, including right after every Left or Right. So
-set the flag from your other values, and the row greys or comes back as soon as they change. The
+set the flag from your other values, and the row grays or comes back as soon as they change. The
 rule can be an on/off row or any value of any row:</p>
 <pre><code class="language-cpp">// "Mode", row 0: 0 is Off. Your set callback keeps it.
 static uint32_t g_mode;
 
-// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
-static void grey_strength(uint32_t index, PurpleLibOptionRow *out) {
+// Called from your row callback: "Strength" (row 1) is gray while "Mode" is Off.
+static void gray_strength(uint32_t index, PurpleLibOptionRow *out) {
     if (index == 1 &amp;&amp; g_mode == 0) {
         out-&gt;flags |= PURPLELIB_ROW_DISABLED;
     }
@@ -343,8 +343,8 @@ static void grey_strength(uint32_t index, PurpleLibOptionRow *out) {
 <pre><code class="language-rust">// "Mode", row 0: 0 is Off. Your set callback keeps it.
 static MODE: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
-// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
-fn grey_strength(index: u32, out: &amp;mut OptionRow) {
+// Called from your row callback: "Strength" (row 1) is gray while "Mode" is Off.
+fn gray_strength(index: u32, out: &amp;mut OptionRow) {
     if index == 1 &amp;&amp; MODE.load(core::sync::atomic::Ordering::Relaxed) == 0 {
         out.flags |= ROW_DISABLED;
     }

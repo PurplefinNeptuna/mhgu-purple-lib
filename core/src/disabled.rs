@@ -1,6 +1,6 @@
 //! Disabled rows (`api::ROW_DISABLED`) in the Options window. The window has no disabled state of
 //! its own: A always enters editing (`0x5e5920` -> `0x5e5cb0`, the accept tone first), and the redraw
-//! never colours a row. So Purple-lib colours a disabled row's texts as the start menu colours its
+//! never colors a row. So Purple-lib colors a disabled row's texts as the start menu colors its
 //! disabled rows, and takes A away from the base update on one. Offsets are main-relative.
 
 /// The page rows' GUI instances, in page-row order: the redraw's table (`0x5e6474`), 8 words,
@@ -10,17 +10,17 @@ pub const ROW_INSTANCES: u32 = 0x16256bc;
 pub const ROWS_ON_PAGE: usize = 8;
 pub const ROW_TEXT_PARTS: [u32; 2] = [1, 2];
 
-/// The game's text colours, filled at run time: `0x560e90(_, id)` reads word `id` here (its GOT word
-/// `0x183f1bc`). The start menu's submenu (`0x62c4d4`) gives a disabled row colour id 11
+/// The game's text colors, filled at run time: `0x560e90(_, id)` reads word `id` here (its GOT word
+/// `0x183f1bc`). The start menu's submenu (`0x62c4d4`) gives a disabled row color id 11
 /// (`0x550354`) and writes it to the row's text with `0x56e6fc` -> `0x54700c`.
-pub const COLOURS: u32 = 0x18993e4;
-pub const COLOUR_DISABLED: u32 = 11;
+pub const COLORS: u32 = 0x18993e4;
+pub const COLOR_DISABLED: u32 = 11;
 
 /// `cGUIObjMessage`'s DTI `Color` accessors, the setter `0x54700c` calls for a `cGUIObjMessage` or
-/// `cGUIObjText` part: getter (out, holder), setter (holder, &colour). The colour is the u32 at
+/// `cGUIObjText` part: getter (out, holder), setter (holder, &color). The color is the u32 at
 /// holder +0xbc; the setter stores it and asks the object to redraw (vtable +0x50).
-pub const COLOUR_GET: u32 = 0xa530b0;
-pub const COLOUR_SET: u32 = 0xa530bc;
+pub const COLOR_GET: u32 = 0xa530b0;
+pub const COLOR_SET: u32 = 0xa530bc;
 
 /// ForGame's update (slot 0x4c), which the copy wraps. The base update tests A in the menu view's
 /// pressed word (`pad::PAD_PRESSED`) while browsing (`0x5e5920`).

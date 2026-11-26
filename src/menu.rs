@@ -1,7 +1,7 @@
 //! Hook detours: Options becomes a two-row submenu {Options, Mod Options} in the village/hub and
 //! quest start menus, and the Options runner opens the window with the vtable its row needs. With no
-//! mod's set, Mod Options is still shown, greyed, so the player sees Purple-lib is running. Each detour runs the original once with its own
-//! arguments and only reads or writes around it.
+//! mod's set, Mod Options is still shown, grayed, so the player sees Purple-lib is running. Each
+//! detour runs the original once with its own arguments and only reads or writes around it.
 use crate::hooks::original;
 use crate::native::{self, base};
 use crate::platform::{byte, half, word, write_byte, write_word};

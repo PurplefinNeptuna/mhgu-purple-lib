@@ -372,7 +372,7 @@ fn before_editing(set: usize, index: u32) -> Option<u32> {
     (packed != u32::MAX && packed >> 24 == set as u32 && (packed >> 16 & 0xff) == index).then_some(packed & 0xffff)
 }
 
-/// The base redraw, then the disabled rows' colour and the cursor row's help line, as ForGame's
+/// The base redraw, then the disabled rows' color and the cursor row's help line, as ForGame's
 /// redraw does with its own.
 extern "C" fn v_redraw(this: u32) {
     disabled::clear();

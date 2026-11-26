@@ -43,7 +43,7 @@ pub struct Window {
 pub enum Step {
     /// The player stepped to this value.
     To(u32),
-    /// The player cancelled: restore the value from when A was pressed.
+    /// The player canceled: restore the value from when A was pressed.
     Cancel,
     /// Nothing to do (a step past a real end, or a value the window never sends).
     Ignore,

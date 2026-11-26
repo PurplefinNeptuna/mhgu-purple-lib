@@ -170,21 +170,21 @@ last letters only:
 ## Disabled row
 
 `PURPLELIB_ROW_DISABLED` (`ROW_DISABLED` in Rust, API version 5, Purple-lib r32) works on every kind
-of row. The row shows in the game's grey, the one the start menu uses for an option you can't pick.
+of row. The row shows in the game's gray, the one the start menu uses for an option you can't pick.
 A on it plays the game's "can't" sound and does nothing else: no editing, list, action or page.
 The cursor still stops on it and the help bar shows its `help`, so use that line to say why it's
 off.
 
 Purple-lib calls `row` each time it draws the page, including right after every Left or Right. So
-set the flag from your other values, and the row greys or comes back as soon as they change. The
+set the flag from your other values, and the row grays or comes back as soon as they change. The
 rule can be an on/off row or any value of any row:
 
 ```cpp
 // "Mode", row 0: 0 is Off. Your set callback keeps it.
 static uint32_t g_mode;
 
-// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
-static void grey_strength(uint32_t index, PurpleLibOptionRow *out) {
+// Called from your row callback: "Strength" (row 1) is gray while "Mode" is Off.
+static void gray_strength(uint32_t index, PurpleLibOptionRow *out) {
     if (index == 1 && g_mode == 0) {
         out->flags |= PURPLELIB_ROW_DISABLED;
     }
@@ -195,8 +195,8 @@ static void grey_strength(uint32_t index, PurpleLibOptionRow *out) {
 // "Mode", row 0: 0 is Off. Your set callback keeps it.
 static MODE: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
-// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
-fn grey_strength(index: u32, out: &mut OptionRow) {
+// Called from your row callback: "Strength" (row 1) is gray while "Mode" is Off.
+fn gray_strength(index: u32, out: &mut OptionRow) {
     if index == 1 && MODE.load(core::sync::atomic::Ordering::Relaxed) == 0 {
         out.flags |= ROW_DISABLED;
     }

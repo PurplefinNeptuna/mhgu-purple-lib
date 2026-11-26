@@ -82,7 +82,7 @@ list](../manual/rows.md#picker-list) has the details.
 
 ## Disabled
 
-With `PURPLELIB_ROW_DISABLED` (API version 5, Purple-lib r32), the row shows in the game's grey and
+With `PURPLELIB_ROW_DISABLED` (API version 5, Purple-lib r32), the row shows in the game's gray and
 A on it plays the game's "can't" sound and does nothing else. It's the one flag that may change
 from call to call. [Disabled row](../manual/rows.md#disabled-row) has the details.
 

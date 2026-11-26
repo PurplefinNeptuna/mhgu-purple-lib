@@ -2,19 +2,19 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "A row can be disabled: greyed in the game's disabled colour, and A on it refused with the game's deny tone (ROW_DISABLED, API version 5)",
+  "reason": "American spelling in the log line, docs, book and comments; the runtime is otherwise r32's",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r32",
+  "version": "r33",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r32-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r32/delivery",
+  "archive": "purple-lib-r33-candidate.zip",
+  "candidate": "build/purple-lib/candidates/r33/delivery",
   "candidate_builder": "scripts/build.py",
-  "runtime_test": "r32 has not run. See EVIDENCE.json.",
+  "runtime_test": "r33 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -96,7 +96,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r32.zip": {
+    "purple-lib-api-r33.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -193,8 +193,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r32: not built yet.",
-    "manual_summary": "r32 works on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp with Purple-lib Tester r19: long help lines wrap at a space, about 65 characters a row, 3 rows fit, and the game's own help lines are unchanged. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
+    "static_summary": "r33: not built yet.",
+    "manual_summary": "r33 not run: r32 with American spelling, the log line its only binary change. r32 works on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp with Purple-lib Tester r19: long help lines wrap at a space, about 65 characters a row, 3 rows fit, and the game's own help lines are unchanged. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
     {
@@ -205,11 +205,11 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r32/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "source": "build/purple-lib/candidates/r33/package/romfs/nativeNX/plugins/purple_lib.nro",
       "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r32/package/manifest.json",
+      "source": "build/purple-lib/candidates/r33/package/manifest.json",
       "sha256": ""
     }
   }

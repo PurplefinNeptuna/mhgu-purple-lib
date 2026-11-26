@@ -438,7 +438,7 @@ few callbacks. Purple-lib asks the callbacks what to show and tells them what th
 </ol>
 <h2 id="what-the-player-sees"><a class="header" href="#what-the-player-sees">What the player sees</a></h2>
 <p>Choosing <strong>Options</strong> in the start menu offers two rows: <strong>Options</strong>, the game’s own, and <strong>Mod
-Options</strong>. While no mod has added a page, Mod Options is greyed and its help line says so. Mod Options opens the game’s Options window on a
+Options</strong>. While no mod has added a page, Mod Options is grayed and its help line says so. Mod Options opens the game’s Options window on a
 list of the pages, one row each, named by each page’s <code>title</code>. A on a row opens that page, and B
 on a page goes back to the list.</p>
 <p>A page shows eight rows at a time. Left and Right turn to the next eight rows, and Right on the
@@ -745,18 +745,18 @@ pub extern "C" fn value_help(_: *mut c_void, _: u32, index: u32, value: u32) -&g
 }</code></pre>
 <h2 id="disabled-row"><a class="header" href="#disabled-row">Disabled row</a></h2>
 <p><code>PURPLELIB_ROW_DISABLED</code> (<code>ROW_DISABLED</code> in Rust, API version 5, Purple-lib r32) works on every kind
-of row. The row shows in the game’s grey, the one the start menu uses for an option you can’t pick.
+of row. The row shows in the game’s gray, the one the start menu uses for an option you can’t pick.
 A on it plays the game’s “can’t” sound and does nothing else: no editing, list, action or page.
 The cursor still stops on it and the help bar shows its <code>help</code>, so use that line to say why it’s
 off.</p>
 <p>Purple-lib calls <code>row</code> each time it draws the page, including right after every Left or Right. So
-set the flag from your other values, and the row greys or comes back as soon as they change. The
+set the flag from your other values, and the row grays or comes back as soon as they change. The
 rule can be an on/off row or any value of any row:</p>
 <pre><code class="language-cpp">// "Mode", row 0: 0 is Off. Your set callback keeps it.
 static uint32_t g_mode;
 
-// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
-static void grey_strength(uint32_t index, PurpleLibOptionRow *out) {
+// Called from your row callback: "Strength" (row 1) is gray while "Mode" is Off.
+static void gray_strength(uint32_t index, PurpleLibOptionRow *out) {
     if (index == 1 &amp;&amp; g_mode == 0) {
         out-&gt;flags |= PURPLELIB_ROW_DISABLED;
     }
@@ -765,8 +765,8 @@ static void grey_strength(uint32_t index, PurpleLibOptionRow *out) {
 <pre><code class="language-rust">// "Mode", row 0: 0 is Off. Your set callback keeps it.
 static MODE: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
-// Called from your row callback: "Strength" (row 1) is grey while "Mode" is Off.
-fn grey_strength(index: u32, out: &amp;mut OptionRow) {
+// Called from your row callback: "Strength" (row 1) is gray while "Mode" is Off.
+fn gray_strength(index: u32, out: &amp;mut OptionRow) {
     if index == 1 &amp;&amp; MODE.load(core::sync::atomic::Ordering::Relaxed) == 0 {
         out.flags |= ROW_DISABLED;
     }
@@ -1478,7 +1478,7 @@ earlier version checks the version itself before it keeps the table.</p>
 <tr><td>callback</td><td>A function you write and put in a record. Purple-lib calls it to draw the page or to report what the player did.</td></tr>
 <tr><td>category</td><td>The number of a help screen in a <code>PurpleLibHelp</code>: 1 to 18 for the game’s screens, 0 for a page’s own help.</td></tr>
 <tr><td>context</td><td>A pointer you put in a record. Every callback gets it back unchanged, and Purple-lib never reads it.</td></tr>
-<tr><td>disabled row</td><td>A row with <code>PURPLELIB_ROW_DISABLED</code>: shown grey, and A on it plays the game’s “can’t” sound and does nothing.</td></tr>
+<tr><td>disabled row</td><td>A row with <code>PURPLELIB_ROW_DISABLED</code>: shown gray, and A on it plays the game’s “can’t” sound and does nothing.</td></tr>
 <tr><td>help screen</td><td>One of the game’s help lists, such as the Help in the village and the hub, or a page’s own help.</td></tr>
 <tr><td>help topic</td><td>One entry in a help screen: a title and 1 to 16 pages. A <code>PurpleLibHelp</code>.</td></tr>
 <tr><td>labels row</td><td>A row whose values are a fixed list of strings. The default kind.</td></tr>
@@ -2734,7 +2734,7 @@ there, as the game does with its own rows.</p>
 and A on one sets it. B goes back unchanged. Left and Right never step the row. <a href="#picker-list">Picker
 list</a> has the details.</p>
 <h2 id="disabled"><a class="header" href="#disabled">Disabled</a></h2>
-<p>With <code>PURPLELIB_ROW_DISABLED</code> (API version 5, Purple-lib r32), the row shows in the game’s grey and
+<p>With <code>PURPLELIB_ROW_DISABLED</code> (API version 5, Purple-lib r32), the row shows in the game’s gray and
 A on it plays the game’s “can’t” sound and does nothing else. It’s the one flag that may change
 from call to call. <a href="#disabled-row">Disabled row</a> has the details.</p>
 <h2 id="value-width"><a class="header" href="#value-width">Value width</a></h2>
@@ -3082,7 +3082,7 @@ enum { PURPLELIB_ROW_NO_WRAP = 1 };
  * row shows its values as a list in the same window, and A on one picks it. B goes back unchanged.
  * An earlier Purple-lib refuses the flag and drops your page, so set it only with version 5. */
 enum { PURPLELIB_ROW_LIST = 2 };
-/* PurpleLibOptionRow.flags, any row (API version 5, Purple-lib r32): the row shows greyed, and A on
+/* PurpleLibOptionRow.flags, any row (API version 5, Purple-lib r32): the row shows grayed, and A on
  * it plays the game's "can't" sound and does nothing. Purple-lib asks for the row each time it draws
  * the page, so you can set the flag from another row's value. An earlier Purple-lib refuses the flag
  * and drops your page, so set it only with version 5. */
@@ -3585,7 +3585,7 @@ pub const ROW_NO_WRAP: u32 = 1;
 /// values as a list in the same window, and A on one picks it. B goes back unchanged. An earlier
 /// Purple-lib refuses the flag and drops your page, so set it only with version 5.
 pub const ROW_LIST: u32 = 2;
-/// `OptionRow::flags`, any row (version 5, Purple-lib r32): the row shows greyed, and A on it plays
+/// `OptionRow::flags`, any row (version 5, Purple-lib r32): the row shows grayed, and A on it plays
 /// the game's "can't" sound and does nothing. Purple-lib asks for the row each time it draws the
 /// page, so you can set the flag from another row's value. An earlier Purple-lib refuses the flag
 /// and drops your page, so set it only with version 5.

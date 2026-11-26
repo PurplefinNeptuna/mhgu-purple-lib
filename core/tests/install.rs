@@ -132,7 +132,7 @@ fn a_chaining_hook_accepts_only_a_foreign_forge_entry_hook() {
     let check = |w: [u8; 64], chains| window_matches(|i| w[i as usize], &expected, chains);
     assert!(check(expected, true) && check(expected, false));
     assert!(check(hooked, true));
-    assert!(!check(hooked, false), "a hook that replaces behaviour stays exact");
+    assert!(!check(hooked, false), "a hook that replaces behavior stays exact");
     let mut stray = expected;
     stray[0] ^= 1;
     assert!(!check(stray, true));

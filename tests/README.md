@@ -8,4 +8,4 @@ rollback and chaining, records read by their size, one set per record address, a
 list against every copy of it. `core/tests/examples.rs` runs the Rust example through the
 real record checks and a table built as Purple-lib builds its own. `scripts/verify.py` then checks the staged NRO: signatures against the
 pinned NSO, imports, exports, text relocations and GE-affecting instructions. Neither run touches
-a game, so runtime behaviour stays separate evidence.
+a game, so runtime behavior stays separate evidence.
