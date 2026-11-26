@@ -221,8 +221,9 @@ pub const ROW_PAGE: u32 = 4;
 /// `OptionRow::flags`: stop at the first and last value instead of wrapping around.
 pub const ROW_NO_WRAP: u32 = 1;
 /// `OptionRow::flags`, labels and text rows only (version 5): A on the row shows its
-/// values as a list in the same window, and A on one picks it. B goes back unchanged. An earlier
-/// Purple-lib refuses the flag and drops your page, so set it only with version 5.
+/// values as a list in the same window. Moving the cursor sets the value under it, A keeps it and B
+/// sets the old value again. An earlier Purple-lib refuses the flag and drops your page, so set it
+/// only with version 5.
 pub const ROW_LIST: u32 = 2;
 /// `OptionRow::flags`, any row (version 5): the row shows grayed, and A on it plays
 /// the game's "can't" sound and does nothing. Purple-lib asks for the row each time it draws the

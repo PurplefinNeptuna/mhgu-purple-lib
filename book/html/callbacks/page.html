@@ -336,7 +336,8 @@ extern "C" fn get(_: *mut c_void, index: u32) -&gt; u32 {
 </table>
 </div>
 <p>Purple-lib calls it at every step while the player changes the row, including each step while Left
-or Right is held. If the player cancels with B, it calls <code>set</code> once more with the old value. There
+or Right is held, and each time the cursor moves in a picker list. If the player cancels with B,
+it calls <code>set</code> once more with the old value. There
 is no confirm step, so apply the value right away. That way your mod is always in the state the
 window shows.</p>
 <p>It runs inside the game’s update, with the same rules as <code>get</code>. Don’t save your file here; save in

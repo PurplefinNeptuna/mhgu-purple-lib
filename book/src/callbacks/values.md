@@ -92,7 +92,7 @@ characters fit in a row on MHGURecomp and Eden. Keep a line to 3 rows, because a
 the box. Purple-lib r22 and earlier keep the line to one row and squeeze it sideways to fit.
 
 Optional. It runs inside the game's update, so keep it as short as `get`: no file access, no locks.
-Purple-lib r22 and earlier don't read the field and shows the row's help, so it needs no version
+Purple-lib r22 and earlier don't read the field and show the row's help, so it needs no version
 check.
 
 ```cpp

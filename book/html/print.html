@@ -201,7 +201,7 @@ results and when it fails.</li>
 </ul>
 <p>Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.</p>
-<p>This book describes API version 5, which Purple-lib r33 and later provide. Purple-lib is on
+<p>This book describes API version 5, which Purple-lib r34 and later provide. Purple-lib is on
 GameBanana: <a href="https://gamebanana.com/mods/740376">https://gamebanana.com/mods/740376</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="getting-started"><a class="header" href="#getting-started">Getting started</a></h1>
@@ -719,8 +719,10 @@ window</a> covers the window.</p>
 <h2 id="picker-list"><a class="header" href="#picker-list">Picker list</a></h2>
 <p><code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code> in Rust, API version 5) works on labels and text rows. A on such a
 row shows its values in the same Options window, one value a row, titled with the row’s name. The
-cursor starts on the current value. A on a value calls <code>set</code> with it and goes back to your page.
-B goes back without calling <code>set</code>. Left and Right never step the row, so it doesn’t wrap.</p>
+cursor starts on the current value. Moving the cursor calls <code>set</code> with the value under it, so the
+player sees each choice at once. A keeps the value and goes back to your page. B calls <code>set</code> with
+the value from when the list opened, then goes back. Left and Right never step the row, so it
+doesn’t wrap.</p>
 <p>Purple-lib r22 and earlier refuse the flag and drop your page. A mod that registers with version 4
 as well sets the flag only when <code>version</code> is 5 or more.</p>
 <p>While the list is open, the help bar shows the row’s <code>help</code>. To give each value its own line, set
@@ -986,7 +988,7 @@ own, with its own title, rows, <code>get</code>, <code>set</code>, <code>closed<
 Options list: the player reaches it from the row, and B takes them back to that row. B on a page
 from the list goes back to the list, as before. Pages go 16 deep at most, the page in the list
 counting as one.</p>
-<p>This needs API version 5, Purple-lib r33 or later.</p>
+<p>This needs API version 5, Purple-lib r34 or later.</p>
 <h2 id="the-page-row"><a class="header" href="#the-page-row">The page row</a></h2>
 <p>The row that opens the page is a page row, <code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust). Like an
 action row it has no value, so <code>get</code> and <code>set</code> are never called for it. It may show one string on
@@ -1524,7 +1526,7 @@ earlier version checks the version itself before it keeps the table.</p>
 <tr><td>Mod Options</td><td>The row under the start menu’s <strong>Options</strong> that lists every mod’s page.</td></tr>
 <tr><td>numbers row</td><td>A row whose value <code>v</code> shows as <code>first + v * step</code>, then the suffix.</td></tr>
 <tr><td>page</td><td>One mod’s settings in Mod Options, described by a <code>PurpleLibOptions</code>. A mod may add several.</td></tr>
-<tr><td>picker list</td><td>The list A opens on a row with <code>PURPLELIB_ROW_LIST</code>: one value a row, and A on one sets it. <code>value_help</code> can give each value its own help line.</td></tr>
+<tr><td>picker list</td><td>The list A opens on a row with <code>PURPLELIB_ROW_LIST</code>: one value a row. Moving the cursor sets the value under it, and B puts the old one back. <code>value_help</code> can give each value its own help line.</td></tr>
 <tr><td>page row</td><td>A row with <code>PURPLELIB_ROW_PAGE</code>. A on it opens another page, whose <code>parent</code> and <code>parent_row</code> name the row.</td></tr>
 <tr><td>page’s own help</td><td>The help screen the help button opens while your page is on screen. <code>add_set_help</code> fills it.</td></tr>
 <tr><td>record</td><td>A struct you pass to Purple-lib: <code>PurpleLibOptions</code>, <code>PurpleLibOptionRow</code> or <code>PurpleLibHelp</code>.</td></tr>
@@ -1584,7 +1586,7 @@ runs, so keep the pointer. It is 32 bytes on the Switch.</p>
 </table>
 </div>
 <p><code>version</code> is the installed Purple-lib’s API version: 3 for r17 and r18, 4 for r19 to r22, and 5 from
-r33.</p>
+r34.</p>
 <h2 id="names"><a class="header" href="#names">Names</a></h2>
 <p>Each entry is also a function Purple-lib exports, named <code>purplelib_</code> and the entry’s name:
 <code>api-&gt;add_options</code> is <code>purplelib_add_options</code>. <code>version</code> is what <code>purplelib_api_version</code> returns.
@@ -2349,7 +2351,8 @@ extern "C" fn get(_: *mut c_void, index: u32) -&gt; u32 {
 </table>
 </div>
 <p>Purple-lib calls it at every step while the player changes the row, including each step while Left
-or Right is held. If the player cancels with B, it calls <code>set</code> once more with the old value. There
+or Right is held, and each time the cursor moves in a picker list. If the player cancels with B,
+it calls <code>set</code> once more with the old value. There
 is no confirm step, so apply the value right away. That way your mod is always in the state the
 window shows.</p>
 <p>It runs inside the game’s update, with the same rules as <code>get</code>. Don’t save your file here; save in
@@ -2501,7 +2504,7 @@ character boundary. A line wider than the help bar wraps at a space onto the nex
 characters fit in a row on MHGURecomp and Eden. Keep a line to 3 rows, because a fourth draws below
 the box. Purple-lib r22 and earlier keep the line to one row and squeeze it sideways to fit.</p>
 <p>Optional. It runs inside the game’s update, so keep it as short as <code>get</code>: no file access, no locks.
-Purple-lib r22 and earlier don’t read the field and shows the row’s help, so it needs no version
+Purple-lib r22 and earlier don’t read the field and show the row’s help, so it needs no version
 check.</p>
 <pre><code class="language-cpp">const char *value_help(void *, uint32_t, uint32_t index, uint32_t value) {
     if (index != 3) return nullptr;
@@ -2768,9 +2771,9 @@ pages</a>. <a href="#rows">Rows</a> fills one row of each kind.</p>
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> the row stops at both ends and hides the arrow
 there, as the game does with its own rows.</p>
 <h2 id="picker-list-1"><a class="header" href="#picker-list-1">Picker list</a></h2>
-<p>With <code>PURPLELIB_ROW_LIST</code> (API version 5), A shows the row’s values as a list in the same window,
-and A on one sets it. B goes back unchanged. Left and Right never step the row. <a href="#picker-list">Picker
-list</a> has the details.</p>
+<p>With <code>PURPLELIB_ROW_LIST</code> (API version 5), A shows the row’s values as a list in the same window.
+The value under the cursor is set as it moves, A keeps it and B puts the old value back. Left and
+Right never step the row. <a href="#picker-list">Picker list</a> has the details.</p>
 <h2 id="disabled"><a class="header" href="#disabled">Disabled</a></h2>
 <p>With <code>PURPLELIB_ROW_DISABLED</code> (API version 5), the row shows in the game’s gray and
 A on it plays the game’s “can’t” sound and does nothing else. It’s the one flag that may change
@@ -3003,8 +3006,8 @@ screen or one page’s help.</p>
 <tr><th>Purple-lib</th><th>API version</th><th>What it has</th></tr>
 </thead>
 <tbody>
-<tr><td>r33 and later</td><td>5</td><td>Everything in this book</td></tr>
-<tr><td>r21, r22</td><td>4</td><td>Everything except <a href="#picker-list">picker lists</a>, <code>value_help</code> and <a href="#pages-inside-pages">pages inside pages</a>; <code>language</code> is 6 with a Korean patch</td></tr>
+<tr><td>r34 and later</td><td>5</td><td>Everything in this book</td></tr>
+<tr><td>r21, r22</td><td>4</td><td>Everything except <a href="#picker-list">picker lists</a>, <code>value_help</code>, <a href="#pages-inside-pages">pages inside pages</a>, disabled rows and help lines that wrap; <code>language</code> is 6 with a Korean patch</td></tr>
 <tr><td>r19, r20</td><td>4</td><td>The same as r21, but a Korean patch shows as English</td></tr>
 <tr><td>r17, r18</td><td>3</td><td>The same as r19, without <a href="#help_shown"><code>help_shown</code></a>; lower topic limits in r17</td></tr>
 <tr><td>r16 and earlier</td><td>none</td><td>Never calls <code>purplelib_on_register</code></td></tr>
@@ -3116,7 +3119,8 @@ enum {
 enum { PURPLELIB_ROW_NO_WRAP = 1 };
 
 /* PurpleLibOptionRow.flags, labels and text rows only (API version 5): A on the
- * row shows its values as a list in the same window, and A on one picks it. B goes back unchanged.
+ * row shows its values as a list in the same window. Moving the cursor sets the value under it,
+ * A keeps it and B sets the old value again.
  * An earlier Purple-lib refuses the flag and drops your page, so set it only with version 5. */
 enum { PURPLELIB_ROW_LIST = 2 };
 /* PurpleLibOptionRow.flags, any row (API version 5): the row shows grayed, and A on
@@ -3626,8 +3630,9 @@ pub const ROW_PAGE: u32 = 4;
 /// `OptionRow::flags`: stop at the first and last value instead of wrapping around.
 pub const ROW_NO_WRAP: u32 = 1;
 /// `OptionRow::flags`, labels and text rows only (version 5): A on the row shows its
-/// values as a list in the same window, and A on one picks it. B goes back unchanged. An earlier
-/// Purple-lib refuses the flag and drops your page, so set it only with version 5.
+/// values as a list in the same window. Moving the cursor sets the value under it, A keeps it and B
+/// sets the old value again. An earlier Purple-lib refuses the flag and drops your page, so set it
+/// only with version 5.
 pub const ROW_LIST: u32 = 2;
 /// `OptionRow::flags`, any row (version 5): the row shows grayed, and A on it plays
 /// the game's "can't" sound and does nothing. Purple-lib asks for the row each time it draws the

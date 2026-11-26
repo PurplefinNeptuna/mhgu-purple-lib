@@ -295,8 +295,10 @@ window</a> covers the window.</p>
 <h2 id="picker-list"><a class="header" href="#picker-list">Picker list</a></h2>
 <p><code>PURPLELIB_ROW_LIST</code> (<code>ROW_LIST</code> in Rust, API version 5) works on labels and text rows. A on such a
 row shows its values in the same Options window, one value a row, titled with the row’s name. The
-cursor starts on the current value. A on a value calls <code>set</code> with it and goes back to your page.
-B goes back without calling <code>set</code>. Left and Right never step the row, so it doesn’t wrap.</p>
+cursor starts on the current value. Moving the cursor calls <code>set</code> with the value under it, so the
+player sees each choice at once. A keeps the value and goes back to your page. B calls <code>set</code> with
+the value from when the list opened, then goes back. Left and Right never step the row, so it
+doesn’t wrap.</p>
 <p>Purple-lib r22 and earlier refuse the flag and drop your page. A mod that registers with version 4
 as well sets the flag only when <code>version</code> is 5 or more.</p>
 <p>While the list is open, the help bar shows the row’s <code>help</code>. To give each value its own line, set

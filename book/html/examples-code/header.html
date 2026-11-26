@@ -274,7 +274,8 @@ enum {
 enum { PURPLELIB_ROW_NO_WRAP = 1 };
 
 /* PurpleLibOptionRow.flags, labels and text rows only (API version 5): A on the
- * row shows its values as a list in the same window, and A on one picks it. B goes back unchanged.
+ * row shows its values as a list in the same window. Moving the cursor sets the value under it,
+ * A keeps it and B sets the old value again.
  * An earlier Purple-lib refuses the flag and drops your page, so set it only with version 5. */
 enum { PURPLELIB_ROW_LIST = 2 };
 /* PurpleLibOptionRow.flags, any row (API version 5): the row shows grayed, and A on

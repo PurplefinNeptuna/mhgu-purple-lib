@@ -191,8 +191,8 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r34: not built yet.",
-    "manual_summary": "r33 works on Eden (\"ran on eden, worked well\"); it is r32 with American spelling. r32 works on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp with Purple-lib Tester r19: long help lines wrap at a space, about 65 characters a row, 3 rows fit, and the game's own help lines are unchanged. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
+    "static_summary": "r34 builds; host tests, verify (native imports, C++ example, 45 game windows, 16 vtable slots, GE audit, exports and payload inventory) and package pass.",
+    "manual_summary": "r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
     {

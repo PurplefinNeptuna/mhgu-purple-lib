@@ -91,7 +91,7 @@ void purplelib_on_register(const PurpleLibApi *api);
 Each table entry is the Purple-lib function named `purplelib_` plus the entry's name, and the
 rest of this page uses those names: `api->add_options` is `purplelib_add_options`,
 `api->add_help` is `purplelib_add_help`, `api->hold_input` is `purplelib_hold_input`,
-`api->options_shown` is `purplelib_options_shown`, `api->options_row` is `purplelib_options_row`
+`api->options_shown` is `purplelib_options_shown`, `api->options_row` is `purplelib_options_row`,
 `api->add_set_help` is `purplelib_add_set_help` and `api->help_shown` is `purplelib_help_shown`.
 `api->version` is what `purplelib_api_version` returns.
 
@@ -147,8 +147,8 @@ page, row 8 the first of the second page, and help page `index` 0 is a topic's f
 A value is 0-based too: an index into `labels`, or 0..`value_count`-1.
 
 - `get` returns the row's current value, below its label or value count.
-- `set` is called for every step while the row is being changed, and again with the old value
-  when the player cancels with B. Apply the value at once: there is no confirm step.
+- `set` is called for every step while the row is being changed or a list's cursor moves, and
+  again with the old value when the player cancels with B. Apply it at once: there is no confirm.
 - `closed` is called after the window closes, only when `set` ran while it was open. Save your
   settings here.
 
@@ -194,18 +194,17 @@ opened, if it changed, and goes back. `closed` runs after the window closes, as 
 
 Left and Right never step such a row, so `PURPLELIB_ROW_NO_WRAP` changes nothing on it. Numbers
 and action rows refuse the flag. While the list is on screen, `purplelib_options_shown` stays true,
-`purplelib_options_row` is the row the list is for, and the help bar shows that row's `help`.
+`purplelib_options_row` is the row the list is for, and the help bar shows `value_help`'s line.
+Purple-lib r22 and earlier refuse the flag, and with it your whole page: a mod that should also
+work with r19 to r22 registers at 4 and sets the flag only when `version` is 5 or more.
 
 `value_help` (version 5, optional) gives each value of a list its own help line. Purple-lib calls it
 for the value under the cursor while the list is open, from the game's update, so keep it as short
 as `get`. It copies the string at once and cuts it at 255 bytes, on a character boundary, so the
 string need only last until your next call. Return NULL, or leave `value_help` unset, to show the
 row's own `help` for that value. A help line wider than the help bar wraps at a space, about 65
-characters a row on MHGURecomp and Eden. Keep it to 3 rows: a 4th draws below the box.
-Purple-lib r22 and earlier ignore the field and show the row's help, so it needs no version check.
-
-Purple-lib r22 and earlier refuse the flag, and with it your whole page. A mod that should also work
-with r19 to r22 registers at 4 and sets the flag only when `version` is 5 or more.
+characters a row on MHGURecomp and Eden; keep it to 3 rows, as a 4th draws below the box.
+Purple-lib r22 and earlier ignore the field, so it needs no version check.
 
 ### Pages inside pages
 
@@ -304,9 +303,9 @@ Category 0, the touch panels' own help, shows a picture per topic and is refused
 
 ## Strings and language
 
-Every string a callback returns must stay valid for as long as the game runs: the game's
-interface keeps the pointers. The exceptions are `value_text` and `value_help`, copied at once (see above). Use static strings, or strings you allocate once and never free.
-Strings are UTF-8.
+Every string a callback returns is UTF-8 and must stay valid for as long as the game runs: the
+game's interface keeps the pointers. The exceptions are `value_text` and `value_help`, copied at
+once (see above). Use static strings, or strings you allocate once and never free.
 
 `language` is the game's language byte at the time of the call. Return your English text for any
 language you do not translate; Purple-lib shows whatever string you return.
@@ -323,8 +322,8 @@ text), 7 Traditional Chinese, 8 Simplified Chinese; anything else is English.
 Two built and tested examples add the same pages and topics. The first page has two labels rows, a
 numbers row (0% to 100% in steps of 5, stopping at the ends, disabled while Enabled is Off), a text
 row (24 Greek letters shown as a list, with help lines for the first and last), an action row that
-opens a window, and a page row that opens a second, one-row page. It adds a page help topic and a
-two-page village and hub Help topic. Each function has a twin of the same name.
+opens a window, and a page row to a one-row page; then a page help topic and a two-page village and
+hub Help topic. Each function has a twin of the same name.
 
 - C++: [`examples/cpp/example.cpp`](examples/cpp/example.cpp) and the header
   [`examples/cpp/purplelib.h`](examples/cpp/purplelib.h) (also usable from C), written as the C++
@@ -335,7 +334,7 @@ two-page village and hub Help topic. Each function has a twin of the same name.
   `src/`. `test` builds them without `std`, and host tests register their records through the real
   checks and the table as Purple-lib builds it.
 
-Three mods use the API and run in game:
+Four mods use the API and run in game:
 
 - [Purple-lib Tester](../purple-lib-tester) uses all of version 5: every row kind and flag, help for
   each list value, pages 16 deep, action rows with and without the input hold, a preview that hides
@@ -345,5 +344,6 @@ Three mods use the API and run in game:
   help topic for each, and a save when the window closes (`src/purple_lib.rs`,
   `core/src/purple_lib.rs`).
 - [Damage Numbers](../damage-numbers) is a full page with a preview of its numbers. It registers
-  at version 3 and, with version 4, hides the preview while its help is open (`src/purple_lib.rs`,
-  `core/src/purple_lib.rs`).
+  at version 3 and, with version 4, hides the preview while its help is open (the same two files).
+- [Skin Loader](../skin-loader) opens its skins as a picker list, with "Name by Author" from
+  `value_help`, and registers at 4 so older Purple-lib keeps plain rows (`src/options.rs`).

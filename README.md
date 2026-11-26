@@ -37,12 +37,13 @@ Choosing **Options** in the start menu opens a small menu with two rows:
 | Change a setting | A, then Left and Right (hold to keep stepping) |
 | Keep the new setting | A |
 | Put the setting back as it was | B while changing it |
-| Pick a setting from its list, when it has one | A on the setting, then A on the value you want |
-| Leave a list without changing the setting | B |
+| Pick a setting from its list, when it has one | A on the setting, then Up and Down: the setting changes as you move |
+| Keep the value you stopped on | A |
+| Leave a list and put the setting back | B |
 | Open the page's own help, when it has one | (−), or (+) if you swapped them in the game's settings |
 | Close the window | B on the list |
 
-A setting takes effect as soon as you change it with Left or Right. The list turns pages like
+A setting takes effect as soon as you change it with Left or Right, or move to it in a list. The list turns pages like
 the settings do, eight mods to a page, and B on a mod's settings returns to that mod's row.
 
 Some settings open a list of their values instead of stepping with Left and Right, and the help bar
