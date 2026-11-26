@@ -542,5 +542,25 @@
   "static_r33_spelling_2026_11_26": {
     "kind": "static comparison, no run (user: \"rebuild with american fix, but i dont want retest\")",
     "meaning": "The r33 NRO's strings differ from r32's only in British to American spelling and the version string; code is otherwise the same source."
+  },
+  "runtime_r33_eden_2026_11_26": {
+    "emulator": "Eden (eden_log.txt 2026-11-26 08:33)",
+    "installed": "purple_lib.nro ce39c1a3b8d7e1c3... (r33 candidate) with Purple-lib Tester r20 (8d5cdfdd03ff0b87...)",
+    "log": [
+      "[purple-lib] r33 loaded: 13 hooks; API version 5",
+      "[purple-lib-tester] r20 loaded",
+      "[purple-lib-tester] purplelib_on_register: 182 option sets, 2 help topics and 5 page help topics added",
+      "[purple-lib-tester] purplelib_on_register: Purple-lib took 8 of 8 extra option sets",
+      "[purple-lib] purplelib_on_register called in 7 mods",
+      "[purple-lib] Mod Options: 196 sets (177 opened from page rows), 14 topics in their own help",
+      "[purple-lib] help category 5 \"Smithy\": 12 game topics + 1 added",
+      "[purple-lib] help category 18 \"Village/Hub\": 10 game topics + 2 added",
+      "[purple-lib] no Korean patch",
+      "[purple-lib] help bar text: cGUIObjMessage in cUIOKaiwaExpWindow, AutoWrap 0, AutoScale 1; AutoWrap 2 while Mod Options is open",
+      "[purple-lib-tester] Purple-lib Test 5: closed after changes",
+      "[purple-lib-tester]   row 1 \"Switch\": 0 -> 0 after 2 set calls"
+    ],
+    "user": "\"ran on eden, worked well\"",
+    "meaning": "r33 works on Eden with the tester's pages, Test 5 included."
   }
 }

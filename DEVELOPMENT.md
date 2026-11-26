@@ -1,7 +1,7 @@
 # Purple-lib: development
 
-**Current state.** r33 is in DEVELOPMENT, not run: it is r32 with American spelling, its only binary
-change the log line `Mod Options shows grayed`. r32 works on MHGURecomp: disabled rows (`ROW_DISABLED`,
+**Current state.** r33 is in DEVELOPMENT and works on Eden: it is r32 with American spelling, its only
+binary change the log line `Mod Options shows grayed`. r32 works on MHGURecomp: disabled rows (`ROW_DISABLED`,
 `src/disabled.rs`), empty help lines and the grayed Mod Options with no mods. The last accepted build is r22,
 working on Eden and MHGURecomp 0.17.5 with its game actions on; its candidate stays in
 `build/purple-lib/candidates/r22/`. Purple-lib Tester (`mods/purple-lib-tester`, r16 for version 5),
