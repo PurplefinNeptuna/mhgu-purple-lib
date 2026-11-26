@@ -1,10 +1,9 @@
 # Purple-lib: development
 
-**Current state.** r33 is in DEVELOPMENT and works on Eden: it is r32 with American spelling, its only
-binary change the log line `Mod Options shows grayed`. r32 works on MHGURecomp: disabled rows (`ROW_DISABLED`,
-`src/disabled.rs`), empty help lines and the grayed Mod Options with no mods. The last accepted build is r22,
-working on Eden and MHGURecomp 0.17.5 with its game actions on; its candidate stays in
-`build/purple-lib/candidates/r22/`. Purple-lib Tester (`mods/purple-lib-tester`, r21 for version 5),
+**Current state.** r33 is READY_TO_DISTRIBUTE in `build/purple-lib/releases/r33/`, accepted on
+Eden (r33) and MHGURecomp (r32, the same code with British spelling); Ryubing is untested. It holds
+all of API version 5: picker lists with `value_help`, pages inside pages, disabled rows and help
+lines that wrap at a space. Purple-lib Tester (`mods/purple-lib-tester`, r21 for version 5),
 Please do Better
 (`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, this workspace's version 4 user)
 are the clients and the examples to copy from.

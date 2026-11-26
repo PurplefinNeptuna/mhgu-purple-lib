@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "American spelling in the log line, docs, book and comments; the runtime is otherwise r32's",
   "publication": {
     "published": false,
@@ -11,9 +11,7 @@
   "runtime_platform": "switch",
   "version": "r33",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r33-candidate.zip",
-  "candidate": "build/purple-lib/candidates/r33/delivery",
-  "candidate_builder": "scripts/build.py",
+  "archive": "purple-lib-r33.zip",
   "runtime_test": "r33 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
@@ -206,11 +204,15 @@
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
       "source": "build/purple-lib/candidates/r33/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": ""
+      "sha256": "ce39c1a3b8d7e1c3667d6d42bc19b2f75245133377b929ddc39c7f18afb04081"
     },
     "manifest.json": {
       "source": "build/purple-lib/candidates/r33/package/manifest.json",
-      "sha256": ""
+      "sha256": "0ec8f2781a9b8fd5213c30c1ab55f48997c21910a060b82fe8c1c138aeee6890"
     }
+  },
+  "approval": {
+    "date": "2026-11-26",
+    "basis": "User approved release: \"yes, dont forget to update the docs and example to use all v5 features if needed\" (2026-11-26), after \"ran on eden, worked well\" with the installed purple_lib.nro ce39c1a3b8d7e1c3 (r33 candidate) on Eden"
   }
 }
