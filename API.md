@@ -11,7 +11,7 @@ your settings in your own file (an INI, say) and read them at start, and treat t
 page and help topics as an easier way to change and explain them. Don't make a feature reachable
 only through Purple-lib, and don't list it as a requirement of your mod.
 
-This is API version 5, which Purple-lib r33 and later provide. It adds picker lists
+This is API version 5, which Purple-lib r34 and later provide. It adds picker lists
 (`PURPLELIB_ROW_LIST`) with a help line for each value (`value_help`), pages inside pages
 (`PURPLELIB_ROW_PAGE`, `parent`, `parent_row`) and disabled rows (`PURPLELIB_ROW_DISABLED`).
 Purple-lib r19 to r22 provide version 4, which has everything else. Version 4 added one entry at the
@@ -186,11 +186,11 @@ at most that wide in every language.
 
 ### Picker lists
 
-`PURPLELIB_ROW_LIST` (version 5) gives a labels or text row a list. A on the row shows its values
-in the same Options window, one value a row and eight to a page. The list is titled with the row's
-name, and the cursor starts on the current value. A on a value calls `set` with it and goes back
-to your page, with the cursor on the row. B goes back without calling `set`, and so does A on the
-current value. `closed` runs after the window closes, as for any other change.
+`PURPLELIB_ROW_LIST` (version 5) gives a labels or text row a list. A on the row shows its values in
+the same Options window, eight to a page, titled with the row's name and the cursor on the current
+value. Each value the cursor moves to is passed to `set`, as Left and Right do on a row. A keeps it
+and goes back to your page, the cursor on the row. B calls `set` with the value from when the list
+opened, if it changed, and goes back. `closed` runs after the window closes, as for any change.
 
 Left and Right never step such a row, so `PURPLELIB_ROW_NO_WRAP` changes nothing on it. Numbers
 and action rows refuse the flag. While the list is on screen, `purplelib_options_shown` stays true,

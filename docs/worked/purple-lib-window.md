@@ -105,9 +105,11 @@ the bar keeps the pointer), or the row's `help` when there is none, or an empty 
 has none either. The base redraw leaves the bar as it was, so a page row with no `help` also writes
 an empty line; without it the previous row's line stays. The base update sets the dirty
 bit when the cursor's page or row changes and then runs slot 0x90 (`0x5e5840`), so the line follows
-the cursor. A on a
-value reaches slot 0x84 again: `set` runs when the value differs, then the set comes back on that
-row. B gives state 8 and +0x80 = 2 as in a set, and slot 0x94 goes back to the set instead.
+the cursor. That slot also calls `set` with the cursor's value when it differs (`picker::follow`),
+so the value follows the cursor; `open` keeps the value from before in `ORIGINAL`. A on a
+value reaches slot 0x84 again: `follow` runs once more, then the set comes back on that
+row. B gives state 8 and +0x80 = 2 as in a set, and slot 0x94 sets `ORIGINAL` again when it differs
+(`picker::cancel`) and goes back to the set instead.
 `CURSOR`, `BEFORE`, the guide and the help button are left alone while `PICK` is set, and
 `prepare` and `restore` clear it. The window never confirms an edit there, so the popup rows
 never open a game popup.

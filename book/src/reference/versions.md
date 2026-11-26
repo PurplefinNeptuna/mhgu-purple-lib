@@ -2,7 +2,7 @@
 
 | Purple-lib | API version | What it has |
 | --- | --- | --- |
-| r33 and later | 5 | Everything in this book |
+| r34 and later | 5 | Everything in this book |
 | r21, r22 | 4 | Everything except [picker lists](../manual/rows.md#picker-list), `value_help` and [pages inside pages](../manual/pages.md); `language` is 6 with a Korean patch |
 | r19, r20 | 4 | The same as r21, but a Korean patch shows as English |
 | r17, r18 | 3 | The same as r19, without [`help_shown`](../functions/help-shown.md); lower topic limits in r17 |

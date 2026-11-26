@@ -16,7 +16,7 @@ The terms this book uses.
 | Mod Options | The row under the start menu's **Options** that lists every mod's page. |
 | numbers row | A row whose value `v` shows as `first + v * step`, then the suffix. |
 | page | One mod's settings in Mod Options, described by a `PurpleLibOptions`. A mod may add several. |
-| picker list | The list A opens on a row with `PURPLELIB_ROW_LIST`: one value a row, and A on one sets it. `value_help` can give each value its own help line. |
+| picker list | The list A opens on a row with `PURPLELIB_ROW_LIST`: one value a row. Moving the cursor sets the value under it, and B puts the old one back. `value_help` can give each value its own help line. |
 | page row | A row with `PURPLELIB_ROW_PAGE`. A on it opens another page, whose `parent` and `parent_row` name the row. |
 | page's own help | The help screen the help button opens while your page is on screen. `add_set_help` fills it. |
 | record | A struct you pass to Purple-lib: `PurpleLibOptions`, `PurpleLibOptionRow` or `PurpleLibHelp`. |

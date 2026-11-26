@@ -75,8 +75,8 @@ there, as the game does with its own rows.
 
 ## Picker list
 
-With `PURPLELIB_ROW_LIST` (API version 5), A shows the row's values as a list in the same window,
-and A on one sets it. B goes back unchanged. Left and Right never step the row. [Picker
+With `PURPLELIB_ROW_LIST` (API version 5), A shows the row's values as a list in the same window.
+The value under the cursor is set as it moves, A keeps it and B puts the old value back. Left and Right never step the row. [Picker
 list](../manual/rows.md#picker-list) has the details.
 
 ## Disabled

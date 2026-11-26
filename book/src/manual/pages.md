@@ -6,7 +6,7 @@ Options list: the player reaches it from the row, and B takes them back to that 
 from the list goes back to the list, as before. Pages go 16 deep at most, the page in the list
 counting as one.
 
-This needs API version 5, Purple-lib r33 or later.
+This needs API version 5, Purple-lib r34 or later.
 
 ## The page row
 

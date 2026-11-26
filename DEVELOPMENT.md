@@ -1,9 +1,6 @@
 # Purple-lib: development
 
-**Current state.** r33 is READY_TO_DISTRIBUTE in `build/purple-lib/releases/r33/`, accepted on
-Eden (r33) and MHGURecomp (r32, the same code with British spelling); Ryubing is untested. It holds
-all of API version 5: picker lists with `value_help`, pages inside pages, disabled rows and help
-lines that wrap at a space. Purple-lib Tester (`mods/purple-lib-tester`, r21 for version 5),
+**Current state.** r34 is DEVELOPMENT and has not run: picker lists set the value under the cursor as it moves, and B sets the value from before the list opened. r33, READY_TO_DISTRIBUTE and unpublished, is archived in `backups/accepted/purple-lib/r33-before-r34`; it was accepted on Eden (r33) and MHGURecomp (r32). Ryubing is untested. r34 holds all of API version 5: picker lists with `value_help`, pages inside pages, disabled rows and help lines that wrap at a space. Purple-lib Tester (`mods/purple-lib-tester`, r21 for version 5),
 Please do Better
 (`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, this workspace's version 4 user)
 are the clients and the examples to copy from.

@@ -379,7 +379,9 @@ extern "C" fn v_redraw(this: u32) {
     native::base_redraw(this);
     disabled::apply(this);
     if picker::picking().is_some() {
-        picker::help_line(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
+        let (page, row) = (half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
+        picker::follow(page, row);
+        picker::help_line(page, row);
         return;
     }
     if !navigation::in_set() {
@@ -407,7 +409,7 @@ extern "C" fn v_frame(this: u32) {
         if back {
             write_word(this + WINDOW_STATE, STATE_BROWSING);
             write_word(this + WINDOW_RUNNING, RUNNING_OPEN);
-            picker::back(this);
+            picker::cancel(this);
         }
         guide_sync(&[]);
         return;

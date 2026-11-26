@@ -186,7 +186,8 @@ Applies a new value to row `index`. Required.
 | `value` | `uint32_t` | `u32` | The new value, below the row's label count or value count. |
 
 Purple-lib calls it at every step while the player changes the row, including each step while Left
-or Right is held. If the player cancels with B, it calls `set` once more with the old value. There
+or Right is held, and each time the cursor moves in a picker list. If the player cancels with B,
+it calls `set` once more with the old value. There
 is no confirm step, so apply the value right away. That way your mod is always in the state the
 window shows.
 

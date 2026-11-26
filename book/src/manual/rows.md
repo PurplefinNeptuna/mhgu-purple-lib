@@ -148,8 +148,10 @@ window](own-window.md) covers the window.
 
 `PURPLELIB_ROW_LIST` (`ROW_LIST` in Rust, API version 5) works on labels and text rows. A on such a
 row shows its values in the same Options window, one value a row, titled with the row's name. The
-cursor starts on the current value. A on a value calls `set` with it and goes back to your page.
-B goes back without calling `set`. Left and Right never step the row, so it doesn't wrap.
+cursor starts on the current value. Moving the cursor calls `set` with the value under it, so the
+player sees each choice at once. A keeps the value and goes back to your page. B calls `set` with
+the value from when the list opened, then goes back. Left and Right never step the row, so it
+doesn't wrap.
 
 Purple-lib r22 and earlier refuse the flag and drop your page. A mod that registers with version 4
 as well sets the flag only when `version` is 5 or more.
