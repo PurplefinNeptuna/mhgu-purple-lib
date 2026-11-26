@@ -562,5 +562,17 @@
     ],
     "user": "\"ran on eden, worked well\"",
     "meaning": "r33 works on Eden with the tester's pages, Test 5 included."
+  },
+  "runtime_r34_recomp": {
+    "date": "2026-11-26",
+    "host": "MHGU Recomp",
+    "nro_sha256": "4a304b896b94e43ff459825ff2f315c483151c6812e4c0300819f2a0215549f2",
+    "with": "Skin Loader r27, Purple-lib Tester r22",
+    "log": "work/skin-loader/runs/r27-recomp/recomplog.txt",
+    "recomp_log": [
+      "[forge] [INFO] [purple-lib] r34 loaded: 13 hooks; API version 5",
+      "[forge] [INFO] [purple-lib-tester]   row 2 \"List, 24 letters\": 5 -> 5 after 24 set calls"
+    ],
+    "tester": "done in recomp all works"
   }
 }
