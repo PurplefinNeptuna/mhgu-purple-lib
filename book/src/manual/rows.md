@@ -203,6 +203,9 @@ fn gray_strength(index: u32, out: &mut OptionRow) {
 }
 ```
 
+The example plugins gray Volume the same way while Enabled is Off (see [the example's
+rows](#the-examples-rows)).
+
 Purple-lib r31 and earlier refuse the flag and drop your page.
 
 ## Page row
@@ -237,6 +240,8 @@ The example plugins fill all six rows in one callback. Only the first row has Fr
 [Languages](languages.md) chapter explains `language`.
 
 ```cpp
+{{#include ../../../examples/cpp/example.cpp:settings}}
+
 {{#include ../../../examples/cpp/example.cpp:labels}}
 
 {{#include ../../../examples/cpp/example.cpp:row}}
@@ -245,6 +250,8 @@ The example plugins fill all six rows in one callback. Only the first row has Fr
 ```
 
 ```rust
+{{#include ../../../examples/rust/example.rs:settings}}
+
 {{#include ../../../examples/rust/example.rs:labels}}
 
 {{#include ../../../examples/rust/example.rs:row}}

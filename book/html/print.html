@@ -492,9 +492,10 @@ player changes one, so your plugin always holds the value on screen.</p>
 it runs from 0 to the row’s value count minus 1. Rows count from 0 too: row 0 is the first row,
 and row 8 is the first of the next eight.</p>
 <pre><code class="language-cpp">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
-// 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
-// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
+// 100% in steps of 5, so its value runs 0..20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
@@ -512,9 +513,10 @@ void set(void *, uint32_t index, uint32_t value) {
 }
 </code></pre>
 <pre><code class="language-rust">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
-// 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
-// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
+// 100% in steps of 5, so its value runs 0..=20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
 static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
 static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
@@ -771,6 +773,8 @@ fn gray_strength(index: u32, out: &amp;mut OptionRow) {
         out.flags |= ROW_DISABLED;
     }
 }</code></pre>
+<p>The example plugins gray Volume the same way while Enabled is Off (see <a href="#the-examples-rows">the example’s
+rows</a>).</p>
 <p>Purple-lib r31 and earlier refuse the flag and drop your page.</p>
 <h2 id="page-row"><a class="header" href="#page-row">Page row</a></h2>
 <p><code>PURPLELIB_ROW_PAGE</code> (<code>ROW_PAGE</code> in Rust, API version 5) opens another page, which comes back to
@@ -793,7 +797,19 @@ game’s interface keeps the pointer. String literals and static arrays do. Stri
 <h2 id="the-examples-rows"><a class="header" href="#the-examples-rows">The example’s rows</a></h2>
 <p>The example plugins fill all six rows in one callback. Only the first row has French; the
 <a href="#languages">Languages</a> chapter explains <code>language</code>.</p>
-<pre><code class="language-cpp">// Every string handed to Purple-lib must stay valid for the whole run, because the game's
+<pre><code class="language-cpp">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
+// 100% in steps of 5, so its value runs 0..20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
+volatile uint32_t g_settings[4] = {1, 2, 16, 0};
+volatile uint32_t g_sound = 1;
+volatile bool g_save_pending = false;
+volatile bool g_window_open = false;
+// Purple-lib's table, kept by register_with. nullptr for the whole run without Purple-lib.
+const PurpleLibApi *g_api = nullptr;
+
+// Every string handed to Purple-lib must stay valid for the whole run, because the game's
 // interface keeps the pointers. String literals and static arrays do.
 const char *const OFF_ON[] = {"Off", "On"};
 const char *const OFF_ON_FR[] = {"Désactivé", "Activé"};
@@ -822,14 +838,19 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;label_count = 3;
         return true;
     case 2:
-        // 21 values shown as 0 + value * 5, then "%". It stops at both ends.
+        // 21 values shown as 0 + value * 5, then "%". It stops at both ends, and is gray while
+        // Enabled is Off: Purple-lib asks again after every change, so it follows at once.
         out-&gt;name = "Volume";
+        out-&gt;help = "Gray while Enabled is Off.";
         out-&gt;kind = PURPLELIB_ROW_NUMBERS;
         out-&gt;value_count = 21;
         out-&gt;first = 0;
         out-&gt;step = 5;
         out-&gt;suffix = "%";
         out-&gt;flags = PURPLELIB_ROW_NO_WRAP;
+        if (g_settings[0] == 0) {
+            out-&gt;flags |= PURPLELIB_ROW_DISABLED;
+        }
         return true;
     case 3:
         // 24 values named by value_text. A shows them as a list to pick from.
@@ -864,7 +885,17 @@ const char *value_text(void *, uint32_t, uint32_t index, uint32_t value) {
     return index == 3 &amp;&amp; value &lt; 24 ? LETTERS[value] : nullptr;
 }
 </code></pre>
-<pre><code class="language-rust">// Every string handed to Purple-lib must stay valid for the whole run, because the game's
+<pre><code class="language-rust">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
+// 100% in steps of 5, so its value runs 0..=20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
+static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SOUND: AtomicU32 = AtomicU32::new(1);
+static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
+static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
+
+// Every string handed to Purple-lib must stay valid for the whole run, because the game's
 // interface keeps the pointers. `c"..."` literals do.
 static OFF_ON: Labels&lt;2&gt; = Labels::new([c"Off", c"On"]);
 static OFF_ON_FR: Labels&lt;2&gt; = Labels::new([c"Désactivé", c"Activé"]);
@@ -895,15 +926,20 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.labels = STRENGTH.as_ptr();
             out.label_count = STRENGTH.count();
         }
-        // 21 values shown as 0 + value * 5, then "%". It stops at both ends.
+        // 21 values shown as 0 + value * 5, then "%". It stops at both ends, and is gray while
+        // Enabled is Off: Purple-lib asks again after every change, so it follows at once.
         2 =&gt; {
             out.name = c"Volume".as_ptr();
+            out.help = c"Gray while Enabled is Off.".as_ptr();
             out.kind = ROW_NUMBERS;
             out.value_count = 21;
             out.first = 0;
             out.step = 5;
             out.suffix = c"%".as_ptr();
             out.flags = ROW_NO_WRAP;
+            if SETTINGS[0].load(Ordering::Relaxed) == 0 {
+                out.flags |= ROW_DISABLED;
+            }
         }
         // 24 values named by value_text. A shows them as a list to pick from.
         3 =&gt; {
@@ -1289,9 +1325,10 @@ window drawn from your <code>forge_onImGuiFreeRender</code>, on top of the Optio
 <p>The example’s Window row sets a flag in <code>action</code>, and its ImGui callback draws the window while the
 flag is set:</p>
 <pre><code class="language-cpp">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
-// 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
-// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
+// 100% in steps of 5, so its value runs 0..20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
@@ -1316,9 +1353,10 @@ extern "C" void forge_onImGuiFreeRender() {
 }
 </code></pre>
 <pre><code class="language-rust">// Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
-// 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
-// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
+// 100% in steps of 5, so its value runs 0..=20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
 static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
 static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
@@ -3237,10 +3275,11 @@ void purplelib_on_register(const PurpleLibApi *api);
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="c-plugin"><a class="header" href="#c-plugin">C++ plugin</a></h1>
-<p>A complete page: two labels rows, a numbers row (0% to 100% in steps of 5, stopping at the ends),
-a text row (the 24 Greek letters, which A shows as a list), an action row that opens a window, and
-a page row that opens a second, one-row page. It also adds a help topic for the page and a topic in
-the village and hub Help, and draws a preview beside the page while its help is closed.</p>
+<p>A complete page: two labels rows, a numbers row (0% to 100% in steps of 5, stopping at the ends,
+gray while Enabled is Off), a text row (the 24 Greek letters, which A shows as a list), an action
+row that opens a window, and a page row that opens a second, one-row page. It also adds a help topic
+for the page and a topic in the village and hub Help, and draws a preview beside the page while its
+help is closed.</p>
 <p>It builds like the C++ plugin template (<code>g++ -std=c++17</code>, no exceptions, no RTTI, no standard
 library). Purple-lib’s <code>verify</code> compiles it for the Switch with the template’s flags and checks that
 it defines <code>purplelib_on_register</code> and imports nothing.</p>
@@ -3271,9 +3310,10 @@ it defines <code>purplelib_on_register</code> and imports nothing.</p>
 
 // ANCHOR: settings
 // Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
-// 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
-// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
+// 100% in steps of 5, so its value runs 0..20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
@@ -3321,14 +3361,19 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;label_count = 3;
         return true;
     case 2:
-        // 21 values shown as 0 + value * 5, then "%". It stops at both ends.
+        // 21 values shown as 0 + value * 5, then "%". It stops at both ends, and is gray while
+        // Enabled is Off: Purple-lib asks again after every change, so it follows at once.
         out-&gt;name = "Volume";
+        out-&gt;help = "Gray while Enabled is Off.";
         out-&gt;kind = PURPLELIB_ROW_NUMBERS;
         out-&gt;value_count = 21;
         out-&gt;first = 0;
         out-&gt;step = 5;
         out-&gt;suffix = "%";
         out-&gt;flags = PURPLELIB_ROW_NO_WRAP;
+        if (g_settings[0] == 0) {
+            out-&gt;flags |= PURPLELIB_ROW_DISABLED;
+        }
         return true;
     case 3:
         // 24 values named by value_text. A shows them as a list to pick from.
@@ -3848,9 +3893,10 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 // ANCHOR: settings
 // Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
-// 100% in steps of 5, so its value runs 0..=20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
-// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
+// 100% in steps of 5, so its value runs 0..=20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
 static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
 static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
@@ -3900,15 +3946,20 @@ pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut Optio
             out.labels = STRENGTH.as_ptr();
             out.label_count = STRENGTH.count();
         }
-        // 21 values shown as 0 + value * 5, then "%". It stops at both ends.
+        // 21 values shown as 0 + value * 5, then "%". It stops at both ends, and is gray while
+        // Enabled is Off: Purple-lib asks again after every change, so it follows at once.
         2 =&gt; {
             out.name = c"Volume".as_ptr();
+            out.help = c"Gray while Enabled is Off.".as_ptr();
             out.kind = ROW_NUMBERS;
             out.value_count = 21;
             out.first = 0;
             out.step = 5;
             out.suffix = c"%".as_ptr();
             out.flags = ROW_NO_WRAP;
+            if SETTINGS[0].load(Ordering::Relaxed) == 0 {
+                out.flags |= ROW_DISABLED;
+            }
         }
         // 24 values named by value_text. A shows them as a list to pick from.
         3 =&gt; {

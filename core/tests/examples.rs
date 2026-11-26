@@ -162,3 +162,20 @@ fn the_rust_example_s_second_page_and_value_help() {
     assert!(!help(main.context, 0, 3, 0).is_null() && !help(main.context, 0, 3, 23).is_null());
     assert!(help(main.context, 0, 3, 5).is_null() && help(main.context, 0, 0, 0).is_null(), "the row's help");
 }
+
+/// Volume (row 2) is disabled while Enabled (row 0) is Off, and takes the flag on the next call.
+#[test]
+fn the_rust_example_grays_volume_while_enabled_is_off() {
+    let options = client_options();
+    let volume = || {
+        let mut out = OptionRow::EMPTY;
+        assert!((options.row.unwrap())(options.context, 0, 2, &mut out));
+        assert!(api::row_acceptable(&out, true, true), "the flag passes the real check");
+        out.flags
+    };
+    let set = options.set.unwrap();
+    set(options.context, 0, 0);
+    assert_eq!(volume(), api::ROW_NO_WRAP | api::ROW_DISABLED);
+    set(options.context, 0, 1);
+    assert_eq!(volume(), api::ROW_NO_WRAP);
+}

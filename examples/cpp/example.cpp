@@ -25,9 +25,10 @@
 
 // ANCHOR: settings
 // Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
-// 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
-// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
+// 100% in steps of 5, so its value runs 0..20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
@@ -75,14 +76,19 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out->label_count = 3;
         return true;
     case 2:
-        // 21 values shown as 0 + value * 5, then "%". It stops at both ends.
+        // 21 values shown as 0 + value * 5, then "%". It stops at both ends, and is gray while
+        // Enabled is Off: Purple-lib asks again after every change, so it follows at once.
         out->name = "Volume";
+        out->help = "Gray while Enabled is Off.";
         out->kind = PURPLELIB_ROW_NUMBERS;
         out->value_count = 21;
         out->first = 0;
         out->step = 5;
         out->suffix = "%";
         out->flags = PURPLELIB_ROW_NO_WRAP;
+        if (g_settings[0] == 0) {
+            out->flags |= PURPLELIB_ROW_DISABLED;
+        }
         return true;
     case 3:
         // 24 values named by value_text. A shows them as a list to pick from.

@@ -176,10 +176,11 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="c-plugin"><a class="header" href="#c-plugin">C++ plugin</a></h1>
-<p>A complete page: two labels rows, a numbers row (0% to 100% in steps of 5, stopping at the ends),
-a text row (the 24 Greek letters, which A shows as a list), an action row that opens a window, and
-a page row that opens a second, one-row page. It also adds a help topic for the page and a topic in
-the village and hub Help, and draws a preview beside the page while its help is closed.</p>
+<p>A complete page: two labels rows, a numbers row (0% to 100% in steps of 5, stopping at the ends,
+gray while Enabled is Off), a text row (the 24 Greek letters, which A shows as a list), an action
+row that opens a window, and a page row that opens a second, one-row page. It also adds a help topic
+for the page and a topic in the village and hub Help, and draws a preview beside the page while its
+help is closed.</p>
 <p>It builds like the C++ plugin template (<code>g++ -std=c++17</code>, no exceptions, no RTTI, no standard
 library). Purple-lib’s <code>verify</code> compiles it for the Switch with the template’s flags and checks that
 it defines <code>purplelib_on_register</code> and imports nothing.</p>
@@ -210,9 +211,10 @@ it defines <code>purplelib_on_register</code> and imports nothing.</p>
 
 // ANCHOR: settings
 // Enabled (Off/On) and Strength (Low/Medium/High) are labels rows. Volume is a numbers row, 0% to
-// 100% in steps of 5, so its value runs 0..20. Letter is a text row, an index into LETTERS. Row 4,
-// Window, is an action row and row 5, More, a page row: neither has a value. Sound (Off/On) is the
-// second page's only row. Purple-lib never stores a value: it asks `get` and calls `set`.
+// 100% in steps of 5, so its value runs 0..20, gray while Enabled is Off. Letter is a text row, an
+// index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
+// value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
+// `get` and calls `set`.
 volatile uint32_t g_settings[4] = {1, 2, 16, 0};
 volatile uint32_t g_sound = 1;
 volatile bool g_save_pending = false;
@@ -260,14 +262,19 @@ bool row(void *, uint32_t language, uint32_t index, PurpleLibOptionRow *out) {
         out-&gt;label_count = 3;
         return true;
     case 2:
-        // 21 values shown as 0 + value * 5, then "%". It stops at both ends.
+        // 21 values shown as 0 + value * 5, then "%". It stops at both ends, and is gray while
+        // Enabled is Off: Purple-lib asks again after every change, so it follows at once.
         out-&gt;name = "Volume";
+        out-&gt;help = "Gray while Enabled is Off.";
         out-&gt;kind = PURPLELIB_ROW_NUMBERS;
         out-&gt;value_count = 21;
         out-&gt;first = 0;
         out-&gt;step = 5;
         out-&gt;suffix = "%";
         out-&gt;flags = PURPLELIB_ROW_NO_WRAP;
+        if (g_settings[0] == 0) {
+            out-&gt;flags |= PURPLELIB_ROW_DISABLED;
+        }
         return true;
     case 3:
         // 24 values named by value_text. A shows them as a list to pick from.

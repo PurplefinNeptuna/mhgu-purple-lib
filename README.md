@@ -49,6 +49,9 @@ Some settings open a list of their values instead of stepping with Left and Righ
 can then describe the value under the cursor. A mod can also spread its settings over several
 pages: a row such as "More" opens the next page, and B brings you back to that row.
 
+A mod can gray out a setting that doesn't apply right now, often because of another setting. A on
+it plays the game's "can't" sound.
+
 Purple-lib's own text follows the game's language: English, French, Spanish, German, Italian,
 and Traditional and Simplified Chinese, and Korean with a Korean patch installed. Each mod's pages and topics are in the languages that mod
 supports.

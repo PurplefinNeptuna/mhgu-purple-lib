@@ -4,7 +4,7 @@
 binary change the log line `Mod Options shows grayed`. r32 works on MHGURecomp: disabled rows (`ROW_DISABLED`,
 `src/disabled.rs`), empty help lines and the grayed Mod Options with no mods. The last accepted build is r22,
 working on Eden and MHGURecomp 0.17.5 with its game actions on; its candidate stays in
-`build/purple-lib/candidates/r22/`. Purple-lib Tester (`mods/purple-lib-tester`, r16 for version 5),
+`build/purple-lib/candidates/r22/`. Purple-lib Tester (`mods/purple-lib-tester`, r21 for version 5),
 Please do Better
 (`mods/please-do-better`) and Damage Numbers (`mods/damage-numbers`, this workspace's version 4 user)
 are the clients and the examples to copy from.
@@ -52,7 +52,7 @@ Design, hooks and native detail are in `docs/worked/`: [Purple-lib: hooks and th
 ## Examples
 
 `examples/cpp/` (header and plugin source), `examples/rust/purplelib.rs` (bindings) and
-`examples/rust/example.rs` (plugin) register a six-row page (two labels rows, a numbers row, a
+`examples/rust/example.rs` (plugin) register a six-row page (two labels rows, a numbers row that is disabled while the first is Off, a
 text row that opens a picker list with help for its first and last values, an action row, a page
 row), the one-row page that page row opens, a page help topic and a two-page topic. Each function in `example.cpp`
 has a twin in `example.rs` with the same name, inputs and result. `purplelib.rs` cannot export

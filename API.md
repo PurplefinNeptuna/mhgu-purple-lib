@@ -320,11 +320,11 @@ text), 7 Traditional Chinese, 8 Simplified Chinese; anything else is English.
 
 ## Examples
 
-Two complete, built and tested examples add the same pages and help topics. The first page has two
-labels rows, a numbers row (0% to 100% in steps of 5, stopping at the ends), a text row (the 24
-Greek letters, which A shows as a list, with help lines for the first and last), an action row that
-opens a window, and a page row that opens a second, one-row page. There is a page help topic and a
-two-page topic in the village and hub Help. Each function in one has a twin of the same name.
+Two built and tested examples add the same pages and topics. The first page has two labels rows, a
+numbers row (0% to 100% in steps of 5, stopping at the ends, disabled while Enabled is Off), a text
+row (24 Greek letters shown as a list, with help lines for the first and last), an action row that
+opens a window, and a page row that opens a second, one-row page. It adds a page help topic and a
+two-page village and hub Help topic. Each function has a twin of the same name.
 
 - C++: [`examples/cpp/example.cpp`](examples/cpp/example.cpp) and the header
   [`examples/cpp/purplelib.h`](examples/cpp/purplelib.h) (also usable from C), written as the C++
