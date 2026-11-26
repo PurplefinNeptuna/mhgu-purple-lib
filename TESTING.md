@@ -1,6 +1,6 @@
 # Testing Purple-lib r34
 
-r34 changes picker lists (`PURPLELIB_ROW_LIST`): moving the cursor in the list now sets the value under it, as Left and Right do on a row, so a mod can show each choice at once. A keeps the value; B puts back the value from before the list opened. Everything else is r33's. Install Skin Loader r26 beside it, or Purple-lib Tester r21.
+r34 changes picker lists (`PURPLELIB_ROW_LIST`): moving the cursor in the list now sets the value under it, as Left and Right do on a row, so a mod can show each choice at once. A keeps the value; B puts back the value from before the list opened. Everything else is r33's. Install Skin Loader r26 beside it, or Purple-lib Tester r22.
 
 ## Steps
 
