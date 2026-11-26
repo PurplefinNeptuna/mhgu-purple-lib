@@ -526,5 +526,17 @@
     ],
     "user": "\"okay, tested the disabled, and empty help lines in recomp\"",
     "meaning": "Disabled rows and empty help lines work on MHGURecomp: the action row ran only once Mode turned it on, and the switch and mode changes reached the tester."
+  },
+  "runtime_r32_no_mods_recomp_2026_11_26": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-26 08:19)",
+    "installed": "purple_lib.nro 0c0a23bf3ba8dc24... (r32 candidate) alone: the only plugin NRO loaded",
+    "log": [
+      "[purple-lib] r32 loaded: 13 hooks; API version 5",
+      "[purple-lib] purplelib_on_register called in 0 mods",
+      "[purple-lib] no Mod Options registered; Mod Options shows greyed",
+      "[purple-lib] no Korean patch"
+    ],
+    "user": "\"okay, gray mod options works well\"",
+    "meaning": "With no client mod, Mod Options shows grayed with its help line and refuses A, as built since r24."
   }
 }
