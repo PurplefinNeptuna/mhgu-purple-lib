@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "READY_TO_DISTRIBUTE",
-  "reason": "American spelling in the log line, docs, book and comments; the runtime is otherwise r32's",
+  "status": "DEVELOPMENT",
+  "reason": "r34: picker lists set the value under the cursor, and B restores the old one",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r33",
+  "version": "r34",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r33.zip",
-  "runtime_test": "r33 has not run. See EVIDENCE.json.",
+  "archive": "purple-lib-r34-candidate.zip",
+  "runtime_test": "r34 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -94,7 +94,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r33.zip": {
+    "purple-lib-api-r34.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -191,7 +191,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r33: not built yet.",
+    "static_summary": "r34: not built yet.",
     "manual_summary": "r33 works on Eden (\"ran on eden, worked well\"); it is r32 with American spelling. r32 works on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp with Purple-lib Tester r19: long help lines wrap at a space, about 65 characters a row, 3 rows fit, and the game's own help lines are unchanged. r27 works on MHGURecomp with Purple-lib Tester r18 and r19. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
@@ -203,16 +203,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r33/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "ce39c1a3b8d7e1c3667d6d42bc19b2f75245133377b929ddc39c7f18afb04081"
+      "source": "build/purple-lib/candidates/r34/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r33/package/manifest.json",
-      "sha256": "0ec8f2781a9b8fd5213c30c1ab55f48997c21910a060b82fe8c1c138aeee6890"
+      "source": "build/purple-lib/candidates/r34/package/manifest.json",
+      "sha256": ""
     }
   },
-  "approval": {
-    "date": "2026-11-26",
-    "basis": "User approved release: \"yes, dont forget to update the docs and example to use all v5 features if needed\" (2026-11-26), after \"ran on eden, worked well\" with the installed purple_lib.nro ce39c1a3b8d7e1c3 (r33 candidate) on Eden"
-  }
+  "candidate": "build/purple-lib/candidates/r34/delivery",
+  "candidate_builder": "scripts/build.py"
 }
