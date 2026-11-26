@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "r34: picker lists set the value under the cursor, and B restores the old one",
   "publication": {
     "published": false,
@@ -11,7 +11,7 @@
   "runtime_platform": "switch",
   "version": "r34",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r34-candidate.zip",
+  "archive": "purple-lib-r34.zip",
   "runtime_test": "r34 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
@@ -204,13 +204,15 @@
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
       "source": "build/purple-lib/candidates/r34/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": ""
+      "sha256": "4a304b896b94e43ff459825ff2f315c483151c6812e4c0300819f2a0215549f2"
     },
     "manifest.json": {
       "source": "build/purple-lib/candidates/r34/package/manifest.json",
-      "sha256": ""
+      "sha256": "510fcc01bee72b5f22c888e8971d0ea0eff4e22c796653405c58c42f00f5247e"
     }
   },
-  "candidate": "build/purple-lib/candidates/r34/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-11-26",
+    "basis": "r34 ran on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27, the same NRO (4a304b89...); the tester: \"ok, both ran on eden, and all works well\", then \"promote it to ready to distribute\""
+  }
 }

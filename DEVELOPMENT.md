@@ -1,6 +1,6 @@
 # Purple-lib: development
 
-**Current state.** r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27:
+**Current state.** r34 is READY_TO_DISTRIBUTE in `build/purple-lib/releases/r34/` and unpublished. It works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27:
 picker lists set the value under the cursor as it moves, and B sets the value from before the list
 opened. It holds all of API version 5: picker lists with `value_help`, pages inside pages, disabled
 rows and help lines that wrap at a space. r33, READY_TO_DISTRIBUTE and never published, is archived
