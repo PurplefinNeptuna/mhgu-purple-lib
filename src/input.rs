@@ -40,7 +40,9 @@ pub extern "C" fn pad_move(pad: u32) {
         return;
     }
     for i in 0..PAD_RECORDS {
-        let Some(at) = pad.checked_add(PAD_FIRST + i * PAD_SIZE + PAD_INPUT) else { return };
+        let Some(at) = pad.checked_add(PAD_FIRST + i * PAD_SIZE + PAD_INPUT) else {
+            return;
+        };
         // Read-write (3) for the whole span, so a wrong pointer never faults the game.
         if permissions(at) == Some(3) && permissions(at + PAD_INPUT_BYTES as u32 - 1) == Some(3) {
             // SAFETY: checked writable above; the game's own pad records, rewritten each update.
@@ -70,7 +72,9 @@ pub extern "C" fn festa_pad_move(pad: u32) {
     }
     for view in VIEWS {
         let words = [VIEW_CUR, VIEW_PREV, VIEW_PRESSED, VIEW_RELEASED].map(|w| pad_word(view + w));
-        let [Some(cur), Some(prev), Some(pressed), Some(released)] = words else { continue };
+        let [Some(cur), Some(prev), Some(pressed), Some(released)] = words else {
+            continue;
+        };
         // SAFETY: checked read-write above; the game's own view words, rebuilt each update.
         unsafe {
             cur.write(0);
@@ -97,7 +101,9 @@ pub extern "C" fn town_pad(avatar: u32) {
         return call();
     }
     let words = [VIEW_CUR, VIEW_PREV, VIEW_PRESSED, VIEW_RELEASED].map(|w| pad_word(VIEWS[1] + w));
-    let [Some(a), Some(b), Some(c), Some(d)] = words else { return call() };
+    let [Some(a), Some(b), Some(c), Some(d)] = words else {
+        return call();
+    };
     let words = [a, b, c, d];
     // SAFETY: each word checked read-write above.
     let saved = words.map(|w| unsafe { w.replace(0) });

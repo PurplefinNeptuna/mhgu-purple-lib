@@ -5,8 +5,8 @@ use crate::platform;
 use core::ffi::c_void;
 use core::sync::atomic::{AtomicU32, Ordering};
 use forge::patch::Patch;
-use forge::sys::hook::{Hook, forge_hook_create};
-use purple_lib_core::install::{self, HookSpec, InstallError, LDR_PC, Platform};
+use forge::sys::hook::{forge_hook_create, Hook};
+use purple_lib_core::install::{self, HookSpec, InstallError, Platform, LDR_PC};
 use purple_lib_core::signatures::{HOOK_COUNT, SIGNATURES};
 use purple_lib_core::CHAINS;
 
@@ -46,7 +46,13 @@ impl Platform for ForgePlatform {
         }
         let mut original = core::ptr::null();
         // SAFETY: target is a signature-checked ARM entry whose displaced words passed `relocatable`.
-        let hook = unsafe { forge_hook_create(spec.target as *const c_void, spec.detour as *const c_void, &mut original) };
+        let hook = unsafe {
+            forge_hook_create(
+                spec.target as *const c_void,
+                spec.detour as *const c_void,
+                &mut original,
+            )
+        };
         let continuation = original as u32;
         if continuation == 0 || continuation & 3 != 0 || !platform::executable(continuation, 16) {
             return false;
@@ -89,16 +95,27 @@ pub fn install(base: u32, detours: &[u32; HOOK_COUNT]) -> Result<(), &'static st
         }
         // Hook entries and the functions the plugin only calls may carry another plugin's entry
         // hook; the build note, last, stays exact.
-        let chains = if i < HOOK_COUNT { CHAINS[i] } else { i + 1 < SIGNATURES.len() };
+        let chains = if i < HOOK_COUNT {
+            CHAINS[i]
+        } else {
+            i + 1 < SIGNATURES.len()
+        };
         if !install::window_matches(|at| platform::byte(base + offset + at), &bytes, chains) {
             return Err("Inactive: build or code signature mismatch");
         }
     }
     let specs: [HookSpec; HOOK_COUNT] = core::array::from_fn(|i| {
         let target = base + SIGNATURES[i].0;
-        HookSpec { target, detour: detours[i], expected: [platform::word(target), platform::word(target + 4)], chains: CHAINS[i] }
+        HookSpec {
+            target,
+            detour: detours[i],
+            expected: [platform::word(target), platform::word(target + 4)],
+            chains: CHAINS[i],
+        }
     });
-    let mut forge_platform = ForgePlatform { snapshots: [const { None }; HOOK_COUNT] };
+    let mut forge_platform = ForgePlatform {
+        snapshots: [const { None }; HOOK_COUNT],
+    };
     // Forge calls onInit from sApp_run before the game's own update starts, so no menu exists
     // yet. No hot install or removal is exposed.
     let result = install::install(&mut forge_platform, &specs);

@@ -71,7 +71,11 @@ pub fn set_text_wrap(setter: u32, holder: u32, value: u32) {
 /// `0x55d2b4(manager cell, index)` then `0x65cb3c(manager, slot)`: a UI object.
 pub fn ui_object(cell: u32, index: u32, slot: u32) -> u32 {
     let manager = unsafe { native!(UI_MANAGER, fn(u32, u32) -> u32)(cell, index) };
-    if manager == 0 { 0 } else { unsafe { native!(UI_OBJECT, fn(u32, u32) -> u32)(manager, slot) } }
+    if manager == 0 {
+        0
+    } else {
+        unsafe { native!(UI_OBJECT, fn(u32, u32) -> u32)(manager, slot) }
+    }
 }
 /// Open the game's help screen on `category` (`0xffff`: its topic grid).
 pub fn help_open(category: u32, topic: u32) {
@@ -98,7 +102,11 @@ pub fn guide_layout(guide: u32, preset: u32, flags: u32) {
 }
 /// The help button's guide icon: (−) or, when the game's setting swaps it, (+).
 pub fn help_icon() -> u32 {
-    if help_button() == HELP_BUTTON_START { ICON_PLUS } else { ICON_MINUS }
+    if help_button() == HELP_BUTTON_START {
+        ICON_PLUS
+    } else {
+        ICON_MINUS
+    }
 }
 /// ForGame's update (slot 0x4c), which runs the base update.
 pub fn forgame_update(window: u32) {

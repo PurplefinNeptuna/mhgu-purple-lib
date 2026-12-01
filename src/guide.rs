@@ -8,7 +8,11 @@ use purple_lib_core::text::GUIDE_HELP;
 /// The button guide, when it exists.
 fn guide() -> Option<u32> {
     let cell = word(base() + GUIDE_CELL);
-    let guide = if cell == 0 { 0 } else { native::ui_object(cell, 0, GUIDE_OBJECT) };
+    let guide = if cell == 0 {
+        0
+    } else {
+        native::ui_object(cell, 0, GUIDE_OBJECT)
+    };
     (guide != 0).then_some(guide)
 }
 fn our_label(text: u32) -> bool {
@@ -43,7 +47,9 @@ pub fn guide_sync(want: &[(u32, *const c_char)]) {
         if slots.contains(&(icon, label as u32)) {
             continue;
         }
-        let Some(free) = slots.iter_mut().find(|s| s.0 == GUIDE_FREE) else { return };
+        let Some(free) = slots.iter_mut().find(|s| s.0 == GUIDE_FREE) else {
+            return;
+        };
         native::guide_add(icon, label);
         *free = (icon, label as u32);
     }

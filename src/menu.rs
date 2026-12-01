@@ -56,7 +56,11 @@ fn sizer(hook: usize, menu: u32, index: u32) -> u32 {
     }
     let (rows, help) = (word(menu + SUB_COUNT), word(menu + SUB_HELP_COUNT));
     if !submenu_has_room(rows, help) {
-        EVENTS.push(Event::NoRoom { menu: menu_code(kind), rows: rows.min(255) as u8, help: help.min(255) as u8 });
+        EVENTS.push(Event::NoRoom {
+            menu: menu_code(kind),
+            rows: rows.min(255) as u8,
+            help: help.min(255) as u8,
+        });
         return has;
     }
     native::submenu_rows(menu, SUBMENU_ROWS_SHOWN);
@@ -73,8 +77,8 @@ pub extern "C" fn quest_sizer(menu: u32, index: u32) -> u32 {
 /// the top list shows it (enabled byte, text, help entry), row 1 Mod Options with help flag 0xff,
 /// whose line `submenu_help` writes. Row 1 is enabled only when a set passed the check. A on a
 /// disabled row plays tone 3 and never calls the runner: `0x66fc30` asks slot 0x98 `0x66fdf8`, which
-/// returns the enabled byte. The submenu draw loop `0x62c4d4` reads the same byte for each row. The top list's help array is written for every top row by the
-/// game's fill, so the top count bounds both.
+/// returns the enabled byte. The submenu draw loop `0x62c4d4` reads the same byte for each row. The top
+/// list's help array is written for every top row by the game's fill, so the top count bounds both.
 fn fill(hook: usize, menu: u32) {
     call_original!(hook, fn(u32), menu);
     if !installed() || options_menu(menu).is_none() {
@@ -82,7 +86,11 @@ fn fill(hook: usize, menu: u32) {
     }
     let (rows, help, top) = (word(menu + SUB_ROWS), word(menu + SUB_HELP), word(menu + MENU_TOP));
     let (top_rows, top_help) = (word(menu + TOP_ROWS), word(menu + TOP_HELP));
-    if rows == 0 || help == 0 || top_rows == 0 || top_help == 0 || top >= word(menu + TOP_COUNT)
+    if rows == 0
+        || help == 0
+        || top_rows == 0
+        || top_help == 0
+        || top >= word(menu + TOP_COUNT)
         || !submenu_has_room(word(menu + SUB_COUNT), word(menu + SUB_HELP_COUNT))
     {
         return;
@@ -109,9 +117,17 @@ pub extern "C" fn submenu_help(menu: u32) {
     if !installed() || options_menu(menu).is_none() || word(menu + MENU_LEVEL) != 1 {
         return;
     }
-    let index = submenu_index(byte(menu + SUB_CURSOR_ROW), byte(menu + SUB_CURSOR_PAGE), half(menu + SUB_CURSOR_PER_PAGE));
+    let index = submenu_index(
+        byte(menu + SUB_CURSOR_ROW),
+        byte(menu + SUB_CURSOR_PAGE),
+        half(menu + SUB_CURSOR_PER_PAGE),
+    );
     if index == ROW_MOD_OPTIONS {
-        let line = if window::available() { MOD_OPTIONS_HELP } else { NO_MOD_OPTIONS_HELP };
+        let line = if window::available() {
+            MOD_OPTIONS_HELP
+        } else {
+            NO_MOD_OPTIONS_HELP
+        };
         native::help_line(line[language()]);
     }
 }
@@ -122,7 +138,9 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
     if ACTIVE.load(Ordering::Acquire) && word(menu + MENU_STEP) == 0 {
         let mods = active() && options_menu(menu).is_some() && word(menu + MENU_ROW) == ROW_MOD_OPTIONS;
         if !window::prepare(menu, mods) && mods {
-            EVENTS.push(Event::Foreign { menu: menu_code(menu_of(menu)) });
+            EVENTS.push(Event::Foreign {
+                menu: menu_code(menu_of(menu)),
+            });
         }
     }
     let result = call_original!(OPTIONS_RUNNER, fn(u32) -> u32, menu);

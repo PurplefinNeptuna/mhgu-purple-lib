@@ -32,7 +32,8 @@ static STORAGE: Shared = Shared(UnsafeCell::new(Storage {
 /// Native topic count per category once its copy is published; 0xff for a category left alone.
 static NATIVE: [AtomicU8; CATEGORIES] = [const { AtomicU8::new(0xff) }; CATEGORIES];
 /// Per category, the registry index of each added topic in array order.
-static ADDED: [[AtomicU8; MAX_TOPICS]; CATEGORIES] = [const { [const { AtomicU8::new(0xff) }; MAX_TOPICS] }; CATEGORIES];
+static ADDED: [[AtomicU8; MAX_TOPICS]; CATEGORIES] =
+    [const { [const { AtomicU8::new(0xff) }; MAX_TOPICS] }; CATEGORIES];
 
 /// The record and topic array of the set help that is open. Written only by `open_set_help` before
 /// the table word points at it, on the game's thread.
@@ -43,7 +44,10 @@ struct SetStorage {
 struct SetShared(UnsafeCell<SetStorage>);
 // SAFETY: see above.
 unsafe impl Sync for SetShared {}
-static SET_STORAGE: SetShared = SetShared(UnsafeCell::new(SetStorage { record: [0; 3], topics: [0; MAX_TOPICS_A_SET * 4] }));
+static SET_STORAGE: SetShared = SetShared(UnsafeCell::new(SetStorage {
+    record: [0; 3],
+    topics: [0; MAX_TOPICS_A_SET * 4],
+}));
 /// The set whose help is open: its registry index + 1, or 0; the table word it replaced; and the set
 /// help registry index of each topic in array order.
 static SET_OPEN: AtomicU32 = AtomicU32::new(0);
@@ -53,7 +57,11 @@ static SET_TOPIC: [AtomicU8; MAX_TOPICS_A_SET] = [const { AtomicU8::new(0xff) };
 /// The help screen object, or 0.
 fn help_object() -> u32 {
     let cell = word(base() + GUIDE_CELL);
-    if cell == 0 { 0 } else { native::ui_object(cell, 0, HELP_OBJECT) }
+    if cell == 0 {
+        0
+    } else {
+        native::ui_object(cell, 0, HELP_OBJECT)
+    }
 }
 fn help_is_open() -> bool {
     let help = help_object();
@@ -132,7 +140,10 @@ pub fn help_set() -> Option<usize> {
     SET_OPEN.load(Ordering::Acquire).checked_sub(1).map(|set| set as usize)
 }
 fn restore_set_help() {
-    write_word(base() + HELP_TABLE + SET_HELP_CATEGORY * 4, SET_REPLACED.load(Ordering::Relaxed));
+    write_word(
+        base() + HELP_TABLE + SET_HELP_CATEGORY * 4,
+        SET_REPLACED.load(Ordering::Relaxed),
+    );
     SET_OPEN.store(0, Ordering::Release);
 }
 
@@ -160,7 +171,9 @@ fn added(category: u32, index: usize) -> Option<(usize, Help)> {
     if native == 0xff || index < native as usize {
         return None;
     }
-    let number = ADDED[category as usize].get(index - native as usize)?.load(Ordering::Relaxed);
+    let number = ADDED[category as usize]
+        .get(index - native as usize)?
+        .load(Ordering::Relaxed);
     Some((number as usize, registry::HELP.get(number as usize)?))
 }
 
@@ -222,7 +235,12 @@ pub fn install(out: &mut [Option<Installed>; CATEGORIES]) -> Result<(), &'static
         copy[2] = words.as_ptr() as u32;
         NATIVE[category].store(native as u8, Ordering::Release);
         write_word(slot, copy.as_ptr() as u32);
-        out[category] = Some(Installed { category: category as u8, native: native as u8, added: added as u8, dropped: dropped as u8 });
+        out[category] = Some(Installed {
+            category: category as u8,
+            native: native as u8,
+            added: added as u8,
+            dropped: dropped as u8,
+        });
     }
     Ok(())
 }
@@ -257,10 +275,16 @@ pub extern "C" fn grid_fill(help: u32) {
         return;
     }
     let category = word(help + HELP_CATEGORY);
-    let (page, columns, rows) = (half(help + HELP_GRID_PAGE), byte(help + HELP_GRID_COLUMNS), byte(help + HELP_GRID_ROWS));
+    let (page, columns, rows) = (
+        half(help + HELP_GRID_PAGE),
+        byte(help + HELP_GRID_COLUMNS),
+        byte(help + HELP_GRID_ROWS),
+    );
     let shown = (columns as usize * rows as usize).min(8);
     for slot in 0..shown {
-        let Some((_, topic)) = any_added(category, help::panel_topic(page, slot, columns, rows)) else { continue };
+        let Some((_, topic)) = any_added(category, help::panel_topic(page, slot, columns, rows)) else {
+            continue;
+        };
         let panel = word(help + HELP_PANELS + slot as u32 * 4);
         let title = (topic.title.unwrap())(topic.context, registry::language());
         if panel != 0 && !title.is_null() && word(panel + PANEL_STATE) != PANEL_HIDDEN {
@@ -275,10 +299,15 @@ pub extern "C" fn page_draw(help: u32) {
     if !active() {
         return;
     }
-    let Some((_, topic)) = any_added(word(help + HELP_CATEGORY), cursor_topic(help)) else { return };
+    let Some((_, topic)) = any_added(word(help + HELP_CATEGORY), cursor_topic(help)) else {
+        return;
+    };
     let language = registry::language();
     let page = (half(help + HELP_PAGE_INDEX) as u32).min(topic.page_count - 1);
-    let (title, body) = ((topic.title.unwrap())(topic.context, language), (topic.page.unwrap())(topic.context, language, page));
+    let (title, body) = (
+        (topic.title.unwrap())(topic.context, language),
+        (topic.page.unwrap())(topic.context, language, page),
+    );
     if !title.is_null() {
         native::text_set(help, HELP_TITLE_INSTANCE, HELP_TITLE_PART, title);
     }
@@ -298,7 +327,10 @@ pub extern "C" fn mode_switch(help: u32, mode: u32, force: u32) {
     let set = SET_OPEN.load(Ordering::Acquire);
     if set != 0 && category == SET_HELP_CATEGORY {
         // The switch set the caption to the category's name (`0x5ab338`): the set's title instead.
-        if let Some((_, options)) = (0..registry::shown_sets()).filter_map(registry::shown).find(|&(i, _)| i == set as usize - 1) {
+        if let Some((_, options)) = (0..registry::shown_sets())
+            .filter_map(registry::shown)
+            .find(|&(i, _)| i == set as usize - 1)
+        {
             let title = (options.title.unwrap())(options.context, registry::language());
             if !title.is_null() {
                 native::caption(title);

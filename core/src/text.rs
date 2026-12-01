@@ -53,12 +53,18 @@ pub fn korean_patch(m: &mut impl Memory, table: u32) -> Patch {
     if table == 0 {
         return Patch::NotLoaded;
     }
-    let Some(count) = m.word(table.wrapping_add(MESSAGE_COUNT)) else { return Patch::Unreadable };
-    let Some(strings) = m.word(table.wrapping_add(MESSAGE_STRINGS)) else { return Patch::Unreadable };
+    let Some(count) = m.word(table.wrapping_add(MESSAGE_COUNT)) else {
+        return Patch::Unreadable;
+    };
+    let Some(strings) = m.word(table.wrapping_add(MESSAGE_STRINGS)) else {
+        return Patch::Unreadable;
+    };
     if count <= KOREAN_PROBE {
         return Patch::Unreadable;
     }
-    let Some(text) = m.word(strings.wrapping_add(KOREAN_PROBE * 4)) else { return Patch::Unreadable };
+    let Some(text) = m.word(strings.wrapping_add(KOREAN_PROBE * 4)) else {
+        return Patch::Unreadable;
+    };
     let mut bytes = [0u8; PROBE_BYTES as usize];
     let mut len = 0;
     // A byte at a time: the string may end near the end of a mapping.
@@ -71,12 +77,24 @@ pub fn korean_patch(m: &mut impl Memory, table: u32) -> Patch {
     // A string cut at PROBE_BYTES keeps its whole characters.
     let valid = core::str::from_utf8(&bytes[..len])
         .unwrap_or_else(|e| core::str::from_utf8(&bytes[..e.valid_up_to()]).unwrap_or_default());
-    if valid.chars().any(|c| ('\u{ac00}'..='\u{d7a3}').contains(&c)) { Patch::Korean } else { Patch::NotKorean }
+    if valid.chars().any(|c| ('\u{ac00}'..='\u{d7a3}').contains(&c)) {
+        Patch::Korean
+    } else {
+        Patch::NotKorean
+    }
 }
 
 /// The submenu row that opens Mod Options.
-pub static MOD_OPTIONS: [&CStr; LANGUAGES] =
-    [c"Mod Options", c"Options de Mod", c"Opciones de Mod", c"Mod-Optionen", c"Opzioni Mod", c"Mod選項", c"Mod选项", c"Mod 옵션"];
+pub static MOD_OPTIONS: [&CStr; LANGUAGES] = [
+    c"Mod Options",
+    c"Options de Mod",
+    c"Opciones de Mod",
+    c"Mod-Optionen",
+    c"Opzioni Mod",
+    c"Mod選項",
+    c"Mod选项",
+    c"Mod 옵션",
+];
 
 /// Its help-bar line.
 pub static MOD_OPTIONS_HELP: [&CStr; LANGUAGES] = [
@@ -104,8 +122,16 @@ pub static NO_MOD_OPTIONS_HELP: [&CStr; LANGUAGES] = [
 ];
 
 /// Button guide label while the set on screen has its own help: the help button opens it.
-pub static GUIDE_HELP: [&CStr; LANGUAGES] =
-    [c"Mod Help", c"Aide Mod", c"Ayuda Mod", c"Mod-Hilfe", c"Guida Mod", c"Mod說明", c"Mod说明", c"Mod 도움말"];
+pub static GUIDE_HELP: [&CStr; LANGUAGES] = [
+    c"Mod Help",
+    c"Aide Mod",
+    c"Ayuda Mod",
+    c"Mod-Hilfe",
+    c"Guida Mod",
+    c"Mod說明",
+    c"Mod说明",
+    c"Mod 도움말",
+];
 
 /// Display width as the help bar counts it, roughly: a CJK character is two columns.
 pub fn columns(text: &str) -> usize {

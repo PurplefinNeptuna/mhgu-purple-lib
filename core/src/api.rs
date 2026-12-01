@@ -218,7 +218,11 @@ pub unsafe fn read_record<T: Copy>(record: *const T, minimum: usize) -> Option<T
     let mut out = core::mem::MaybeUninit::<T>::zeroed();
     // SAFETY: `size` readable bytes at `record`, and no more than `T` is written.
     unsafe {
-        core::ptr::copy_nonoverlapping(record.cast::<u8>(), out.as_mut_ptr().cast::<u8>(), size.min(core::mem::size_of::<T>()));
+        core::ptr::copy_nonoverlapping(
+            record.cast::<u8>(),
+            out.as_mut_ptr().cast::<u8>(),
+            size.min(core::mem::size_of::<T>()),
+        );
         Some(out.assume_init())
     }
 }
@@ -381,7 +385,9 @@ impl<T: Copy, const N: usize> Registry<T, N> {
         }
     }
     pub fn passed(&self, index: usize) -> bool {
-        self.passed.get(index).is_some_and(|passed| passed.load(Ordering::Acquire))
+        self.passed
+            .get(index)
+            .is_some_and(|passed| passed.load(Ordering::Acquire))
     }
     /// Close registration; later `add` calls are refused.
     pub fn freeze(&self) {

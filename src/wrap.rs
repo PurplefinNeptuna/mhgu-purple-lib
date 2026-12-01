@@ -22,7 +22,12 @@ static SEEN_VTABLE: AtomicU32 = AtomicU32::new(0);
 pub enum Found {
     /// The help bar's class index in `HELP_BARS`, the text holder's class index in `CLASSES`, and
     /// its AutoWrap and AutoScale from before.
-    Text { bar: u32, class: u32, wrap: u32, scale: u32 },
+    Text {
+        bar: u32,
+        class: u32,
+        wrap: u32,
+        scale: u32,
+    },
     /// The step that failed: 1 the help bar (no object, or no help bar class: `seen_vtable` names it),
     /// 2 its GUI or instance table, 3 the instance, 4 the part, 5 a holder that is no text class.
     Missing(u32),
@@ -32,13 +37,23 @@ pub const CLASSES: [&str; 4] = ["cGUIObjMessage", "cGUIObjText", "cGUIInstMessag
 
 fn pack(found: Found) -> u32 {
     match found {
-        Found::Text { bar, class, wrap, scale } => 1 << 31 | bar << 16 | class << 8 | wrap << 4 | scale,
+        Found::Text {
+            bar,
+            class,
+            wrap,
+            scale,
+        } => 1 << 31 | bar << 16 | class << 8 | wrap << 4 | scale,
         Found::Missing(step) => 1 << 30 | step,
     }
 }
 fn unpack(word: u32) -> Option<Found> {
     if word & 1 << 31 != 0 {
-        Some(Found::Text { bar: word >> 16 & 0xff, class: word >> 8 & 0xff, wrap: word >> 4 & 0xf, scale: word & 1 })
+        Some(Found::Text {
+            bar: word >> 16 & 0xff,
+            class: word >> 8 & 0xff,
+            wrap: word >> 4 & 0xf,
+            scale: word & 1,
+        })
     } else if word & 1 << 30 != 0 {
         Some(Found::Missing(word & 0xff))
     } else {
@@ -48,17 +63,27 @@ fn unpack(word: u32) -> Option<Found> {
 
 /// A word at `address` when it is readable, else 0.
 fn read(address: u32) -> u32 {
-    if address != 0 && readable(address, 4) { word(address) } else { 0 }
+    if address != 0 && readable(address, 4) {
+        word(address)
+    } else {
+        0
+    }
 }
 
 /// The help bar's text holder: its address, accessors, help bar class index and holder class
 /// index, or the step that failed.
 fn find() -> Result<(u32, Accessors, u32, u32), u32> {
     let cell = read(base() + GUIDE_CELL);
-    let object = if cell == 0 { 0 } else { native::ui_object(cell, 0, HELP_BAR_OBJECT) };
+    let object = if cell == 0 {
+        0
+    } else {
+        native::ui_object(cell, 0, HELP_BAR_OBJECT)
+    };
     let vtable = read(object).wrapping_sub(base());
     SEEN_VTABLE.store(if object == 0 { 0 } else { vtable }, Ordering::Relaxed);
-    let Some(bar) = help_bar(vtable).filter(|_| object != 0) else { return Err(1) };
+    let Some(bar) = help_bar(vtable).filter(|_| object != 0) else {
+        return Err(1);
+    };
     let bar_index = HELP_BARS.iter().position(|b| *b == bar).unwrap_or(0) as u32;
     let gui = read(object + UI_GUI);
     let table = read(gui + GUI_INSTANCES);
@@ -82,7 +107,9 @@ fn find() -> Result<(u32, Accessors, u32, u32), u32> {
         }
     };
     let vtable = read(holder).wrapping_sub(base());
-    let Some((accessors, name)) = accessors(vtable) else { return Err(5) };
+    let Some((accessors, name)) = accessors(vtable) else {
+        return Err(5);
+    };
     let class = CLASSES.iter().position(|&c| c == name).unwrap_or(0) as u32;
     Ok((holder, accessors, bar_index, class))
 }
@@ -96,7 +123,12 @@ pub fn enable() {
             SAVED_WRAP.store(wrap, Ordering::Relaxed);
             TARGET.store(holder, Ordering::Relaxed);
             native::set_text_wrap(accessors.set_wrap, holder, WRAP_ON);
-            Found::Text { bar, class, wrap, scale }
+            Found::Text {
+                bar,
+                class,
+                wrap,
+                scale,
+            }
         }
         Err(step) => Found::Missing(step),
     };

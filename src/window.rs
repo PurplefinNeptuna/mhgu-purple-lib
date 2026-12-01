@@ -7,20 +7,20 @@
 //! value the row had when A was pressed. Numbers and text rows, and labels rows of more than 16
 //! labels, are shown as three labels around the mod's value (`values`). A on a row with
 //! `ROW_LIST` shows its values as a list instead (`picker`).
-use crate::native::{self, base};
-use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
 use crate::guide::guide_sync;
+use crate::native::{self, base};
 use crate::navigation::{self, current, row_at, show, Back};
+use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
 use crate::rows::{self, changed, value_of, value_text};
-use crate::{disabled, help, picker, registry};
 use crate::EVENTS;
-use purple_lib_core::events::Event;
+use crate::{disabled, help, picker, registry};
 use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use purple_lib_core::api::{Options, ROW_DISABLED};
+use purple_lib_core::events::Event;
 use purple_lib_core::pages;
-use purple_lib_core::values::{self, Shape, Step};
 use purple_lib_core::text::{self, GUIDE_HELP, MOD_OPTIONS, MOD_OPTIONS_HELP};
+use purple_lib_core::values::{self, Shape, Step};
 use purple_lib_core::{menu::*, pad::*, window::*};
 
 const WORDS: usize = VTABLE_HEADER_WORDS + VTABLE_WORDS;
@@ -49,7 +49,10 @@ pub fn build() -> Result<(), &'static str> {
     if !readable(source, (WORDS * 4) as u32) {
         return Err("Inactive: Options window vtable unreadable");
     }
-    if FORGAME_SLOTS.iter().any(|&(slot, offset)| word(forgame() + slot) != base() + offset) {
+    if FORGAME_SLOTS
+        .iter()
+        .any(|&(slot, offset)| word(forgame() + slot) != base() + offset)
+    {
         return Err("Inactive: Options window vtable differs");
     }
     // SAFETY: called before any hook is installed, so nothing reads the table during this write.
@@ -58,7 +61,10 @@ pub fn build() -> Result<(), &'static str> {
         *slot = word(source + i as u32 * 4);
     }
     let replace: [(u32, u32); 9] = [
-        (purple_lib_core::disabled::SLOT_UPDATE, disabled::update as *const () as u32),
+        (
+            purple_lib_core::disabled::SLOT_UPDATE,
+            disabled::update as *const () as u32,
+        ),
         (SLOT_COUNT, v_count as *const () as u32),
         (SLOT_TITLE, v_title as *const () as u32),
         (SLOT_DESCRIBE, v_describe as *const () as u32),
@@ -88,7 +94,11 @@ pub fn available() -> bool {
 /// The start menu's Options window, when its vtable is ForGame's or our copy.
 fn window(menu: u32) -> Option<u32> {
     let objects = word(menu + MENU_OBJECTS);
-    let window = if objects == 0 { 0 } else { word(objects + OPTION_WINDOW * 4) };
+    let window = if objects == 0 {
+        0
+    } else {
+        word(objects + OPTION_WINDOW * 4)
+    };
     (window != 0 && [forgame(), ours()].contains(&word(window))).then_some(window)
 }
 
@@ -149,7 +159,11 @@ pub extern "C" fn purplelib_help_shown(options: *const Options) -> bool {
 /// The row under the cursor (0-based, across pages) while that set is on screen, else -1.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_options_row(options: *const Options) -> i32 {
-    if on_screen(options) { CURSOR.load(Ordering::Acquire) as i32 } else { -1 }
+    if on_screen(options) {
+        CURSOR.load(Ordering::Acquire) as i32
+    } else {
+        -1
+    }
 }
 
 /// After the window closed (from `forge_onUpdate`): `closed` for every set changed while it was open.
@@ -170,7 +184,11 @@ extern "C" fn v_count(_this: u32) -> u32 {
     if picker::picking().is_some() {
         return picker::count();
     }
-    if navigation::in_set() { current().map_or(0, |(_, o)| o.row_count) } else { registry::shown_sets() as u32 }
+    if navigation::in_set() {
+        current().map_or(0, |(_, o)| o.row_count)
+    } else {
+        registry::shown_sets() as u32
+    }
 }
 
 /// The game's text setter `strlen`s the title, so a null from the mod becomes an empty title.
@@ -181,8 +199,14 @@ extern "C" fn v_title(_this: u32) -> *const u8 {
     if !navigation::in_set() {
         return MOD_OPTIONS[text::language_index(registry::language())].as_ptr().cast();
     }
-    let title = current().map_or(core::ptr::null(), |(_, o)| (o.title.unwrap())(o.context, registry::language()));
-    if title.is_null() { c"".as_ptr().cast() } else { title.cast() }
+    let title = current().map_or(core::ptr::null(), |(_, o)| {
+        (o.title.unwrap())(o.context, registry::language())
+    });
+    if title.is_null() {
+        c"".as_ptr().cast()
+    } else {
+        title.cast()
+    }
 }
 
 /// Fill the caller's row record, kind 8 (`label[value]`). A labels row of up to 16 labels gives the
@@ -199,8 +223,12 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
         list_row(record, page, row);
         return;
     }
-    let Some((set, options, index, shape)) = row_at(page, row) else { return };
-    let Some(described) = registry::row(&options, index) else { return };
+    let Some((set, options, index, shape)) = row_at(page, row) else {
+        return;
+    };
+    let Some(described) = registry::row(&options, index) else {
+        return;
+    };
     // A page row whose child was refused is left blank, as a row whose shape changed.
     if Shape::of(&described) != shape || shape.page() && registry::child_of(set, index).is_none() {
         return;
@@ -210,7 +238,11 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
     write_word(record + RECORD_KIND, KIND_LABELS);
     if shape.no_value() {
         // One label, the text on the right, and nothing to step: A never reaches editing.
-        let text = if described.label_count == 1 { unsafe { *described.labels } } else { c"".as_ptr() };
+        let text = if described.label_count == 1 {
+            unsafe { *described.labels }
+        } else {
+            c"".as_ptr()
+        };
         write_byte(record + RECORD_WRAP, 0);
         write_half(record + RECORD_MIN, 0);
         write_half(record + RECORD_MAX, 0);
@@ -243,7 +275,9 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
 
 /// A list row: the set's title, drawn as an action row (one empty label, nothing to step).
 fn list_row(record: u32, page: u32, row: u32) {
-    let Some((_, options)) = registry::shown(pages::row_index(page, row)) else { return };
+    let Some((_, options)) = registry::shown(pages::row_index(page, row)) else {
+        return;
+    };
     let title = (options.title.unwrap())(options.context, registry::language());
     action_record(record, if title.is_null() { c"".as_ptr() } else { title } as u32);
 }
@@ -264,7 +298,9 @@ extern "C" fn v_get(_this: u32, page: u32, row: u32) -> u32 {
     if picker::picking().is_some() {
         return 0;
     }
-    let Some((_, options, index, shape)) = row_at(page, row) else { return 0 };
+    let Some((_, options, index, shape)) = row_at(page, row) else {
+        return 0;
+    };
     if shape.no_value() {
         0
     } else if shape.long_at(index as usize) {
@@ -281,7 +317,9 @@ extern "C" fn v_set(_this: u32, page: u32, row: u32, _record: u32, value: u32) {
     if picker::picking().is_some() {
         return;
     }
-    let Some((set, options, index, shape)) = row_at(page, row) else { return };
+    let Some((set, options, index, shape)) = row_at(page, row) else {
+        return;
+    };
     if shape.no_value() {
         return;
     }
@@ -323,7 +361,9 @@ extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
         }
         return;
     }
-    let Some((set, options, index, shape)) = row_at(page, row) else { return };
+    let Some((set, options, index, shape)) = row_at(page, row) else {
+        return;
+    };
     if shape.list {
         browse(this);
         picker::open(this, &options, index, shape);
@@ -345,7 +385,10 @@ extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
         return;
     }
     browse(this);
-    EVENTS.push(Event::Action { set: set as u8, row: index as u8 });
+    EVENTS.push(Event::Action {
+        set: set as u8,
+        row: index as u8,
+    });
 }
 
 /// Leave editing as `0x5e5bc4`..`0x5e5c00` does: the cursor's browsing mode, state 1, the dirty bit.
@@ -388,7 +431,9 @@ extern "C" fn v_redraw(this: u32) {
         native::help_line(MOD_OPTIONS_HELP[text::language_index(registry::language())]);
         return;
     }
-    let Some((_, options, index, _)) = row_at(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32) else { return };
+    let Some((_, options, index, _)) = row_at(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32) else {
+        return;
+    };
     // The base redraw leaves the bar as it was, so a row with no help line writes an empty one;
     // otherwise the previous row's line would stay.
     match registry::row(&options, index) {
@@ -471,7 +516,9 @@ fn remember(page: u32, row: u32) {
 /// A held Left or Right on the edited row: one step on each of the game's repeat bits that is not
 /// this frame's press, applied as the base update applies a press (set, redraw bit, step tone).
 fn hold(this: u32, page: u32, row: u32, pressed: u32, repeat: u32) {
-    let Some((set, options, index, shape)) = row_at(page, row) else { return };
+    let Some((set, options, index, shape)) = row_at(page, row) else {
+        return;
+    };
     if shape.no_value() {
         return;
     }

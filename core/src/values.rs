@@ -145,8 +145,8 @@ pub fn number_text(first: i32, step: i32, value: u32, suffix: &[u8], out: &mut [
 }
 
 /// A row as checked at the first update: its kind (`api::ROW_*`), how many values it has (1 for an
-/// action row), whether it wraps and whether A shows its values as a list (`api::ROW_LIST`). Later calls must describe the same shape, or the row is drawn
-/// blank.
+/// action row), whether it wraps and whether A shows its values as a list (`api::ROW_LIST`). Later
+/// calls must describe the same shape, or the row is drawn blank.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shape {
     pub kind: u32,
@@ -170,7 +170,12 @@ impl Shape {
         self.action() || self.page()
     }
     pub fn of(row: &crate::api::OptionRow) -> Shape {
-        Shape { kind: row.kind, count: row.values(), wraps: row.wraps(), list: row.flags & crate::api::ROW_LIST != 0 }
+        Shape {
+            kind: row.kind,
+            count: row.values(),
+            wraps: row.wraps(),
+            list: row.flags & crate::api::ROW_LIST != 0,
+        }
     }
     /// Labels rows of up to 16 labels keep the window's own value; the others use the three-label
     /// window.
@@ -188,7 +193,10 @@ impl Shape {
         self.long() || (self.kind == crate::api::ROW_LABELS && crate::pages::POPUP_ROWS.contains(&index))
     }
     pub fn range(self) -> Range {
-        Range { count: self.count, wraps: self.wraps }
+        Range {
+            count: self.count,
+            wraps: self.wraps,
+        }
     }
     /// One word, never 0 for a real shape: count in bits 0..16, kind in 16..19, wrap in bit 19,
     /// list in bit 20.
@@ -197,7 +205,12 @@ impl Shape {
     }
     pub fn unpack(word: u32) -> Option<Shape> {
         let kind = word >> 16 & 7;
-        let shape = Shape { kind, count: word & 0xffff, wraps: word >> 19 & 1 != 0, list: word >> 20 & 1 != 0 };
+        let shape = Shape {
+            kind,
+            count: word & 0xffff,
+            wraps: word >> 19 & 1 != 0,
+            list: word >> 20 & 1 != 0,
+        };
         (shape.count >= 1).then_some(shape)
     }
 }

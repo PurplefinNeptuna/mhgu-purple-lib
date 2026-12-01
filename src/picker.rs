@@ -7,11 +7,11 @@ use crate::native;
 use crate::registry;
 use crate::window;
 use crate::{navigation, rows};
+use core::cell::UnsafeCell;
+use core::ffi::CStr;
 use core::sync::atomic::{AtomicU32, Ordering};
 use purple_lib_core::api::{OptionRow, Options};
 use purple_lib_core::pages;
-use core::cell::UnsafeCell;
-use core::ffi::CStr;
 use purple_lib_core::values::{self, Shape, HELP_BYTES};
 
 /// The set row the list is for, plus 1; 0 while no list is on screen.
@@ -43,12 +43,19 @@ pub fn count() -> u32 {
 
 /// The row's name; the game's text setter `strlen`s it, so never null.
 pub fn title() -> *const u8 {
-    picked().map_or(c"".as_ptr(), |(_, _, _, row, _)| if row.name.is_null() { c"".as_ptr() } else { row.name }).cast()
+    picked()
+        .map_or(
+            c"".as_ptr(),
+            |(_, _, _, row, _)| if row.name.is_null() { c"".as_ptr() } else { row.name },
+        )
+        .cast()
 }
 
 /// List row (page, row) is value `row_index(page, row)`, named by that value's text.
 pub fn describe(record: u32, page: u32, row: u32) {
-    let Some((_, options, index, described, shape)) = picked() else { return };
+    let Some((_, options, index, described, shape)) = picked() else {
+        return;
+    };
     let value = pages::row_index(page, row) as u32;
     if value < shape.count {
         window::action_record(record, rows::value_text(&options, &described, index, value, row, 0));
@@ -64,7 +71,9 @@ static LINE: Line = Line(UnsafeCell::new([0; HELP_BYTES]));
 
 /// The cursor is on list row (page, row): set that value when it differs, as a step on a set row does.
 pub fn follow(page: u32, row: u32) {
-    let Some((set, options, index, _, shape)) = picked() else { return };
+    let Some((set, options, index, _, shape)) = picked() else {
+        return;
+    };
     let value = pages::row_index(page, row) as u32;
     if value < shape.count && value != rows::value_of(&options, index, shape) {
         (options.set.unwrap())(options.context, index, value);
@@ -75,7 +84,9 @@ pub fn follow(page: u32, row: u32) {
 /// The help line for list row (page, row): the set's `value_help` for that value, copied, or the
 /// row's own help when there is none.
 pub fn help_line(page: u32, row: u32) {
-    let Some((_, options, index, described, shape)) = picked() else { return };
+    let Some((_, options, index, described, shape)) = picked() else {
+        return;
+    };
     let value = pages::row_index(page, row) as u32;
     let help = match options.value_help {
         Some(help) if value < shape.count => help(options.context, registry::language(), index, value),

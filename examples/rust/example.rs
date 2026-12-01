@@ -58,7 +58,12 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 // index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
 // value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
 // `get` and calls `set`.
-static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SETTINGS: [AtomicU32; 4] = [
+    AtomicU32::new(1),
+    AtomicU32::new(2),
+    AtomicU32::new(16),
+    AtomicU32::new(0),
+];
 static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
@@ -91,12 +96,19 @@ pub extern "C" fn title(_: *mut c_void, _: u32) -> *const c_char {
 /// only its first four fields. Only the first row has French; the rest is English in every language.
 pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -> bool {
     // SAFETY: Purple-lib passes a writable, zeroed row.
-    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    let Some(out) = (unsafe { out.as_mut() }) else {
+        return false;
+    };
     let french = language == FRENCH;
     match index {
         0 => {
             out.name = if french { c"Activer" } else { c"Enabled" }.as_ptr();
-            out.help = if french { c"Active ou désactive l'exemple." } else { c"Turn the example on or off." }.as_ptr();
+            out.help = if french {
+                c"Active ou désactive l'exemple."
+            } else {
+                c"Turn the example on or off."
+            }
+            .as_ptr();
             let labels = if french { &OFF_ON_FR } else { &OFF_ON };
             out.labels = labels.as_ptr();
             out.label_count = labels.count();
@@ -227,7 +239,9 @@ pub extern "C" fn more_title(_: *mut c_void, _: u32) -> *const c_char {
 }
 pub extern "C" fn more_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -> bool {
     // SAFETY: Purple-lib passes a writable, zeroed row.
-    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    let Some(out) = (unsafe { out.as_mut() }) else {
+        return false;
+    };
     if index != 0 {
         return false;
     }
@@ -345,7 +359,9 @@ static REGISTERED: AtomicU32 = AtomicU32::new(Registered::Waiting as u32);
 pub unsafe fn register_with(api: *const Api) -> Registered {
     // An older Purple-lib lacks what this module uses. A newer one is fine.
     // SAFETY: the caller's contract.
-    let Some(api) = (unsafe { keep(api) }) else { return Registered::OlderVersion };
+    let Some(api) = (unsafe { keep(api) }) else {
+        return Registered::OlderVersion;
+    };
     let page = add_options(api, &OPTIONS);
     // The second page may come before or after its parent: Purple-lib links them when
     // registration closes.
@@ -353,7 +369,11 @@ pub unsafe fn register_with(api: *const Api) -> Registered {
     // The page's own topic goes after the page.
     let page_help = page && add_set_help(api, &OPTIONS, &PAGE_HELP);
     let help = add_help(api, &HELP);
-    if page && more && page_help && help { Registered::Done } else { Registered::Refused }
+    if page && more && page_help && help {
+        Registered::Done
+    } else {
+        Registered::Refused
+    }
 }
 
 /// How the registration went.

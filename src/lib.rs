@@ -4,6 +4,7 @@
 //! Plugin UI panel.
 #![no_std]
 mod disabled;
+mod guide;
 mod help;
 mod hooks;
 mod input;
@@ -14,7 +15,6 @@ mod picker;
 mod platform;
 mod registry;
 mod rows;
-mod guide;
 mod window;
 mod wrap;
 
@@ -56,7 +56,11 @@ pub unsafe extern "C" fn forge_onLoad(params: *mut forge::PluginInitParams) {
     // SAFETY: Forge owns the writable native metadata record for this call.
     unsafe {
         params.cast::<PluginMetadata>().write(PluginMetadata {
-            version: forge::ForgeVersion { major: 1, minor: 5, patch: 1 },
+            version: forge::ForgeVersion {
+                major: 1,
+                minor: 5,
+                patch: 1,
+            },
             name,
         });
     }
@@ -88,7 +92,11 @@ pub extern "C" fn forge_onInit() {
     match window::build().and_then(|()| hooks::install(base, &detours)) {
         Ok(()) => {
             ACTIVE.store(true, Ordering::Release);
-            log::info!("{TAG} {} loaded: {HOOK_COUNT} hooks; API version {}", env!("PURPLE_VERSION"), api::API_VERSION);
+            log::info!(
+                "{TAG} {} loaded: {HOOK_COUNT} hooks; API version {}",
+                env!("PURPLE_VERSION"),
+                api::API_VERSION
+            );
         }
         Err(error) => log::error!("{TAG} {error}"),
     }
@@ -118,7 +126,10 @@ fn freeze() {
     log::info!("{TAG} purplelib_on_register called in {called} mods");
     let summary = registry::freeze();
     if summary.refused_calls != 0 {
-        log::warn!("{TAG} {} registration calls refused (malformed record or registry full)", summary.refused_calls);
+        log::warn!(
+            "{TAG} {} registration calls refused (malformed record or registry full)",
+            summary.refused_calls
+        );
     }
     if summary.refused_sets + summary.refused_topics + summary.refused_set_topics != 0 {
         log::warn!(
@@ -138,8 +149,17 @@ fn freeze() {
             summary.set_topics
         );
     }
-    for (set, why) in summary.placement.iter().enumerate().filter_map(|(i, w)| Some((i, (*w)?))) {
-        log::warn!("{TAG} Mod Options set {set} (\"{}\") left out: {}", registry::title(set), refusal_text(why));
+    for (set, why) in summary
+        .placement
+        .iter()
+        .enumerate()
+        .filter_map(|(i, w)| Some((i, (*w)?)))
+    {
+        log::warn!(
+            "{TAG} Mod Options set {set} (\"{}\") left out: {}",
+            registry::title(set),
+            refusal_text(why)
+        );
     }
     if summary.topics == 0 {
         return;
@@ -178,7 +198,10 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     }
     // Before the first freeze, so the mods' first calls already get Korean when the table is loaded.
     match registry::check_korean() {
-        Some(text::Patch::Korean) => log::info!("{TAG} Korean patch: the game's English item text is Korean; language {}", text::KOREAN),
+        Some(text::Patch::Korean) => log::info!(
+            "{TAG} Korean patch: the game's English item text is Korean; language {}",
+            text::KOREAN
+        ),
         Some(text::Patch::NotKorean) => log::info!("{TAG} no Korean patch"),
         Some(text::Patch::Unreadable) => log::warn!("{TAG} item text table unreadable; no Korean patch check"),
         _ => {}
@@ -207,13 +230,21 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     let dropped = EVENTS.take_dropped();
     if dropped != 0 {
         log::warn!("{TAG} {dropped} events dropped from a full ring");
-    }    match wrap::take_report() {
-        Some(wrap::Found::Text { bar, class, wrap, scale }) => log::info!(
+    }
+    match wrap::take_report() {
+        Some(wrap::Found::Text {
+            bar,
+            class,
+            wrap,
+            scale,
+        }) => {
+            log::info!(
             "{TAG} help bar text: {} in {}, AutoWrap {wrap}, AutoScale {scale}; AutoWrap {} while Mod Options is open",
             wrap::CLASSES.get(class as usize).copied().unwrap_or("?"),
             purple_lib_core::wrap::HELP_BARS.get(bar as usize).map_or("?", |b| b.name),
             purple_lib_core::wrap::WRAP_ON
-        ),
+        )
+        }
         Some(wrap::Found::Missing(step)) => log::warn!(
             "{TAG} help bar text not found (step {step}, help bar vtable {:#x}); its wrapping is left as the game's",
             wrap::seen_vtable()

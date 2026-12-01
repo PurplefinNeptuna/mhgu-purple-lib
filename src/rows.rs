@@ -26,7 +26,11 @@ pub fn take_changed() -> [u32; WORDS] {
 /// The mod's value for a row, 0 when it is not below the row's value count.
 pub fn value_of(options: &Options, index: u32, shape: Shape) -> u32 {
     let value = (options.get.unwrap())(options.context, index);
-    if value < shape.count { value } else { 0 }
+    if value < shape.count {
+        value
+    } else {
+        0
+    }
 }
 
 /// Text for the three labels of a long row on each of the page's eight rows. Only the game's
@@ -45,15 +49,27 @@ pub fn value_text(options: &Options, row: &OptionRow, index: u32, value: u32, pa
         // SAFETY: `labels_present` checked every label at the first update, and `value` is below
         // the row's label count.
         let label = unsafe { *row.labels.add(value as usize) };
-        let bytes = if label.is_null() { &[][..] } else { unsafe { CStr::from_ptr(label) }.to_bytes() };
+        let bytes = if label.is_null() {
+            &[][..]
+        } else {
+            unsafe { CStr::from_ptr(label) }.to_bytes()
+        };
         values::copy_text(bytes, out);
     } else if row.kind == api::ROW_NUMBERS {
-        let suffix = if row.suffix.is_null() { &[][..] } else { unsafe { CStr::from_ptr(row.suffix) }.to_bytes() };
+        let suffix = if row.suffix.is_null() {
+            &[][..]
+        } else {
+            unsafe { CStr::from_ptr(row.suffix) }.to_bytes()
+        };
         values::number_text(row.first, row.step, value, suffix, out);
     } else {
         let text = registry::value_text(options, index, value);
         // SAFETY: a NUL-terminated string from the mod, valid until its next call.
-        let bytes = if text.is_null() { &[][..] } else { unsafe { CStr::from_ptr(text) }.to_bytes() };
+        let bytes = if text.is_null() {
+            &[][..]
+        } else {
+            unsafe { CStr::from_ptr(text) }.to_bytes()
+        };
         values::copy_text(bytes, out);
     }
     out.as_ptr() as u32

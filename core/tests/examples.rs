@@ -3,12 +3,12 @@
 use purple_lib_core::api::{self, Help, OptionRow, Options, Registry};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-#[path = "../../examples/rust/purplelib.rs"]
-#[allow(dead_code)]
-mod purplelib;
 #[path = "../../examples/rust/example.rs"]
 #[allow(dead_code)]
 mod example;
+#[path = "../../examples/rust/purplelib.rs"]
+#[allow(dead_code)]
+mod purplelib;
 
 /// The example's records, read as Purple-lib reads them (same layout, its own types).
 fn read<T: Copy>(record: &impl Sized) -> T {
@@ -35,12 +35,18 @@ fn the_rust_example_registers_through_the_real_checks() {
         for index in 0..set.row_count {
             let mut out = OptionRow::EMPTY;
             assert!((set.row.unwrap())(set.context, language, index, &mut out));
-            assert!(api::row_acceptable(&out, set.value_text.is_some(), set.action.is_some()), "row {index}, language {language}");
+            assert!(
+                api::row_acceptable(&out, set.value_text.is_some(), set.action.is_some()),
+                "row {index}, language {language}"
+            );
             let value = (set.get.unwrap())(set.context, index);
             assert!(value < out.values(), "get stays below the row's value count");
             if out.kind == api::ROW_TEXT {
                 for v in 0..out.values() {
-                    assert!(!(set.value_text.unwrap())(set.context, language, index, v).is_null(), "text for value {v}");
+                    assert!(
+                        !(set.value_text.unwrap())(set.context, language, index, v).is_null(),
+                        "text for value {v}"
+                    );
                 }
             }
         }
@@ -55,15 +61,23 @@ fn the_rust_example_registers_through_the_real_checks() {
 static TABLE_SETS: Registry<Options, 4> = Registry::new();
 static TABLE_TOPICS: Registry<Help, 4> = Registry::new();
 extern "C" fn table_add_options(options: *const Options) -> bool {
-    let Some(record) = (unsafe { api::read_record(options, api::OPTIONS_MIN_SIZE) }) else { return false };
-    TABLE_SETS.add(record, options as usize as u32, api::options_acceptable(&record)).is_ok()
+    let Some(record) = (unsafe { api::read_record(options, api::OPTIONS_MIN_SIZE) }) else {
+        return false;
+    };
+    TABLE_SETS
+        .add(record, options as usize as u32, api::options_acceptable(&record))
+        .is_ok()
 }
 extern "C" fn table_add_help(help: *const Help) -> bool {
-    let Some(record) = (unsafe { api::read_record(help, api::HELP_MIN_SIZE) }) else { return false };
+    let Some(record) = (unsafe { api::read_record(help, api::HELP_MIN_SIZE) }) else {
+        return false;
+    };
     TABLE_TOPICS.add(record, 0, api::help_acceptable(&record)).is_ok()
 }
 extern "C" fn table_add_set_help(options: *const Options, help: *const Help) -> bool {
-    let Some(record) = (unsafe { api::read_record(help, api::HELP_MIN_SIZE) }) else { return false };
+    let Some(record) = (unsafe { api::read_record(help, api::HELP_MIN_SIZE) }) else {
+        return false;
+    };
     TABLE_SETS.find(options as usize as u32).is_some()
         && TABLE_TOPICS.add(record, 0, api::set_help_acceptable(&record)).is_ok()
 }
@@ -77,7 +91,11 @@ extern "C" fn table_options_shown(options: *const Options) -> bool {
     TABLE_SETS.find(options as usize as u32).is_some()
 }
 extern "C" fn table_options_row(options: *const Options) -> i32 {
-    if TABLE_SETS.find(options as usize as u32).is_some() { 4 } else { -1 }
+    if TABLE_SETS.find(options as usize as u32).is_some() {
+        4
+    } else {
+        -1
+    }
 }
 extern "C" fn table_help_shown(_: *const Options) -> bool {
     HELP_OPEN.load(Ordering::Relaxed)
@@ -97,9 +115,15 @@ fn the_rust_example_registers_when_called_with_the_table() {
     };
     let as_client = |table: &'static api::Api| table as *const api::Api as *const purplelib::Api;
     assert_eq!(example::registered(), example::Registered::Waiting);
-    assert!(purplelib::api().is_none() && example::preview_row().is_none(), "nothing before the call");
+    assert!(
+        purplelib::api().is_none() && example::preview_row().is_none(),
+        "nothing before the call"
+    );
     // An older Purple-lib or none: nothing registered, nothing kept.
-    let (older, current) = (Box::leak(Box::new(table(api::API_VERSION - 1))), Box::leak(Box::new(table(api::API_VERSION))));
+    let (older, current) = (
+        Box::leak(Box::new(table(api::API_VERSION - 1))),
+        Box::leak(Box::new(table(api::API_VERSION))),
+    );
     unsafe { example::purplelib_on_register(core::ptr::null()) };
     assert_eq!(example::registered(), example::Registered::OlderVersion);
     unsafe { example::purplelib_on_register(as_client(older)) };
@@ -149,18 +173,38 @@ fn the_rust_example_s_second_page_and_value_help() {
     let more_key = &example::OPTIONS_MORE as *const purplelib::Options as usize as u32;
     let parent = more.parent as usize as u32;
     let links = [
-        Link { key: main_key, parent: 0, parent_row: 0, passed: true },
-        Link { key: more_key, parent, parent_row: more.parent_row, passed: true },
+        Link {
+            key: main_key,
+            parent: 0,
+            parent_row: 0,
+            passed: true,
+        },
+        Link {
+            key: more_key,
+            parent,
+            parent_row: more.parent_row,
+            passed: true,
+        },
     ];
     let page_row = |set: usize, row: u32| {
         let mut out = OptionRow::EMPTY;
         set == 0 && (main.row.unwrap())(main.context, 0, row, &mut out) && out.kind == api::ROW_PAGE
     };
     let places = place::<4>(&links, page_row);
-    assert_eq!(places[1], Some(Place::Child { parent: 0, row: 5, depth: 2 }));
+    assert_eq!(
+        places[1],
+        Some(Place::Child {
+            parent: 0,
+            row: 5,
+            depth: 2
+        })
+    );
     let help = main.value_help.unwrap();
     assert!(!help(main.context, 0, 3, 0).is_null() && !help(main.context, 0, 3, 23).is_null());
-    assert!(help(main.context, 0, 3, 5).is_null() && help(main.context, 0, 0, 0).is_null(), "the row's help");
+    assert!(
+        help(main.context, 0, 3, 5).is_null() && help(main.context, 0, 0, 0).is_null(),
+        "the row's help"
+    );
 }
 
 /// Volume (row 2) is disabled while Enabled (row 0) is Off, and takes the flag on the next call.

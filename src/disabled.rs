@@ -5,7 +5,7 @@
 use crate::native::{self, base};
 use crate::platform::{byte, readable, word, write_word};
 use crate::{navigation, picker};
-use core::sync::atomic::{AtomicU8, AtomicU32, Ordering};
+use core::sync::atomic::{AtomicU32, AtomicU8, Ordering};
 use purple_lib_core::disabled::*;
 use purple_lib_core::pad::{PAD_CELL, PAD_PRESSED};
 use purple_lib_core::window::{STATE_BROWSING, WINDOW_ROW, WINDOW_STATE};
@@ -20,7 +20,11 @@ static HOLDERS: [AtomicU32; TEXTS] = [const { AtomicU32::new(0) }; TEXTS];
 static SAVED: [AtomicU32; TEXTS] = [const { AtomicU32::new(0) }; TEXTS];
 
 fn read(address: u32) -> u32 {
-    if address != 0 && readable(address, 4) { word(address) } else { 0 }
+    if address != 0 && readable(address, 4) {
+        word(address)
+    } else {
+        0
+    }
 }
 
 fn rows() -> Rows {
@@ -60,7 +64,9 @@ pub fn apply(window: u32) {
         let instance = read(base() + ROW_INSTANCES + row as u32 * 4);
         for (i, &part) in ROW_TEXT_PARTS.iter().enumerate() {
             let slot = row * ROW_TEXT_PARTS.len() + i;
-            let Some(holder) = text_part(gui, instance, part) else { continue };
+            let Some(holder) = text_part(gui, instance, part) else {
+                continue;
+            };
             let colored = HOLDERS[slot].load(Ordering::Relaxed) == holder;
             if disabled.has(row as u32) && gray != 0 {
                 if !colored {

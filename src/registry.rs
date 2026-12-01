@@ -3,8 +3,8 @@
 //! The exports only store a copy: they work before Purple-lib's own `forge_onInit` has run.
 use crate::native::base;
 use crate::platform::{byte, word};
-use core::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
-use purple_lib_core::api::{self, Help, Options, OptionRow, Registry, SetHelp};
+use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
+use purple_lib_core::api::{self, Help, OptionRow, Options, Registry, SetHelp};
 use purple_lib_core::nesting::{self, Link, Place, Refusal};
 use purple_lib_core::nro::nro_symbol;
 use purple_lib_core::pages::MAX_ROWS;
@@ -20,7 +20,8 @@ pub static SET_HELP: Registry<SetHelp, { api::MAX_SET_TOPICS }> = Registry::new(
 static SET_TOPIC_COUNT: [AtomicU8; api::MAX_SETS] = [const { AtomicU8::new(0) }; api::MAX_SETS];
 /// Per registered set and row: the row's packed `Shape` from the check, 0 for none (rows past the
 /// set's count stay 0).
-static SHAPES: [[AtomicU32; MAX_ROWS]; api::MAX_SETS] = [const { [const { AtomicU32::new(0) }; MAX_ROWS] }; api::MAX_SETS];
+static SHAPES: [[AtomicU32; MAX_ROWS]; api::MAX_SETS] =
+    [const { [const { AtomicU32::new(0) }; MAX_ROWS] }; api::MAX_SETS];
 /// Top pages that passed the check, in registration order: their registry indices. The Mod Options
 /// list shows these; a child page is reached from its parent's page row instead.
 static SHOWN: [AtomicU8; api::MAX_SETS] = [const { AtomicU8::new(0xff) }; api::MAX_SETS];
@@ -86,7 +87,11 @@ pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {
     let Some(record) = (unsafe { api::read_record(options, api::OPTIONS_MIN_SIZE) }) else {
         return counted(false);
     };
-    counted(OPTIONS.add(record, options as u32, api::options_acceptable(&record)).is_ok())
+    counted(
+        OPTIONS
+            .add(record, options as u32, api::options_acceptable(&record))
+            .is_ok(),
+    )
 }
 
 /// Copies the record. False when registration has closed, the registry is full (255 topics) or the
@@ -116,7 +121,9 @@ pub extern "C" fn purplelib_add_set_help(options: *const Options, help: *const H
     if SET_TOPIC_COUNT[set].load(Ordering::Relaxed) as usize >= api::MAX_TOPICS_A_SET {
         return counted(false);
     }
-    let added = SET_HELP.add(SetHelp { set: set as u32, help }, 0, api::set_help_acceptable(&help)).is_ok();
+    let added = SET_HELP
+        .add(SetHelp { set: set as u32, help }, 0, api::set_help_acceptable(&help))
+        .is_ok();
     if added {
         SET_TOPIC_COUNT[set].fetch_add(1, Ordering::Relaxed);
     }
@@ -133,8 +140,16 @@ static KOREAN_CHECKED: AtomicBool = AtomicBool::new(false);
 /// patch.
 pub fn language() -> u32 {
     let session = word(base() + SESSION_CELL);
-    let byte = if session == 0 { 0 } else { byte(session + SESSION_LANGUAGE) as u32 };
-    if text::language_index(byte) == 0 && KOREAN.load(Ordering::Relaxed) { text::KOREAN } else { byte }
+    let byte = if session == 0 {
+        0
+    } else {
+        byte(session + SESSION_LANGUAGE) as u32
+    };
+    if text::language_index(byte) == 0 && KOREAN.load(Ordering::Relaxed) {
+        text::KOREAN
+    } else {
+        byte
+    }
 }
 
 /// Looks for a Korean patch in the game's item text until that table is loaded, from
@@ -162,7 +177,8 @@ pub fn row(set: &Options, index: u32) -> Option<OptionRow> {
 
 /// A text row's text for `value`, or null.
 pub fn value_text(set: &Options, index: u32, value: u32) -> *const core::ffi::c_char {
-    set.value_text.map_or(core::ptr::null(), |text| text(set.context, language(), index, value))
+    set.value_text
+        .map_or(core::ptr::null(), |text| text(set.context, language(), index, value))
 }
 
 pub struct Summary {
@@ -199,7 +215,12 @@ pub fn freeze() -> Summary {
         nested: 0,
         placement: [None; api::MAX_SETS],
     };
-    let mut links = [Link { key: 0, parent: 0, parent_row: 0, passed: false }; api::MAX_SETS];
+    let mut links = [Link {
+        key: 0,
+        parent: 0,
+        parent_row: 0,
+        passed: false,
+    }; api::MAX_SETS];
     for (i, link) in links.iter_mut().enumerate().take(OPTIONS.len()) {
         let Some(set) = OPTIONS.get(i) else { continue };
         link.key = OPTIONS.key(i);
@@ -304,14 +325,22 @@ pub fn list_position(set: usize) -> Option<usize> {
 }
 /// Every set that passed the check, top pages and children: registry index and record.
 pub fn passed_sets() -> impl Iterator<Item = (usize, Options)> {
-    (0..OPTIONS.len()).filter(|&i| OPTIONS.passed(i)).filter_map(|i| Some((i, OPTIONS.get(i)?)))
+    (0..OPTIONS.len())
+        .filter(|&i| OPTIONS.passed(i))
+        .filter_map(|i| Some((i, OPTIONS.get(i)?)))
 }
 
 /// A set's title in the current language, for the log; empty when it has none.
 pub fn title(set: usize) -> &'static str {
-    let title = OPTIONS.get(set).map_or(core::ptr::null(), |o| (o.title.unwrap())(o.context, language()));
+    let title = OPTIONS
+        .get(set)
+        .map_or(core::ptr::null(), |o| (o.title.unwrap())(o.context, language()));
     // SAFETY: a mod's title is a NUL-terminated string valid for the process (API.md).
-    let text = if title.is_null() { c"" } else { unsafe { core::ffi::CStr::from_ptr(title) } };
+    let text = if title.is_null() {
+        c""
+    } else {
+        unsafe { core::ffi::CStr::from_ptr(title) }
+    };
     text.to_str().unwrap_or("")
 }
 
@@ -330,5 +359,7 @@ pub fn shape(set: usize, row: usize) -> Option<Shape> {
 }
 /// Help topics that passed the check, with their registry index.
 pub fn topics() -> impl Iterator<Item = (usize, Help)> {
-    (0..HELP.len()).filter(|&i| HELP.passed(i)).filter_map(|i| Some((i, HELP.get(i)?)))
+    (0..HELP.len())
+        .filter(|&i| HELP.passed(i))
+        .filter_map(|i| Some((i, HELP.get(i)?)))
 }

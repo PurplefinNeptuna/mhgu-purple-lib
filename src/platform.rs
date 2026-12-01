@@ -66,7 +66,9 @@ pub fn code_mappings(mut each: impl FnMut(u32)) {
         let mut page = 0;
         // SAFETY: as in `mapped`.
         let ok = unsafe { purple_svc_query(&mut info, &mut page, address) == 0 };
-        let Some(end) = info.address.checked_add(info.size) else { return };
+        let Some(end) = info.address.checked_add(info.size) else {
+            return;
+        };
         if !ok || info.size == 0 || end >= 1 << 32 {
             return;
         }
