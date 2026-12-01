@@ -142,6 +142,19 @@ fn a_chaining_hook_accepts_only_a_foreign_forge_entry_hook() {
 }
 
 #[test]
+fn a_site_check_ignores_a_foreign_hook_right_after_the_site() {
+    // The MHGU SDK hooks 0x56e810, the function after the 0x56e808 window's thunk; start-up compares
+    // only a hook site's 8 bytes and the build ID, so a hook past them is never seen.
+    let mut site = [0u8; 64];
+    site.iter_mut().enumerate().for_each(|(i, b)| *b = i as u8);
+    let mut live = site;
+    live[8..12].copy_from_slice(&LDR_PC.to_le_bytes());
+    live[12..16].copy_from_slice(&0x0320_1000u32.to_le_bytes());
+    assert!(window_matches(|i| live[i as usize], &site[..8], false));
+    assert!(!window_matches(|i| live[i as usize], &site[..], true));
+}
+
+#[test]
 fn a_foreign_entry_hook_passes_the_relocation_check_only_when_chaining() {
     let mut x = Fake::new();
     let mut hs = RECIPES;

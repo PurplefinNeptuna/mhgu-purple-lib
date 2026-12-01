@@ -47,13 +47,13 @@ pub const fn relocatable(op: u32) -> bool {
     false
 }
 
-/// A signature window as it may legitimately be found: the original bytes, or for a `chains` window,
-/// the original bytes with another plugin's Forge entry hook (`ldr pc, [pc, #-4]` plus its detour
-/// address) over the first eight. Forge moves that pair into the next trampoline as it stands, and
-/// the pair is position-independent, so the call still reaches the game's function.
-pub fn window_matches(byte: impl Fn(u32) -> u8, expected: &[u8; 64], chains: bool) -> bool {
+/// The bytes at a checked address as they may legitimately be found: the original bytes, or for a
+/// `chains` site, another plugin's Forge entry hook (`ldr pc, [pc, #-4]` plus its detour address)
+/// over the first eight. Forge moves that pair into the next trampoline as it stands, and the pair
+/// is position-independent, so the call still reaches the game's function.
+pub fn window_matches(byte: impl Fn(u32) -> u8, expected: &[u8], chains: bool) -> bool {
     let hooked = chains && (0..4).all(|i| byte(i) == LDR_PC.to_le_bytes()[i as usize]);
-    (if hooked { 8 } else { 0 }..64).all(|i| byte(i) == expected[i as usize])
+    (if hooked { 8 } else { 0 }..expected.len() as u32).all(|i| byte(i) == expected[i as usize])
 }
 
 pub const fn overlaps(a: u32, n: u32, b: u32, m: u32) -> bool {

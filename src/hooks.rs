@@ -88,19 +88,18 @@ pub fn install(base: u32, detours: &[u32; HOOK_COUNT]) -> Result<(), &'static st
     if base == 0 || base > 0xfe00_0000 || !platform::correct_program() {
         return Err("Inactive: unsupported program");
     }
-    // The GNU note window holds this NSO's complete 16-byte build ID, with its header and name.
-    for (i, &(offset, bytes)) in SIGNATURES.iter().enumerate() {
-        if !platform::readable(base + offset, 64) {
+    // Start-up compares only the 8 bytes each hook replaces and the build ID: the last window, the
+    // GNU note with its header and name. The other windows are checked against the pinned NSO by
+    // scripts/verify.py, never here, so a plugin that hooks nearby code cannot turn this one off.
+    let sites = SIGNATURES[..HOOK_COUNT].iter().map(|(offset, bytes)| (*offset, &bytes[..8]));
+    let build = SIGNATURES.last().map(|(offset, bytes)| (*offset, &bytes[..]));
+    for (i, (offset, bytes)) in sites.chain(build).enumerate() {
+        if !platform::readable(base + offset, bytes.len() as u32) {
             return Err("Inactive: signature range unreadable");
         }
-        // Hook entries and the functions the plugin only calls may carry another plugin's entry
-        // hook; the build note, last, stays exact.
-        let chains = if i < HOOK_COUNT {
-            CHAINS[i]
-        } else {
-            i + 1 < SIGNATURES.len()
-        };
-        if !install::window_matches(|at| platform::byte(base + offset + at), &bytes, chains) {
+        // Every hook calls its original, so its site may carry another plugin's entry hook.
+        let chains = i < HOOK_COUNT && CHAINS[i];
+        if !install::window_matches(|at| platform::byte(base + offset + at), bytes, chains) {
             return Err("Inactive: build or code signature mismatch");
         }
     }

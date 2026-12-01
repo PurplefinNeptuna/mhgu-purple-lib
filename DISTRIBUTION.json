@@ -81,6 +81,7 @@
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
     "The help bar shows 3 rows; a help line long enough for a 4th draws it below the box (a 255-byte line does)",
+    "r35 not run in game (r34 works on MHGURecomp and Eden)",
     "Untested: Ryubing (since r22), a Switch, the town avatar path (0x792728), and a closing press bound only through MHGURecomp's actions",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
@@ -191,7 +192,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r35: not built yet.",
+    "static_summary": "r35: 59 host tests, verify.py and packaging pass; not run in game.",
     "manual_summary": "r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [

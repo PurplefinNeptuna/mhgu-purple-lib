@@ -1,10 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r34 is READY_TO_DISTRIBUTE in `build/purple-lib/releases/r34/` and unpublished. It works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27:
-picker lists set the value under the cursor as it moves, and B sets the value from before the list
-opened. It holds all of API version 5: picker lists with `value_help`, pages inside pages, disabled
-rows and help lines that wrap at a space. r33, READY_TO_DISTRIBUTE and never published, is archived
-in `backups/accepted/purple-lib/r33-before-r34`. Ryubing is untested. Purple-lib Tester
+**Current state.** r35 is DEVELOPMENT at `build/purple-lib/candidates/r35/`, not run in game. At
+start it compares only the build ID and the 8 bytes of each hook site, so it loads beside plugins
+that hook nearby code (the MHGU SDK of the Frontier Style weapons). r34, the last accepted build,
+is archived in `backups/accepted/purple-lib/r34-before-r35`; it works on MHGURecomp and Eden. It
+holds all of API version 5: picker lists with `value_help`, pages inside pages, disabled rows and
+help lines that wrap at a space. Ryubing is untested. Purple-lib Tester
 (`mods/purple-lib-tester`, every version 5 feature), Please do Better (`mods/please-do-better`),
 Skin Loader (`mods/skin-loader`, lists with `value_help`) and Damage Numbers (`mods/damage-numbers`,
 version 3 and 4) are the clients and the examples to copy from.
@@ -25,7 +26,9 @@ plugin. Native constants sit in one core module per game object: `menu` (start m
 `window` (Options window), `guide` (button guide and UI manager), `pad` and `help`.
 `scripts/windows.py` regenerates `core/src/signatures.rs` from the pinned main (`python3
 scripts/windows.py > core/src/signatures.rs`): the 64-byte windows and the hook index constants,
-each hook's index being its place in that script's `WINDOWS`. Never edit that file by hand. The research behind every address, with the decompiled sources and the
+each hook's index being its place in that script's `WINDOWS`. Never edit that file by hand.
+`verify.py` checks every window against the pinned NSO; the plugin compares only the hook sites'
+first 8 bytes and the build ID, so another plugin's hook on nearby code cannot stop it. The research behind every address, with the decompiled sources and the
 scanners, is `work/mod-menus/` (PLAN.md).
 `book/` is an mdBook 0.5 for mod authors, laid out as WishFinder's. A numbered manual teaches one
 task per chapter with C++ and Rust tabs (`book/theme/tabs.js`), plus an FAQ and a glossary. The
