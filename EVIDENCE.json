@@ -586,5 +586,17 @@
     ],
     "tester": "ok, both ran on eden, and all works well",
     "nro_sha256": "4a304b896b94e43ff459825ff2f315c483151c6812e4c0300819f2a0215549f2"
+  },
+  "recomp_r35_sdk_2026_12_02": {
+    "emulator": "MHGURecomp Linux",
+    "nro_sha256": "649006de0c8321f93542268b1ba7e18b631db6b11e8b8fc94cc7d5989e49c33c",
+    "user_report": "ok, all working; after the earlier SDK run: all mods worked perfectly (the 4 that listed + damage number and kqm and please do better)",
+    "recomp_log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+    "recomp_lines": [
+      "[forge] [INFO] [purple-lib] r35 loaded: 13 hooks; API version 5",
+      "[forge] [INFO] [purple-lib] purplelib_on_register called in 8 mods"
+    ],
+    "note": "Launched beside 0-mhgu-sdk; the run ends \"[exit] code 0 (closed normally)\". The earlier SDK run's log was replaced by this one.",
+    "accepted": "Gameplay-accepted on MHGURecomp beside the MHGU SDK, unitemized."
   }
 }

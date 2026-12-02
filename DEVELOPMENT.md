@@ -1,8 +1,9 @@
 # Purple-lib: development
 
-**Current state.** r35 is DEVELOPMENT at `build/purple-lib/candidates/r35/`, not run in game. At
+**Current state.** r35 is DEVELOPMENT at `build/purple-lib/candidates/r35/`,
+gameplay-accepted on MHGURecomp beside the MHGU SDK ("ok, all working"), so it is the last accepted build. At
 start it compares only the build ID and the 8 bytes of each hook site, so it loads beside plugins
-that hook nearby code (the MHGU SDK of the Frontier Style weapons). r34, the last accepted build,
+that hook nearby code (the MHGU SDK of the Frontier Style weapons). r34
 is archived in `backups/accepted/purple-lib/r34-before-r35`; it works on MHGURecomp and Eden. It
 holds all of API version 5: picker lists with `value_help`, pages inside pages, disabled rows and
 help lines that wrap at a space. Ryubing is untested. Purple-lib Tester
