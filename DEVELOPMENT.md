@@ -1,6 +1,6 @@
 # Purple-lib: development
 
-**Current state.** r35 is DEVELOPMENT at `build/purple-lib/candidates/r35/`,
+**Current state.** r35 is READY_TO_DISTRIBUTE (2026-12-02), unpublished, at `build/purple-lib/releases/r35/`,
 gameplay-accepted on MHGURecomp beside the MHGU SDK ("ok, all working"), so it is the last accepted build. At
 start it compares only the build ID and the 8 bytes of each hook site, so it loads beside plugins
 that hook nearby code (the MHGU SDK of the Frontier Style weapons). r34

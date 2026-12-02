@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "Start-up checks only the build ID and the 8 bytes of each hook site, so it loads beside plugins that hook nearby code (MHGU SDK)",
   "publication": {
     "published": false,
@@ -11,7 +11,7 @@
   "runtime_platform": "switch",
   "version": "r35",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r35-candidate.zip",
+  "archive": "purple-lib-r35.zip",
   "runtime_test": "r35 is gameplay-accepted on MHGURecomp beside the MHGU SDK (\"ok, all working\"). See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
@@ -205,13 +205,15 @@
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
       "source": "build/purple-lib/candidates/r35/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": ""
+      "sha256": "649006de0c8321f93542268b1ba7e18b631db6b11e8b8fc94cc7d5989e49c33c"
     },
     "manifest.json": {
       "source": "build/purple-lib/candidates/r35/package/manifest.json",
-      "sha256": ""
+      "sha256": "e3797368a65b8ccc900a97a4a0cf2533b5e05651c957db93834cbe2162e491d2"
     }
   },
-  "candidate": "build/purple-lib/candidates/r35/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-12-02",
+    "basis": "r35 gameplay-accepted on MHGURecomp (2026-12-02), installed NRO hashes 649006de Purple-lib/romfs/nativeNX/plugins/purple_lib.nro; promoted on the user's request"
+  }
 }
