@@ -205,6 +205,42 @@ fn gray_strength(index: u32, out: &mut OptionRow) {
 }
 ```
 
+> [!WARNING]
+> Purple-lib checks your rows right after `purplelib_on_register`, often before your mod has read its
+> settings. A row that is gray at that check and later opens a list has changed shape, so Purple-lib
+> draws it blank for the rest of the run. Keep `PURPLELIB_ROW_LIST` on the row while it is gray, and
+> add or remove only `PURPLELIB_ROW_DISABLED` (see [What must stay the same](#what-must-stay-the-same)).
+
+```cpp
+// "Skin", row 2: a list, gray until a skin is picked.
+static bool g_skin_picked;
+
+// Called from your row callback.
+static void list_while_gray(uint32_t index, PurpleLibOptionRow *out) {
+    if (index == 2) {
+        out->flags = PURPLELIB_ROW_LIST;
+        if (!g_skin_picked) {
+            out->flags |= PURPLELIB_ROW_DISABLED;
+        }
+    }
+}
+```
+
+```rust
+// "Skin", row 2: a list, gray until a skin is picked.
+static SKIN_PICKED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+// Called from your row callback.
+fn list_while_gray(index: u32, out: &mut OptionRow) {
+    if index == 2 {
+        out.flags = ROW_LIST;
+        if !SKIN_PICKED.load(core::sync::atomic::Ordering::Relaxed) {
+            out.flags |= ROW_DISABLED;
+        }
+    }
+}
+```
+
 The example plugins gray Volume the same way while Enabled is Off (see [the example's
 rows](#the-examples-rows)).
 

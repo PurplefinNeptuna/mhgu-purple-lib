@@ -517,7 +517,12 @@ void set(void *, uint32_t index, uint32_t value) {
 // index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
 // value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
 // `get` and calls `set`.
-static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SETTINGS: [AtomicU32; 4] = [
+    AtomicU32::new(1),
+    AtomicU32::new(2),
+    AtomicU32::new(16),
+    AtomicU32::new(0),
+];
 static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
@@ -775,6 +780,38 @@ fn gray_strength(index: u32, out: &amp;mut OptionRow) {
         out.flags |= ROW_DISABLED;
     }
 }</code></pre>
+<blockquote class="blockquote-tag blockquote-tag-warning">
+<p class="blockquote-tag-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>Warning</p>
+<p>Purple-lib checks your rows right after <code>purplelib_on_register</code>, often before your mod has read its
+settings. A row that is gray at that check and later opens a list has changed shape, so Purple-lib
+draws it blank for the rest of the run. Keep <code>PURPLELIB_ROW_LIST</code> on the row while it is gray, and
+add or remove only <code>PURPLELIB_ROW_DISABLED</code> (see <a href="#what-must-stay-the-same">What must stay the same</a>).</p>
+</blockquote>
+<pre><code class="language-cpp">// "Skin", row 2: a list, gray until a skin is picked.
+static bool g_skin_picked;
+
+// Called from your row callback.
+static void list_while_gray(uint32_t index, PurpleLibOptionRow *out) {
+    if (index == 2) {
+        out-&gt;flags = PURPLELIB_ROW_LIST;
+        if (!g_skin_picked) {
+            out-&gt;flags |= PURPLELIB_ROW_DISABLED;
+        }
+    }
+}
+</code></pre>
+<pre><code class="language-rust">// "Skin", row 2: a list, gray until a skin is picked.
+static SKIN_PICKED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+// Called from your row callback.
+fn list_while_gray(index: u32, out: &amp;mut OptionRow) {
+    if index == 2 {
+        out.flags = ROW_LIST;
+        if !SKIN_PICKED.load(core::sync::atomic::Ordering::Relaxed) {
+            out.flags |= ROW_DISABLED;
+        }
+    }
+}</code></pre>
 <p>The example plugins gray Volume the same way while Enabled is Off (see <a href="#the-examples-rows">the example’s
 rows</a>).</p>
 <p>Purple-lib r22 and earlier refuse the flag and drop your page.</p>
@@ -892,7 +929,12 @@ const char *value_text(void *, uint32_t, uint32_t index, uint32_t value) {
 // index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
 // value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
 // `get` and calls `set`.
-static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SETTINGS: [AtomicU32; 4] = [
+    AtomicU32::new(1),
+    AtomicU32::new(2),
+    AtomicU32::new(16),
+    AtomicU32::new(0),
+];
 static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
@@ -912,12 +954,19 @@ static LETTERS: [&amp;CStr; 24] = [
 /// only its first four fields. Only the first row has French; the rest is English in every language.
 pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -&gt; bool {
     // SAFETY: Purple-lib passes a writable, zeroed row.
-    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    let Some(out) = (unsafe { out.as_mut() }) else {
+        return false;
+    };
     let french = language == FRENCH;
     match index {
         0 =&gt; {
             out.name = if french { c"Activer" } else { c"Enabled" }.as_ptr();
-            out.help = if french { c"Active ou désactive l'exemple." } else { c"Turn the example on or off." }.as_ptr();
+            out.help = if french {
+                c"Active ou désactive l'exemple."
+            } else {
+                c"Turn the example on or off."
+            }
+            .as_ptr();
             let labels = if french { &amp;OFF_ON_FR } else { &amp;OFF_ON };
             out.labels = labels.as_ptr();
             out.label_count = labels.count();
@@ -1359,7 +1408,12 @@ extern "C" void forge_onImGuiFreeRender() {
 // index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
 // value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
 // `get` and calls `set`.
-static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SETTINGS: [AtomicU32; 4] = [
+    AtomicU32::new(1),
+    AtomicU32::new(2),
+    AtomicU32::new(16),
+    AtomicU32::new(0),
+];
 static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
@@ -3607,7 +3661,7 @@ every call. Its <code>keep</code> checks the table’s version and keeps it for 
 //!
 //! The Purple-lib book (`purple-lib-book/index.html` in the API kit) has the full rules.
 //! `example.rs` beside this file uses every call.
-pub use core::ffi::{CStr, c_char, c_void};
+pub use core::ffi::{c_char, c_void, CStr};
 use core::sync::atomic::{AtomicPtr, Ordering};
 
 /// The table version this module is written for. A later version only adds entries at the end of
@@ -3901,7 +3955,12 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 // index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
 // value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
 // `get` and calls `set`.
-static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SETTINGS: [AtomicU32; 4] = [
+    AtomicU32::new(1),
+    AtomicU32::new(2),
+    AtomicU32::new(16),
+    AtomicU32::new(0),
+];
 static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
@@ -3934,12 +3993,19 @@ pub extern "C" fn title(_: *mut c_void, _: u32) -&gt; *const c_char {
 /// only its first four fields. Only the first row has French; the rest is English in every language.
 pub extern "C" fn row(_: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -&gt; bool {
     // SAFETY: Purple-lib passes a writable, zeroed row.
-    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    let Some(out) = (unsafe { out.as_mut() }) else {
+        return false;
+    };
     let french = language == FRENCH;
     match index {
         0 =&gt; {
             out.name = if french { c"Activer" } else { c"Enabled" }.as_ptr();
-            out.help = if french { c"Active ou désactive l'exemple." } else { c"Turn the example on or off." }.as_ptr();
+            out.help = if french {
+                c"Active ou désactive l'exemple."
+            } else {
+                c"Turn the example on or off."
+            }
+            .as_ptr();
             let labels = if french { &amp;OFF_ON_FR } else { &amp;OFF_ON };
             out.labels = labels.as_ptr();
             out.label_count = labels.count();
@@ -4070,7 +4136,9 @@ pub extern "C" fn more_title(_: *mut c_void, _: u32) -&gt; *const c_char {
 }
 pub extern "C" fn more_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt; bool {
     // SAFETY: Purple-lib passes a writable, zeroed row.
-    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    let Some(out) = (unsafe { out.as_mut() }) else {
+        return false;
+    };
     if index != 0 {
         return false;
     }
@@ -4188,7 +4256,9 @@ static REGISTERED: AtomicU32 = AtomicU32::new(Registered::Waiting as u32);
 pub unsafe fn register_with(api: *const Api) -&gt; Registered {
     // An older Purple-lib lacks what this module uses. A newer one is fine.
     // SAFETY: the caller's contract.
-    let Some(api) = (unsafe { keep(api) }) else { return Registered::OlderVersion };
+    let Some(api) = (unsafe { keep(api) }) else {
+        return Registered::OlderVersion;
+    };
     let page = add_options(api, &amp;OPTIONS);
     // The second page may come before or after its parent: Purple-lib links them when
     // registration closes.
@@ -4196,7 +4266,11 @@ pub unsafe fn register_with(api: *const Api) -&gt; Registered {
     // The page's own topic goes after the page.
     let page_help = page &amp;&amp; add_set_help(api, &amp;OPTIONS, &amp;PAGE_HELP);
     let help = add_help(api, &amp;HELP);
-    if page &amp;&amp; more &amp;&amp; page_help &amp;&amp; help { Registered::Done } else { Registered::Refused }
+    if page &amp;&amp; more &amp;&amp; page_help &amp;&amp; help {
+        Registered::Done
+    } else {
+        Registered::Refused
+    }
 }
 
 /// How the registration went.

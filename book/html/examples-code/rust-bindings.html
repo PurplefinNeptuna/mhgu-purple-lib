@@ -198,7 +198,7 @@ every call. Its <code>keep</code> checks the table’s version and keeps it for 
 //!
 //! The Purple-lib book (`purple-lib-book/index.html` in the API kit) has the full rules.
 //! `example.rs` beside this file uses every call.
-pub use core::ffi::{CStr, c_char, c_void};
+pub use core::ffi::{c_char, c_void, CStr};
 use core::sync::atomic::{AtomicPtr, Ordering};
 
 /// The table version this module is written for. A later version only adds entries at the end of

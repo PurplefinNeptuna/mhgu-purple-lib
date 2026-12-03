@@ -121,14 +121,14 @@ all of those are optional. So a mod built for this header keeps working with a l
 When `purplelib_on_register` has not been called by your second `forge_onUpdate`, Purple-lib is
 not installed, is older than r17, or refused to start (its log says why).
 
-Give each Mod Options page its own `PurpleLibOptions`, at an address that does not change (a
-static, for example). Purple-lib copies the record, and its address is how
-`purplelib_options_shown`, `purplelib_options_row` and `purplelib_add_set_help` know which page
-you mean. A second `purplelib_add_options` call with the same address is refused.
+Give each Mod Options page its own `PurpleLibOptions`, at an address that does not change (a static, for example).
+Purple-lib copies the record, and its address is how `purplelib_options_shown`, `purplelib_options_row` and
+`purplelib_add_set_help` know which page you mean. Adding the same address twice is refused.
 
 After the `purplelib_on_register` calls Purple-lib calls `title` and every `row` once. A set whose callback returns
-null or false, or whose row is malformed, is dropped with a warning in the log. A row's kind and
-its label or value count must stay as they were at that check.
+null or false, or whose row is malformed, is dropped with a warning in the log. A row's kind, label
+or value count, wrap and `PURPLELIB_ROW_LIST` must stay as at that check, or it is drawn blank; only
+`PURPLELIB_ROW_DISABLED` may change, so a list row that starts gray keeps its list flag.
 
 ## Mod Options
 

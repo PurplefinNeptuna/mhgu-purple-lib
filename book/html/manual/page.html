@@ -266,7 +266,12 @@ void set(void *, uint32_t index, uint32_t value) {
 // index into LETTERS. Row 4, Window, is an action row and row 5, More, a page row: neither has a
 // value. Sound (Off/On) is the second page's only row. Purple-lib never stores a value: it asks
 // `get` and calls `set`.
-static SETTINGS: [AtomicU32; 4] = [AtomicU32::new(1), AtomicU32::new(2), AtomicU32::new(16), AtomicU32::new(0)];
+static SETTINGS: [AtomicU32; 4] = [
+    AtomicU32::new(1),
+    AtomicU32::new(2),
+    AtomicU32::new(16),
+    AtomicU32::new(0),
+];
 static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
