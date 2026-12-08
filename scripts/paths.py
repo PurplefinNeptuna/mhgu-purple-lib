@@ -15,7 +15,7 @@ for key in ('rust_bin','cargo_home','cargo_forge','devkitarm','inputs','python')
 VERSION='r35'
 BUILD_ROOT=ROOT/('build/purple-lib/candidates/'+VERSION)
 WORK_ROOT=ROOT/('work/purple-lib/candidates/'+VERSION)
-CARGO_TARGET=WORK_ROOT/'cargo-target'
+CARGO_TARGET=ROOT/'work/purple-lib/cargo-target'
 FORGE=MOD/'vendor/forge-rs'
 DEPS=MOD/'vendor'
 PYTHON=Path(CONFIG.get('python',sys.executable))
