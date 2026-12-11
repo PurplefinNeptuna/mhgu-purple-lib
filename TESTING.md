@@ -1,13 +1,15 @@
-# Testing Purple-lib r35
+# Testing Purple-lib r36
 
-r35 changes how Purple-lib checks the game when it starts. It now reads only the game's build ID and the bytes its own hooks replace, so it starts even when another mod hooks game code close to them. The Frontier Style weapons' `mhgu-sdk.nro` does that, and turned r34 off when it loaded first. Mod Options works as in r34.
+r36 starts even when another mod has changed the game's Options window first. The Charge Blade to 4G mods (`cb_moveset_to_4g.nro`, `cb_presentation_to_4g.nro`) do that, and on Eden they load before Purple-lib. With r35 that turned Purple-lib off, so Mod Options was missing for every mod. Mod Options works as in r35.
 
 ## Steps
 
-1. Install Purple-lib r35 with Purple-lib Tester r22, and the Frontier Style weapon mods with `0-mhgu-sdk` first in the load order.
-2. Start the game. The log shows `r35 loaded: 13 hooks; API version 5`.
-3. Open Mod Options from the start menu, open Purple-lib Test 3, change a row, and close the menu.
-4. Turn the Frontier Style weapon mods off and repeat steps 2 and 3.
+1. On Eden, install Purple-lib r36 beside your usual Mod Options mods, and add both Charge Blade to 4G mods.
+2. Start the game. The log shows `r36 loaded: 13 hooks; API version 5`, not `Inactive: Options window vtable differs`.
+3. Open Mod Options from the start menu, open any mod's page, change a row, and close the menu.
+4. Open the game's own Options and check that it still works.
+5. Press (+), go to the start menu's last page, and open each Charge Blade to 4G entry. Note whether its settings page opens.
+6. Repeat steps 2 to 4 on MHGURecomp.
 
 Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing `portable/Logs/` (newest), MHGURecomp `recomplog.txt` (replaced at every launch).
 
@@ -17,7 +19,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r35 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
+| `r36 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
 | `help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 2 while Mod Options is open` | The help bar's text was found, in help bar class BAR; its own AutoWrap and AutoScale, and what Purple-lib sets |
 | `help bar text not found (step N, help bar vtable 0x...); its wrapping is left as the game's` | The lookup stopped at step N (1 the help bar or its class, 2 its GUI, 3 the instance, 4 the part, 5 not a text class): send the log |

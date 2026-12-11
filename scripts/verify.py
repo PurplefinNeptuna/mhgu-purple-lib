@@ -64,7 +64,7 @@ def verify():
     menus=re.search(r'pub const MENU_SLOTS[^=]*=\s*\[(.*?)\];',lib,re.S)[1]
     menu_slots=[(const(v),int(a,16),int(b,16)) for v,a,b in re.findall(r'\((\w+), (0x[0-9a-f]+), (0x[0-9a-f]+)\)',
             menus)]
-    if len(slots)!=6 or len(menu_slots)!=4:
+    if len(slots)!=5 or len(menu_slots)!=4:
         raise ValueError('Vtable slot tables changed')
     # The help bar's classes: each one's set-text slot 0x64 is the function the wrap's lookup copies.
     wrap=(MOD/'core/src/wrap.rs').read_text()
@@ -76,7 +76,11 @@ def verify():
     text_vtable=lambda name:int(re.search(r'pub const '+name+r': u32 = (0x[0-9a-f]+);',wrap)[1],16)
     get_dti={'OBJ_MESSAGE':0xa56ab8,'OBJ_TEXT':0xa56b4c,'INST_MESSAGE':0xa411ac,'INST_TEXT':0xa41218}
     text=[(text_vtable(name+'_VTABLE'),0x14,target) for name,target in get_dti.items()]
-    checked=[(const('FORGAME_VTABLE'),a,b) for a,b in slots]+menu_slots+bar+text
+    # ForGame's update: not a start-up check, but the copy calls it directly, so the pinned main must hold it.
+    rows_text=(MOD/'core/src/disabled.rs').read_text()
+    update=[(const('FORGAME_VTABLE'),int(re.search(r'pub const SLOT_UPDATE: u32 = (0x[0-9a-f]+);',rows_text)[1],16),
+             int(re.search(r'pub const FORGAME_UPDATE: u32 = (0x[0-9a-f]+);',rows_text)[1],16))]
+    checked=[(const('FORGAME_VTABLE'),a,b) for a,b in slots]+update+menu_slots+bar+text
     for table,slot,target in checked:
         if word(table+slot)!=target:
             raise ValueError(f'Vtable {table:#x} slot {slot:#x} holds {word(table+slot):#x}, not {target:#x}')

@@ -1,12 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r35 is READY_TO_DISTRIBUTE (2026-12-02), unpublished, at `build/purple-lib/releases/r35/`,
-gameplay-accepted on MHGURecomp beside the MHGU SDK ("ok, all working"), so it is the last accepted build. At
-start it compares only the build ID and the 8 bytes of each hook site, so it loads beside plugins
-that hook nearby code (the MHGU SDK of the Frontier Style weapons). r34
-is archived in `backups/accepted/purple-lib/r34-before-r35`; it works on MHGURecomp and Eden. It
-holds all of API version 5: picker lists with `value_help`, pages inside pages, disabled rows and
-help lines that wrap at a space. Ryubing is untested. Purple-lib Tester
+**Current state.** r36 is a DEVELOPMENT version, not built yet. It stops checking ForGame's
+update slot 0x4c at start. The Charge Blade to 4G plugins patch that slot in `forge_onInit`, and on
+Eden they load before Purple-lib, which then switched itself off. r35, READY_TO_DISTRIBUTE and
+archived in `backups/accepted/purple-lib/r35-before-r36`, is the last accepted build (MHGURecomp,
+beside the MHGU SDK). It holds all of API version 5: picker lists with `value_help`, pages inside
+pages, disabled rows and help lines that wrap at a space. Ryubing is untested. Purple-lib Tester
 (`mods/purple-lib-tester`, every version 5 feature), Please do Better (`mods/please-do-better`),
 Skin Loader (`mods/skin-loader`, lists with `value_help`) and Damage Numbers (`mods/damage-numbers`,
 version 3 and 4) are the clients and the examples to copy from.
@@ -85,6 +84,8 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 - Add a field anywhere but the end of an API record, or make a new field required: a mod built for an earlier header sends a shorter record.
 - Add an entry anywhere but the end of `api::Api`, or remove an export: a mod built for an earlier header reads the table by position, and version 2 mods find the exports by name.
 - Rely on the pad records alone to block the game's buttons: MHGURecomp's game actions build the views from its own bindings.
+- Check ForGame's update slot 0x4c at start: other plugins patch it in the game's vtable before
+  Purple-lib starts, and the copy calls `0x5e7000` directly anyway. `scripts/verify.py` still checks it in the pinned main.
 - Give a labels row on set rows 22..24 the window's own value: a confirm there opens the game's popups (see above).
 
 ## Open items

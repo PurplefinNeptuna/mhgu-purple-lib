@@ -34,8 +34,11 @@ The runner has exactly two callers (`0x7904ac` lobby, `0x677f64` quest) and the 
 ## The window
 
 Object 31 of the start menu is `cUIOOptionWindowForGame` (vtable `0x1772c88`). `window::build`
-runs before any hook is installed, checks five ForGame slots (0x4c is ForGame's own update
-`0x5e7000`, which runs the base update while byte +0x85 is 0), copies the 0xa4-byte vtable with its two header words into plugin
+runs before any hook is installed and checks five ForGame slots: 0x14, 0x18, 0x60, 0x84 and 0x90.
+It leaves out 0x4c, the update, because a plugin may patch that slot in the game's vtable first.
+The Charge Blade to 4G plugins do so in `forge_onInit`, and they load before Purple-lib on Eden.
+The copy's update calls ForGame's own `0x5e7000` directly, which runs the base update while byte
++0x85 is 0. Then `build` copies the 0xa4-byte vtable with its two header words into plugin
 memory and replaces slots 0x4c (update, for disabled rows), 0x60 (row count), 0x64 (title), 0x68 (describe row), 0x6c (get), 0x74
 (set), 0x90 (base redraw `0x5e635c`, then the row's help line) and 0x94 (per frame: B back to the
 list, the cancel snapshot and the hold). The

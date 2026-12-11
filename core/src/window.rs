@@ -16,12 +16,14 @@ pub const FORGAME_VTABLE: u32 = 0x1772c88;
 pub const VTABLE_HEADER_WORDS: usize = 2;
 pub const VTABLE_WORDS: usize = 0xa4 / 4;
 /// ForGame slots whose values identify the class before the copy is made: slot, main offset.
-/// `scripts/verify.py` checks every entry against the pinned main. Slot 0x4c is ForGame's own update
-/// `0x5e7000`: it tail-calls the base update while byte +0x85 is 0 (open and close write 0; no
-/// write of its other mode, 10, is in the window's code) and returns for other values.
+/// `scripts/verify.py` checks every entry against the pinned main.
 /// Slot 0x84, which the copy replaces, is empty in ForGame (`bx lr`).
-pub const FORGAME_SLOTS: [(u32, u32); 6] =
-    [(0x14, 0x5e9098), (0x18, 0x5e6f98), (0x4c, 0x5e7000), (0x60, 0x5e7534), (0x84, 0x5e69cc), (0x90, 0x5e87d0)];
+/// Slot 0x4c, the update, is left out: another plugin may patch it in the game's vtable before
+/// Purple-lib starts. The copy calls `disabled::FORGAME_UPDATE` directly and never reads that slot.
+/// `0x5e7000` tail-calls the base update while byte +0x85 is 0 (open and close write 0; no
+/// write of its other mode, 10, is in the window's code) and returns for other values.
+pub const FORGAME_SLOTS: [(u32, u32); 5] =
+    [(0x14, 0x5e9098), (0x18, 0x5e6f98), (0x60, 0x5e7534), (0x84, 0x5e69cc), (0x90, 0x5e87d0)];
 /// Slots the copy replaces: count, title, describe, get, set, redraw, per-frame.
 pub const SLOT_COUNT: u32 = 0x60;
 pub const SLOT_TITLE: u32 = 0x64;
