@@ -92,11 +92,19 @@ pub const fn top_place(row: u8, page: u16) -> u32 {
     (page as u32) << 8 | row as u32
 }
 
-/// The game moves the top cursor only inside `0x66f868`. A place that changed since that function
-/// last returned for the same menu was set by another plugin. The Charge Blade to 4G plugins set it
-/// to Options and then run the start menu's update, expecting A to open the Options page at once.
-pub const fn moved_outside(last_menu: u32, last_place: u32, menu: u32, place: u32) -> bool {
-    last_menu == menu && last_place != place
+/// Updates that may pass without the game's own start menu code before an A counts as handled
+/// elsewhere. Going back from the submenu to the top list skips at most one.
+pub const OUTSIDE_GAP: u32 = 2;
+
+/// Whether another plugin, not the game, brought the player to this A on the top list.
+/// The game moves the top cursor only inside `0x66f868` (inference: no other writer is read). A
+/// place that changed since that function last returned for the same menu was set elsewhere.
+/// `idle` counts the updates since the game's own menu code last ran: the top list input, the
+/// submenu help line or the Options runner. More than `OUTSIDE_GAP` means another plugin drew and
+/// handled the menu in between. The Charge Blade to 4G plugins do both: their own top list page
+/// runs without the game's input, then their A moves the cursor to Options and runs the update.
+pub const fn moved_outside(last_menu: u32, last_place: u32, menu: u32, place: u32, idle: u32) -> bool {
+    last_menu == menu && (last_place != place || idle > OUTSIDE_GAP)
 }
 
 /// Both submenu arrays must hold the two rows before the fill writes them; the help reader indexes

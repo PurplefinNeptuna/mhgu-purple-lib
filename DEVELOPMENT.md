@@ -1,8 +1,8 @@
 # Purple-lib: development
 
-**Current state.** r37 is a DEVELOPMENT candidate, not run. It works beside the Charge Blade to 4G
+**Current state.** r38 is a DEVELOPMENT candidate, not run. It works beside the Charge Blade to 4G
 plugins. Start-up no longer checks ForGame's update slot 0x4c, which they patch before Purple-lib on Eden.
-A 14th hook on the top list input `0x66f868` lets their start menu rows open their pages again.
+A 14th hook on the top list input `0x66f868` lets their start menu rows open their pages, every time.
 r35, archived in `backups/accepted/purple-lib/r35-before-r36`,
 is the last accepted build (MHGURecomp, beside the MHGU SDK). It holds all of API version 5: picker lists with `value_help`, pages inside
 pages, disabled rows and help lines that wrap at a space. Ryubing is untested. Purple-lib Tester

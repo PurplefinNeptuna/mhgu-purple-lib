@@ -35,11 +35,23 @@ fn options_menu(menu: u32) -> Option<Menu> {
     is_options(kind, word(menu + MENU_TOP)).then_some(kind).flatten()
 }
 
-/// The menu and top cursor place `top_input` last returned with, and whether the cursor moved
-/// outside the game before the latest call. Written and read on the game thread only.
+/// The menu and top cursor place `top_input` last returned with, and whether another plugin
+/// brought the player to the latest call. Written and read on the game thread only.
 static LAST_MENU: AtomicU32 = AtomicU32::new(0);
 static LAST_PLACE: AtomicU32 = AtomicU32::new(0);
 static MOVED_OUTSIDE: AtomicBool = AtomicBool::new(false);
+/// Game updates, counted by `sFestaPad::move`, and the update the game's own start menu code last
+/// ran in (top list input, submenu help line, Options runner).
+static TICK: AtomicU32 = AtomicU32::new(0);
+static GAME_TICK: AtomicU32 = AtomicU32::new(0);
+
+/// One game update: `sFestaPad::move` runs once before the menus read its views.
+pub fn tick() {
+    TICK.fetch_add(1, Ordering::Relaxed);
+}
+fn game_ran() {
+    GAME_TICK.store(TICK.load(Ordering::Relaxed), Ordering::Relaxed);
+}
 
 fn top_cursor(menu: u32) -> u32 {
     top_place(byte(menu + TOP_CURSOR_ROW), half(menu + TOP_CURSOR_PAGE))
@@ -129,6 +141,7 @@ pub extern "C" fn quest_fill(menu: u32) {
 /// Slot 0x8c at submenu level: the reader skips row 1's entry (flag 0xff), so write its line.
 pub extern "C" fn submenu_help(menu: u32) {
     call_original!(SUBMENU_HELP, fn(u32), menu);
+    game_ran();
     if !installed() || options_menu(menu).is_none() || word(menu + MENU_LEVEL) != 1 {
         return;
     }
@@ -150,6 +163,7 @@ pub extern "C" fn submenu_help(menu: u32) {
 /// The Options runner, both menus. Before its open step the window gets the vtable its submenu
 /// row needs; when the runner hands back (window closed) ForGame's is put back.
 pub extern "C" fn options_runner(menu: u32) -> u32 {
+    game_ran();
     if ACTIVE.load(Ordering::Acquire) && word(menu + MENU_STEP) == 0 {
         // After an outside move the submenu was skipped, so +0x50 still holds an older choice.
         let row = word(menu + MENU_ROW);
@@ -173,10 +187,12 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
 pub extern "C" fn top_input(menu: u32) -> u32 {
     let place = top_cursor(menu);
     let last = (LAST_MENU.load(Ordering::Relaxed), LAST_PLACE.load(Ordering::Relaxed));
-    MOVED_OUTSIDE.store(moved_outside(last.0, last.1, menu, place), Ordering::Relaxed);
+    let idle = TICK.load(Ordering::Relaxed).wrapping_sub(GAME_TICK.load(Ordering::Relaxed));
+    MOVED_OUTSIDE.store(moved_outside(last.0, last.1, menu, place, idle), Ordering::Relaxed);
     let result = call_original!(TOP_INPUT, fn(u32) -> u32, menu);
     LAST_MENU.store(menu, Ordering::Relaxed);
     LAST_PLACE.store(top_cursor(menu), Ordering::Relaxed);
+    game_ran();
     result
 }
 

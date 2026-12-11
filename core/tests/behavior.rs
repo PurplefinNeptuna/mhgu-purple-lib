@@ -121,16 +121,20 @@ fn the_submenu_needs_room_for_both_rows_in_both_arrays() {
 }
 
 #[test]
-fn only_a_top_cursor_moved_between_two_input_calls_counts_as_moved_outside() {
+fn a_cursor_moved_or_a_menu_handled_elsewhere_counts_as_outside() {
     let options = top_place(6, 1);
     assert_eq!(cursor_index(6, 8, 1), 14);
-    // The cursor stayed where the game's own input left it.
-    assert!(!moved_outside(0x1000, options, 0x1000, options));
-    // Another plugin moved it from page 3 row 0 to Options before the call.
-    assert!(moved_outside(0x1000, top_place(0, 2), 0x1000, options));
+    // The cursor stayed where the game's own input left it, the update before.
+    assert!(!moved_outside(0x1000, options, 0x1000, options, 1));
+    // Back from the submenu: the game skips the top list input for one update.
+    assert!(!moved_outside(0x1000, options, 0x1000, options, OUTSIDE_GAP));
+    // Another plugin moved the cursor from page 3 row 0 to Options before the call.
+    assert!(moved_outside(0x1000, top_place(0, 2), 0x1000, options, 1));
+    // Another plugin ran its own page for a while, the cursor already on Options.
+    assert!(moved_outside(0x1000, options, 0x1000, options, OUTSIDE_GAP + 1));
     // Another menu object, or none seen yet, never counts.
-    assert!(!moved_outside(0x2000, top_place(0, 2), 0x1000, options));
-    assert!(!moved_outside(0, 0, 0x1000, options));
+    assert!(!moved_outside(0x2000, top_place(0, 2), 0x1000, options, 100));
+    assert!(!moved_outside(0, 0, 0x1000, options, 100));
 }
 
 #[test]
