@@ -31,6 +31,11 @@ pub const fn relocatable(op: u32) -> bool {
     if op & 0xffff_f000 == 0xe24d_d000 {
         return true; // sub sp, sp, #imm
     }
+    // vpush {dN..}: a store below sp, no pc operand. imm8 counts words, two per d register.
+    if op & 0xffbf_0f00 == 0xed2d_0b00 {
+        let words = op & 0xff;
+        return words != 0 && words % 2 == 0 && words <= 32;
+    }
     if op & 0xffff_0ff0 == 0xe1a0_0000 {
         return (op >> 12) & 15 != 15 && op & 15 != 15; // mov rd, rm
     }

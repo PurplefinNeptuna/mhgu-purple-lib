@@ -92,19 +92,23 @@ pub const fn top_place(row: u8, page: u16) -> u32 {
     (page as u32) << 8 | row as u32
 }
 
-/// Updates that may pass without the game's own start menu code before an A counts as handled
-/// elsewhere. Going back from the submenu to the top list skips at most one.
-pub const OUTSIDE_GAP: u32 = 2;
+/// Menu state: the base update `0x66ed24` dispatches on it, and state 2 (open) always calls slot
+/// 0x64, the start menu update `0x66f0a8` (`0x66ee64`). The slot 0x60 gate that may pause the top
+/// list sits inside `0x66f0a8`, so a paused update still runs it.
+pub const MENU_STATE: u32 = 0x38;
+pub const MENU_OPEN: u32 = 2;
+
+/// An open-state update that never ran `0x66f0a8`: another plugin's slot 0x64 handled it alone.
+pub const fn swallowed(state_before: u32, state_after: u32, update_ran: bool) -> bool {
+    state_before == MENU_OPEN && state_after == MENU_OPEN && !update_ran
+}
 
 /// Whether another plugin, not the game, brought the player to this A on the top list.
-/// The game moves the top cursor only inside `0x66f868` (inference: no other writer is read). A
-/// place that changed since that function last returned for the same menu was set elsewhere.
-/// `idle` counts the updates since the game's own menu code last ran: the top list input, the
-/// submenu help line or the Options runner. More than `OUTSIDE_GAP` means another plugin drew and
-/// handled the menu in between. The Charge Blade to 4G plugins do both: their own top list page
-/// runs without the game's input, then their A moves the cursor to Options and runs the update.
-pub const fn moved_outside(last_menu: u32, last_place: u32, menu: u32, place: u32, idle: u32) -> bool {
-    last_menu == menu && (last_place != place || idle > OUTSIDE_GAP)
+/// Either the top cursor's place changed since `0x66f868` last returned for the same menu, or an
+/// update of that menu was swallowed since then. The Charge Blade to 4G plugins do both: their own
+/// top list page swallows updates, and their A moves the cursor to Options and runs the update.
+pub const fn moved_outside(last_menu: u32, last_place: u32, menu: u32, place: u32, swallowed: bool) -> bool {
+    last_menu == menu && (last_place != place || swallowed)
 }
 
 /// Both submenu arrays must hold the two rows before the fill writes them; the help reader indexes

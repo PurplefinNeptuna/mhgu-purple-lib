@@ -13,7 +13,7 @@ fn word(window: &[u8; 64], index: usize) -> u32 {
 fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
     let targets = [
         0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab7c0, 0x5ababc, 0x5aa968, 0xbaade4,
-        0x3ddf1c, 0x792728, 0x66f868,
+        0x3ddf1c, 0x792728, 0x66f868, 0x66ed24, 0x66f0a8,
     ];
     assert_eq!(
         SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(),
@@ -121,20 +121,26 @@ fn the_submenu_needs_room_for_both_rows_in_both_arrays() {
 }
 
 #[test]
-fn a_cursor_moved_or_a_menu_handled_elsewhere_counts_as_outside() {
+fn a_cursor_moved_or_an_update_swallowed_counts_as_outside() {
     let options = top_place(6, 1);
     assert_eq!(cursor_index(6, 8, 1), 14);
-    // The cursor stayed where the game's own input left it, the update before.
-    assert!(!moved_outside(0x1000, options, 0x1000, options, 1));
-    // Back from the submenu: the game skips the top list input for one update.
-    assert!(!moved_outside(0x1000, options, 0x1000, options, OUTSIDE_GAP));
+    // The cursor stayed where the game's own input left it.
+    assert!(!moved_outside(0x1000, options, 0x1000, options, false));
     // Another plugin moved the cursor from page 3 row 0 to Options before the call.
-    assert!(moved_outside(0x1000, top_place(0, 2), 0x1000, options, 1));
-    // Another plugin ran its own page for a while, the cursor already on Options.
-    assert!(moved_outside(0x1000, options, 0x1000, options, OUTSIDE_GAP + 1));
+    assert!(moved_outside(0x1000, top_place(0, 2), 0x1000, options, false));
+    // Another plugin ran its own page, the cursor already on Options.
+    assert!(moved_outside(0x1000, options, 0x1000, options, true));
     // Another menu object, or none seen yet, never counts.
-    assert!(!moved_outside(0x2000, top_place(0, 2), 0x1000, options, 100));
-    assert!(!moved_outside(0, 0, 0x1000, options, 100));
+    assert!(!moved_outside(0x2000, top_place(0, 2), 0x1000, options, true));
+    assert!(!moved_outside(0, 0, 0x1000, options, true));
+}
+
+#[test]
+fn only_an_open_update_without_the_start_menu_update_is_swallowed() {
+    assert!(swallowed(MENU_OPEN, MENU_OPEN, false));
+    assert!(!swallowed(MENU_OPEN, MENU_OPEN, true));
+    // Closed (0, 1), closing on this update, or forced closed (3): no slot 0x64 call is owed.
+    assert!(!swallowed(1, 1, false) && !swallowed(MENU_OPEN, 1, false) && !swallowed(MENU_OPEN, 3, false));
 }
 
 #[test]

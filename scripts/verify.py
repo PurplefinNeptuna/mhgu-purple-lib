@@ -49,7 +49,7 @@ def verify():
         if len(expected)!=64 or image[offset:offset+64]!=expected:
             raise ValueError('Signature mismatch: '+hex(offset))
         windows.append(offset)
-    if len(HOOKS)!=14 or windows!=[entry[0] for entry in WINDOWS] or windows[-1]!=0x172e52c:
+    if len(HOOKS)!=16 or windows!=[entry[0] for entry in WINDOWS] or windows[-1]!=0x172e52c:
         raise ValueError('Signature table differs from scripts/windows.py')
     for index,entry in enumerate(WINDOWS[:len(HOOKS)]):
         if f'pub const {entry[2]}: usize = {index};' not in source:

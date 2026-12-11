@@ -8,6 +8,9 @@ fn the_whitelist_refuses_writes_to_pc_and_pc_relative_loads() {
     assert!(!relocatable(0xe3a0f000), "mov pc, #0");
     assert!(!relocatable(0xe59f0034), "ldr r0, [pc, #0x34]");
     assert!(!relocatable(0x03a00000), "conditional");
+    assert!(relocatable(0xed2d8b02), "vpush {{d8}}");
+    assert!(!relocatable(0xed2d8b01), "fstmdbx, an odd word count");
+    assert!(!relocatable(0xed2d8a01), "vpush {{s16}}, single precision is not in the form");
 }
 
 #[test]

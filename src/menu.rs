@@ -40,18 +40,11 @@ fn options_menu(menu: u32) -> Option<Menu> {
 static LAST_MENU: AtomicU32 = AtomicU32::new(0);
 static LAST_PLACE: AtomicU32 = AtomicU32::new(0);
 static MOVED_OUTSIDE: AtomicBool = AtomicBool::new(false);
-/// Game updates, counted by `sFestaPad::move`, and the update the game's own start menu code last
-/// ran in (top list input, submenu help line, Options runner).
-static TICK: AtomicU32 = AtomicU32::new(0);
-static GAME_TICK: AtomicU32 = AtomicU32::new(0);
-
-/// One game update: `sFestaPad::move` runs once before the menus read its views.
-pub fn tick() {
-    TICK.fetch_add(1, Ordering::Relaxed);
-}
-fn game_ran() {
-    GAME_TICK.store(TICK.load(Ordering::Relaxed), Ordering::Relaxed);
-}
+/// The menu whose base update is running, whether its start menu update ran inside it, and the
+/// menu with an update swallowed since `top_input` last returned (0: none).
+static UPDATING: AtomicU32 = AtomicU32::new(0);
+static UPDATE_RAN: AtomicBool = AtomicBool::new(false);
+static SWALLOWED: AtomicU32 = AtomicU32::new(0);
 
 fn top_cursor(menu: u32) -> u32 {
     top_place(byte(menu + TOP_CURSOR_ROW), half(menu + TOP_CURSOR_PAGE))
@@ -141,7 +134,6 @@ pub extern "C" fn quest_fill(menu: u32) {
 /// Slot 0x8c at submenu level: the reader skips row 1's entry (flag 0xff), so write its line.
 pub extern "C" fn submenu_help(menu: u32) {
     call_original!(SUBMENU_HELP, fn(u32), menu);
-    game_ran();
     if !installed() || options_menu(menu).is_none() || word(menu + MENU_LEVEL) != 1 {
         return;
     }
@@ -163,7 +155,6 @@ pub extern "C" fn submenu_help(menu: u32) {
 /// The Options runner, both menus. Before its open step the window gets the vtable its submenu
 /// row needs; when the runner hands back (window closed) ForGame's is put back.
 pub extern "C" fn options_runner(menu: u32) -> u32 {
-    game_ran();
     if ACTIVE.load(Ordering::Acquire) && word(menu + MENU_STEP) == 0 {
         // After an outside move the submenu was skipped, so +0x50 still holds an older choice.
         let row = word(menu + MENU_ROW);
@@ -187,13 +178,35 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
 pub extern "C" fn top_input(menu: u32) -> u32 {
     let place = top_cursor(menu);
     let last = (LAST_MENU.load(Ordering::Relaxed), LAST_PLACE.load(Ordering::Relaxed));
-    let idle = TICK.load(Ordering::Relaxed).wrapping_sub(GAME_TICK.load(Ordering::Relaxed));
-    MOVED_OUTSIDE.store(moved_outside(last.0, last.1, menu, place, idle), Ordering::Relaxed);
+    let swallowed = SWALLOWED.load(Ordering::Relaxed) == menu;
+    MOVED_OUTSIDE.store(moved_outside(last.0, last.1, menu, place, swallowed), Ordering::Relaxed);
     let result = call_original!(TOP_INPUT, fn(u32) -> u32, menu);
     LAST_MENU.store(menu, Ordering::Relaxed);
     LAST_PLACE.store(top_cursor(menu), Ordering::Relaxed);
-    game_ran();
+    SWALLOWED.store(0, Ordering::Relaxed);
     result
+}
+
+/// The start menu's base update `0x66ed24` (slot 0x24; the lobby's own slot calls it): an open
+/// menu whose start menu update did not run inside it was handled by another plugin alone.
+pub extern "C" fn menu_base_update(menu: u32) -> u32 {
+    let before = word(menu + MENU_STATE);
+    let outer = UPDATING.swap(menu, Ordering::Relaxed);
+    UPDATE_RAN.store(false, Ordering::Relaxed);
+    let result = call_original!(MENU_BASE_UPDATE, fn(u32) -> u32, menu);
+    if swallowed(before, word(menu + MENU_STATE), UPDATE_RAN.load(Ordering::Relaxed)) {
+        SWALLOWED.store(menu, Ordering::Relaxed);
+    }
+    UPDATING.store(outer, Ordering::Relaxed);
+    result
+}
+
+/// The start menu update `0x66f0a8` (slot 0x64): it ran for the menu being updated, whoever called it.
+pub extern "C" fn menu_update(menu: u32, opening: u32) -> u32 {
+    if UPDATING.load(Ordering::Relaxed) == menu {
+        UPDATE_RAN.store(true, Ordering::Relaxed);
+    }
+    call_original!(MENU_UPDATE, fn(u32, u32) -> u32, menu, opening)
 }
 
 /// The start menu's forced close of the Options page.

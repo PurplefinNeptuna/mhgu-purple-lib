@@ -67,7 +67,6 @@ pub extern "C" fn festa_pad_move(pad: u32) {
     let original = original(FESTA_PAD_MOVE);
     // SAFETY: the published Forge trampoline of the signature-checked `sFestaPad::move`.
     unsafe { core::mem::transmute::<u32, unsafe extern "C" fn(u32)>(original)(pad) };
-    crate::menu::tick();
     if PAD.load(Ordering::Acquire) != pad || !blocking() {
         return;
     }
