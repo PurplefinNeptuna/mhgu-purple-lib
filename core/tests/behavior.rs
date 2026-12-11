@@ -121,18 +121,19 @@ fn the_submenu_needs_room_for_both_rows_in_both_arrays() {
 }
 
 #[test]
-fn a_cursor_moved_or_an_update_swallowed_counts_as_outside() {
+fn a_cursor_move_inside_slot_0x64_or_a_page_turn_counts_as_outside() {
+    // Lobby Options: index 14 of 16, 8 rows a page (`0x78f784`).
     let options = top_place(6, 1);
     assert_eq!(cursor_index(6, 8, 1), 14);
-    // The cursor stayed where the game's own input left it.
-    assert!(!moved_outside(0x1000, options, 0x1000, options, false));
-    // Another plugin moved the cursor from page 3 row 0 to Options before the call.
-    assert!(moved_outside(0x1000, top_place(0, 2), 0x1000, options, false));
-    // Another plugin ran its own page, the cursor already on Options.
-    assert!(moved_outside(0x1000, options, 0x1000, options, true));
-    // Another menu object, or none seen yet, never counts.
-    assert!(!moved_outside(0x2000, top_place(0, 2), 0x1000, options, true));
-    assert!(!moved_outside(0, 0, 0x1000, options, true));
+    // The cursor kept its place between the base update's entry and the start menu update.
+    assert!(!moved_inside(options, options, 0));
+    // Another plugin moved it from page 1 row 0 to Options first.
+    assert!(moved_inside(top_place(0, 1), options, 0));
+    // The open call runs the game's open routine first, so a change there is not counted.
+    assert!(!moved_inside(top_place(0, 0), options, 1));
+    // Left on page 0 wraps to page 1 and keeps the row; the next A counts as outside.
+    assert!(page_turned(0, 1) && page_turned(1, 0));
+    assert!(!page_turned(1, 1));
 }
 
 #[test]

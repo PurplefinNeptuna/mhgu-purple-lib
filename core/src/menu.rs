@@ -86,8 +86,8 @@ pub const fn cursor_index(row: u8, per_page: u8, page: u16) -> u32 {
     (page as u32 * per_page as u32 + row as u32) & 0xffff
 }
 
-/// The top cursor's place, page and row in one word, to compare between two calls of the top list
-/// input `0x66f868`.
+/// The top cursor's place, page and row in one word, to compare before and after another plugin's
+/// slot 0x64 ran.
 pub const fn top_place(row: u8, page: u16) -> u32 {
     (page as u32) << 8 | row as u32
 }
@@ -103,12 +103,19 @@ pub const fn swallowed(state_before: u32, state_after: u32, update_ran: bool) ->
     state_before == MENU_OPEN && state_after == MENU_OPEN && !update_ran
 }
 
-/// Whether another plugin, not the game, brought the player to this A on the top list.
-/// Either the top cursor's place changed since `0x66f868` last returned for the same menu, or an
-/// update of that menu was swallowed since then. The Charge Blade to 4G plugins do both: their own
-/// top list page swallows updates, and their A moves the cursor to Options and runs the update.
-pub const fn moved_outside(last_menu: u32, last_place: u32, menu: u32, place: u32, swallowed: bool) -> bool {
-    last_menu == menu && (last_place != place || swallowed)
+/// Another plugin's slot 0x64 moved the top cursor before it ran `0x66f0a8`. In state 2 the base
+/// update `0x66ed24` reads the UI manager (`0x55d2b4`, a getter) and calls slot 0x64, writing no
+/// cursor, so a place that differs from the one at its entry was written by that plugin. The open
+/// call (`opening` 1) runs the open routine first, which may set the cursor, so it is left out.
+pub const fn moved_inside(entry_place: u32, place: u32, opening: u32) -> bool {
+    opening == 0 && entry_place != place
+}
+
+/// The top list input changed the page. Another plugin may show its own page on the next frame
+/// without swallowing it, and an A there leaves the game's memory as a real A would, so that A
+/// counts as outside.
+pub const fn page_turned(page_before: u16, page_after: u16) -> bool {
+    page_before != page_after
 }
 
 /// Both submenu arrays must hold the two rows before the fill writes them; the help reader indexes

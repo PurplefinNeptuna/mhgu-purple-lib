@@ -1,9 +1,9 @@
 # Purple-lib: development
 
-**Current state.** r39 is a DEVELOPMENT candidate, not run. It works beside the Charge Blade to 4G
+**Current state.** r40 is a DEVELOPMENT candidate, not run. It works beside the Charge Blade to 4G
 plugins. Start-up no longer checks ForGame's update slot 0x4c, which they patch before Purple-lib on Eden.
-Hooks on the top list input and the start menu's base update and update let their start menu rows
-open their pages, every time.
+Their start menu rows open their pages: an A skips the Options submenu after their slot 0x64 swallowed
+an update or moved the cursor, and on the frame after a page change.
 r35, archived in `backups/accepted/purple-lib/r35-before-r36`,
 is the last accepted build (MHGURecomp, beside the MHGU SDK). It holds all of API version 5: picker lists with `value_help`, pages inside
 pages, disabled rows and help lines that wrap at a space. Ryubing is untested. Purple-lib Tester
@@ -87,6 +87,8 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 - Rely on the pad records alone to block the game's buttons: MHGURecomp's game actions build the views from its own bindings.
 - Check ForGame's update slot 0x4c at start: other plugins patch it in the game's vtable before
   Purple-lib starts, and the copy calls `0x5e7000` directly anyway. `scripts/verify.py` still checks it in the pinned main.
+- Compare the top cursor between frames to find another plugin's move: each menu's slot 0x48 list
+  setup resets it through `0x67006c` too.
 - Give a labels row on set rows 22..24 the window's own value: a confirm there opens the game's popups (see above).
 
 ## Open items

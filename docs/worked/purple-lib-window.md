@@ -26,24 +26,37 @@ template lacked: `vpush` of d registers (`vpush {d8}` at `0x66f0a8`), data proce
 | `0xbaade4` | `sPad::move` (pad), called only from `sFestaPad::move` `0x3ddf1c` before it builds the gameplay and menu views | While a mod holds the input (`core/src/hold.rs`): zeroes the 66 input bytes from +400 of the nine `sPad::Pad` records (`PAD_*`), as WishFinder's welcome window does; WishFinder hooks it too |
 | `0x3ddf1c` | `sFestaPad::move` (pad): `sPad::move`, then `0x3de064` builds the gameplay view +0x6b98 and the menu view +0x6bf0 (cur, prev, pressed, released from +4, from what the view's translator returns for the pad's +0x1d0), then the menu view's D-pad repeat +0x6c34 and stick repeat +0x6c3c | While the hold blocks: in both views cur and pressed = 0, released = prev; both repeats = 0 |
 | `0x792728` | Town avatar controls (avatar): read the menu view's pressed word for X, Y, (+) and (−) | While the hold blocks: the menu view's four words are 0 during the call and put back after |
-| `0x66f868` | Top list input (menu), level 0 of both menus: moves the top cursor; on A stores +0x4c and asks slot 0xb0 | Decides whether another plugin brought the player to this A (below): the sizer then leaves Options without a submenu, and the runner opens ForGame's window |
-| `0x66ed24` | Start menu base update (menu), slot 0x24; the lobby's slot 0x24 `0x78f38c` calls it | Notes the state +0x38 before and after. Open (2) on both sides with no start menu update inside means another plugin's slot 0x64 handled the update alone: the menu is marked swallowed until the top list input next returns |
-| `0x66f0a8` | Start menu update (menu, opening), slot 0x64 | Marks that it ran inside the base update of that menu, whoever called it |
+| `0x66f868` | Top list input (menu), level 0 of both menus: moves the top cursor; on A stores +0x4c and asks slot 0xb0 | Decides whether this A counts as outside (below): the sizer then leaves Options without a submenu, and the runner opens ForGame's window. Marks the menu when the call changed the page |
+| `0x66ed24` | Start menu base update (menu), slot 0x24; the lobby's slot 0x24 `0x78f38c` calls it | Notes the state +0x38 before and after, and the top cursor place at entry. Open (2) on both sides with no start menu update inside means another plugin's slot 0x64 handled the update alone: the menu is marked |
+| `0x66f0a8` | Start menu update (menu, opening), slot 0x64 | Marks that it ran inside the base update of that menu, whoever called it. Marks the menu when the top cursor place differs from the one at the base update's entry |
 | `0x5aa968` | cUIOHelp mode switch (help, mode, force) | Entering the page view (+0x4c = 1) on an added topic with `open`: closes the help (`0x5aaa7c(help, 0)`; the update returns right after the switch) and queues `open` for `forge_onUpdate` |
 
 Outside moves (`menu::top_input`): the Charge Blade to 4G plugins add a third top list page of their own. While it
 shows, their slot 0x64 handles the input and never runs the start menu update `0x66f0a8`. Their A moves the cursor
 to Options and runs `0x66f0a8` once, and they need the Options page open (level 3) when it returns. They then show
 their rows through their patch of ForGame's update slot. With Purple-lib's submenu that same A opened the submenu,
-so they gave up. An A counts as brought by another plugin when either holds:
+so they gave up. A marked menu's next A counts as outside. The top list input clears the mark when it
+returns, then marks the menu again if it changed the page. A menu is marked when:
 
-- the cursor's page and row (+0xe8, +0xe5) changed since `0x66f868` last returned for that menu;
-- an update of that menu was swallowed since then: open before and after, and `0x66f0a8` did not run in it.
+- an update of that menu was swallowed: open before and after, and `0x66f0a8` did not run in it;
+- the top cursor's page and row (+0xe8, +0xe5) changed between the base update's entry and `0x66f0a8`, on a
+  call that is not the open (`opening` 0);
+- the top list input changed the page.
 
 The game never swallows an update: state 2 always calls slot 0x64 (`0x66ee64`), and the slot 0x60 gate that may
-pause the top list sits inside `0x66f0a8`. The second check covers a repeat visit: the plugin leaves the cursor on
-Options, so its next jump changes nothing. That A gets the game's own behavior. The runner ignores +0x50 then,
-which the skipped submenu left at an older choice.
+pause the top list sits inside `0x66f0a8`. On the way to slot 0x64, state 2 only reads the UI manager
+(`0x55d2b4`, a getter) and writes no cursor. So a move found by the second check came from the code on slot
+0x64. The game does write the top cursor outside the top list input: each menu's slot 0x48 list setup
+(`0x78f784` lobby, `0x677d0c` quest) resets it through `0x67006c`. A check between frames would count that.
+
+The first check covers a repeat visit: the plugin leaves the cursor on Options, so its next jump changes
+nothing, but its page swallows updates first. The third covers the frame after a page wrap. The plugin shows
+its page on a wrap (last page to first, or first to last) after running `0x66f0a8` itself, so that frame is
+not swallowed. A wrap keeps the row (`0x54ee98`), so left from page 0 row 6 (lobby, 8 rows a page) or row 3
+(quest, 7 rows a page) lands on Options. An A on the very next frame then leaves the game's memory exactly
+as a real A on Options would. The cost of the third check: a real A in the top list input's next call after a page change
+opens the game's Options page without the submenu. An A that counts as outside gets the game's own behavior. The
+runner ignores +0x50 then, which the skipped submenu left at an older choice.
 
 The runner has exactly two callers (`0x7904ac` lobby, `0x677f64` quest) and the close helper two
 (`0x7912f8`, `0x678574`), so every open of object 31 passes the runner hook and sets the vtable.

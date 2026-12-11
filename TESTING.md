@@ -1,17 +1,17 @@
-# Testing Purple-lib r39
+# Testing Purple-lib r40
 
-r39 works beside the Charge Blade to 4G mods (`cb_moveset_to_4g.nro`, `cb_presentation_to_4g.nro`). It fixes two things:
+r40 works beside the Charge Blade to 4G mods (`cb_moveset_to_4g.nro`, `cb_presentation_to_4g.nro`). It fixes two things:
 
-- On Eden those mods load before Purple-lib and change the game's Options window. That turned r35 off, so Mod Options was missing for every mod. r39 starts anyway.
-- Their entries on the start menu's last page opened the Options / Mod Options choice instead of their own settings. In r39 they open their settings every time.
+- On Eden those mods load before Purple-lib and change the game's Options window. That turned r35 off, so Mod Options was missing for every mod. r40 starts anyway.
+- Their entries on the start menu's last page opened the Options / Mod Options choice instead of their own settings. In r40 they open their settings every time.
 
 Mod Options works as in r35.
 
 ## Steps
 
-1. Install Purple-lib r39 beside your usual Mod Options mods, and add both Charge Blade to 4G mods.
-2. Start the game on Eden. The log shows `r39 loaded: 16 hooks; API version 5`, not `Inactive: Options window vtable differs`.
-3. Press (+), go to the start menu's last page, and open 「盾斧表现力变4G」. Its settings page opens. Close it with B and open it again: it opens again. Do the same for 「盾斧派生变4G」, then close the start menu, open it again and repeat.
+1. Install Purple-lib r40 beside your usual Mod Options mods, and add both Charge Blade to 4G mods.
+2. Start the game on Eden. The log shows `r40 loaded: 16 hooks; API version 5`, not `Inactive: Options window vtable differs`.
+3. Press (+), press Left on the start menu's first page to reach the Charge Blade to 4G page, and open 「盾斧表现力变4G」. Its settings page opens. Close it with B and open it again: it opens again. Do the same for 「盾斧派生变4G」, this time reaching their page with Right from the game's last page. Then close the start menu, open it again and repeat.
 4. Open Options from the start menu. The Options / Mod Options choice appears. Open Mod Options, change a row on any mod's page, and close the menu.
 5. Open Options again and pick Options. The game's own settings open.
 6. Repeat steps 3 to 5 during a quest.
@@ -25,7 +25,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r39 loaded: 16 hooks; API version 5` | Every hook installed and the window copy built |
+| `r40 loaded: 16 hooks; API version 5` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
 | `help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 2 while Mod Options is open` | The help bar's text was found, in help bar class BAR; its own AutoWrap and AutoScale, and what Purple-lib sets |
 | `help bar text not found (step N, help bar vtable 0x...); its wrapping is left as the game's` | The lookup stopped at step N (1 the help bar or its class, 2 its GUI, 3 the instance, 4 the part, 5 not a text class): send the log |

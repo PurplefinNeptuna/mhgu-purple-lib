@@ -35,22 +35,22 @@ fn options_menu(menu: u32) -> Option<Menu> {
     is_options(kind, word(menu + MENU_TOP)).then_some(kind).flatten()
 }
 
-/// The menu and top cursor place `top_input` last returned with, and whether another plugin
-/// brought the player to the latest call. Written and read on the game thread only.
-static LAST_MENU: AtomicU32 = AtomicU32::new(0);
-static LAST_PLACE: AtomicU32 = AtomicU32::new(0);
+/// The menu whose next top list A counts as outside (0: none), and whether the latest `top_input`
+/// call does. A menu is marked when another plugin's slot 0x64 swallowed an update or moved the
+/// cursor, or when `top_input` turned the page. Written and read on the game thread only.
+static OUTSIDE: AtomicU32 = AtomicU32::new(0);
 static MOVED_OUTSIDE: AtomicBool = AtomicBool::new(false);
-/// The menu whose base update is running, whether its start menu update ran inside it, and the
-/// menu with an update swallowed since `top_input` last returned (0: none).
+/// The menu whose base update is running, the top cursor place at its entry, and whether its start
+/// menu update ran inside it.
 static UPDATING: AtomicU32 = AtomicU32::new(0);
+static ENTRY_PLACE: AtomicU32 = AtomicU32::new(0);
 static UPDATE_RAN: AtomicBool = AtomicBool::new(false);
-static SWALLOWED: AtomicU32 = AtomicU32::new(0);
 
 fn top_cursor(menu: u32) -> u32 {
     top_place(byte(menu + TOP_CURSOR_ROW), half(menu + TOP_CURSOR_PAGE))
 }
-/// Another plugin put the cursor on Options and pressed A for the player: the game's Options page
-/// must open as it would without Purple-lib, so the Options row gets no submenu this time.
+/// This A may be another plugin's: the game's Options page must open as it would without
+/// Purple-lib, so the Options row gets no submenu this time.
 fn moved() -> bool {
     MOVED_OUTSIDE.load(Ordering::Relaxed)
 }
@@ -176,35 +176,39 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
 /// The top list input `0x66f868`, level 0 of both menus: it moves the top cursor, and on A stores
 /// the top index and asks slot 0xb0 (the sizer) for a submenu, all within this call.
 pub extern "C" fn top_input(menu: u32) -> u32 {
-    let place = top_cursor(menu);
-    let last = (LAST_MENU.load(Ordering::Relaxed), LAST_PLACE.load(Ordering::Relaxed));
-    let swallowed = SWALLOWED.load(Ordering::Relaxed) == menu;
-    MOVED_OUTSIDE.store(moved_outside(last.0, last.1, menu, place, swallowed), Ordering::Relaxed);
+    MOVED_OUTSIDE.store(OUTSIDE.load(Ordering::Relaxed) == menu, Ordering::Relaxed);
+    let page = half(menu + TOP_CURSOR_PAGE);
     let result = call_original!(TOP_INPUT, fn(u32) -> u32, menu);
-    LAST_MENU.store(menu, Ordering::Relaxed);
-    LAST_PLACE.store(top_cursor(menu), Ordering::Relaxed);
-    SWALLOWED.store(0, Ordering::Relaxed);
+    let turned = page_turned(page, half(menu + TOP_CURSOR_PAGE));
+    OUTSIDE.store(if turned { menu } else { 0 }, Ordering::Relaxed);
     result
 }
 
 /// The start menu's base update `0x66ed24` (slot 0x24; the lobby's own slot calls it): an open
 /// menu whose start menu update did not run inside it was handled by another plugin alone.
+/// It records the top cursor place at entry for `menu_update`.
 pub extern "C" fn menu_base_update(menu: u32) -> u32 {
     let before = word(menu + MENU_STATE);
     let outer = UPDATING.swap(menu, Ordering::Relaxed);
+    let outer_place = ENTRY_PLACE.swap(top_cursor(menu), Ordering::Relaxed);
     UPDATE_RAN.store(false, Ordering::Relaxed);
     let result = call_original!(MENU_BASE_UPDATE, fn(u32) -> u32, menu);
     if swallowed(before, word(menu + MENU_STATE), UPDATE_RAN.load(Ordering::Relaxed)) {
-        SWALLOWED.store(menu, Ordering::Relaxed);
+        OUTSIDE.store(menu, Ordering::Relaxed);
     }
     UPDATING.store(outer, Ordering::Relaxed);
+    ENTRY_PLACE.store(outer_place, Ordering::Relaxed);
     result
 }
 
-/// The start menu update `0x66f0a8` (slot 0x64): it ran for the menu being updated, whoever called it.
+/// The start menu update `0x66f0a8` (slot 0x64): it ran for the menu being updated, whoever called
+/// it. When another plugin's slot 0x64 called it, that plugin may have moved the cursor first.
 pub extern "C" fn menu_update(menu: u32, opening: u32) -> u32 {
     if UPDATING.load(Ordering::Relaxed) == menu {
         UPDATE_RAN.store(true, Ordering::Relaxed);
+        if moved_inside(ENTRY_PLACE.load(Ordering::Relaxed), top_cursor(menu), opening) {
+            OUTSIDE.store(menu, Ordering::Relaxed);
+        }
     }
     call_original!(MENU_UPDATE, fn(u32, u32) -> u32, menu, opening)
 }
