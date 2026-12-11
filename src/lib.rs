@@ -88,6 +88,7 @@ pub extern "C" fn forge_onInit() {
     detours[PAD_MOVE] = input::pad_move as *const () as u32;
     detours[FESTA_PAD_MOVE] = input::festa_pad_move as *const () as u32;
     detours[TOWN_PAD] = input::town_pad as *const () as u32;
+    detours[TOP_INPUT] = menu::top_input as *const () as u32;
     // The window copy first: a class it does not recognize leaves the game with no hook at all.
     match window::build().and_then(|()| hooks::install(base, &detours)) {
         Ok(()) => {

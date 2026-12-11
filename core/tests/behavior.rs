@@ -13,7 +13,7 @@ fn word(window: &[u8; 64], index: usize) -> u32 {
 fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
     let targets = [
         0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab7c0, 0x5ababc, 0x5aa968, 0xbaade4,
-        0x3ddf1c, 0x792728,
+        0x3ddf1c, 0x792728, 0x66f868,
     ];
     assert_eq!(
         SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(),
@@ -116,8 +116,21 @@ fn only_the_options_row_of_a_known_menu_gets_the_submenu() {
 fn the_submenu_needs_room_for_both_rows_in_both_arrays() {
     assert!(submenu_has_room(7, 7) && submenu_has_room(2, 2));
     assert!(!submenu_has_room(1, 7) && !submenu_has_room(7, 1) && !submenu_has_room(0, 0));
-    assert_eq!(submenu_index(1, 0, 7), 1);
-    assert_eq!(submenu_index(0, 1, 7), 7);
+    assert_eq!(cursor_index(1, 7, 0), 1);
+    assert_eq!(cursor_index(0, 7, 1), 7);
+}
+
+#[test]
+fn only_a_top_cursor_moved_between_two_input_calls_counts_as_moved_outside() {
+    let options = top_place(6, 1);
+    assert_eq!(cursor_index(6, 8, 1), 14);
+    // The cursor stayed where the game's own input left it.
+    assert!(!moved_outside(0x1000, options, 0x1000, options));
+    // Another plugin moved it from page 3 row 0 to Options before the call.
+    assert!(moved_outside(0x1000, top_place(0, 2), 0x1000, options));
+    // Another menu object, or none seen yet, never counts.
+    assert!(!moved_outside(0x2000, top_place(0, 2), 0x1000, options));
+    assert!(!moved_outside(0, 0, 0x1000, options));
 }
 
 #[test]

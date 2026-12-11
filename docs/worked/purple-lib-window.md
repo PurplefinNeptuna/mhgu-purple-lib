@@ -4,7 +4,7 @@ Worked example from `mods/purple-lib/`. Game facts it rests on are in `mhgu-unde
 
 ## Hooks
 
-Thirteen Forge entry hooks. The submenu hooks act once the window copy is built. Mod Options is
+Fourteen Forge entry hooks. The submenu hooks act once the window copy is built. Mod Options is
 enabled only while some mod's set passed the check, and grayed otherwise (fill writes its enabled
 byte; the help reader writes `text::NO_MOD_OPTIONS_HELP`). The help hooks act for added topics.
 Otherwise each passes straight through. Each runs the original once with its own arguments and only reads or
@@ -26,7 +26,15 @@ template lacked: data processing with an immediate and no `pc` operand (`sub r1,
 | `0xbaade4` | `sPad::move` (pad), called only from `sFestaPad::move` `0x3ddf1c` before it builds the gameplay and menu views | While a mod holds the input (`core/src/hold.rs`): zeroes the 66 input bytes from +400 of the nine `sPad::Pad` records (`PAD_*`), as WishFinder's welcome window does; WishFinder hooks it too |
 | `0x3ddf1c` | `sFestaPad::move` (pad): `sPad::move`, then `0x3de064` builds the gameplay view +0x6b98 and the menu view +0x6bf0 (cur, prev, pressed, released from +4, from what the view's translator returns for the pad's +0x1d0), then the menu view's D-pad repeat +0x6c34 and stick repeat +0x6c3c | While the hold blocks: in both views cur and pressed = 0, released = prev; both repeats = 0 |
 | `0x792728` | Town avatar controls (avatar): read the menu view's pressed word for X, Y, (+) and (−) | While the hold blocks: the menu view's four words are 0 during the call and put back after |
+| `0x66f868` | Top list input (menu), level 0 of both menus: moves the top cursor; on A stores +0x4c and asks slot 0xb0 | Compares the cursor's page and row (+0xe8, +0xe5) with what it held when this hook last returned for that menu. A change means another plugin moved the cursor: the sizer then leaves Options without a submenu, and the runner opens ForGame's window |
 | `0x5aa968` | cUIOHelp mode switch (help, mode, force) | Entering the page view (+0x4c = 1) on an added topic with `open`: closes the help (`0x5aaa7c(help, 0)`; the update returns right after the switch) and queues `open` for `forge_onUpdate` |
+
+Outside moves (`menu::top_input`): the Charge Blade to 4G plugins add their own rows to the top list. Their A moves
+the cursor to Options and runs the start menu update once, and they need the Options page open (level 3) when it
+returns. They then show their rows through their patch of ForGame's update slot. With Purple-lib's submenu that
+same A opened the submenu, so they gave up. The game moves the top cursor inside `0x66f868`. A place that differs
+from the last return there was set by another plugin, so that A gets the game's own behavior. The runner ignores
++0x50 then, since the skipped submenu left an older choice there.
 
 The runner has exactly two callers (`0x7904ac` lobby, `0x677f64` quest) and the close helper two
 (`0x7912f8`, `0x678574`), so every open of object 31 passes the runner hook and sets the vtable.

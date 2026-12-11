@@ -2,17 +2,17 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "Recognize the Options window when another plugin has patched ForGame's update slot 0x4c",
+  "reason": "Open the game's Options page when another plugin moves the start menu cursor to Options and presses A",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r36",
+  "version": "r37",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r36-candidate.zip",
-  "runtime_test": "r36 has not run. See EVIDENCE.json.",
+  "archive": "purple-lib-r37-candidate.zip",
+  "runtime_test": "r37 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -83,7 +83,7 @@
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
     "The help bar shows 3 rows; a help line long enough for a 4th draws it below the box (a 255-byte line does)",
-    "r35 is gameplay-accepted on MHGURecomp beside the MHGU SDK, unitemized; r36 has not run",
+    "r35 is gameplay-accepted on MHGURecomp beside the MHGU SDK, unitemized; r37 has not run",
     "Untested: Ryubing (since r22), a Switch, the town avatar path (0x792728), and a closing press bound only through MHGURecomp's actions",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",
@@ -97,7 +97,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r36.zip": {
+    "purple-lib-api-r37.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -194,7 +194,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r36: 59 host tests, verify.py and packaging pass; the start-up check no longer reads ForGame slot 0x4c (r35's compare is gone from the built code).",
+    "static_summary": "r37: 60 host tests, verify.py (46 game windows) and packaging pass. Not run.",
     "manual_summary": "r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
@@ -206,14 +206,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r36/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "source": "build/purple-lib/candidates/r37/package/romfs/nativeNX/plugins/purple_lib.nro",
       "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r36/package/manifest.json",
+      "source": "build/purple-lib/candidates/r37/package/manifest.json",
       "sha256": ""
     }
   },
-  "candidate": "build/purple-lib/candidates/r36/delivery",
+  "candidate": "build/purple-lib/candidates/r37/delivery",
   "candidate_builder": "scripts/build.py"
 }

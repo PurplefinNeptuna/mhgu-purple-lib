@@ -21,6 +21,8 @@ WINDOWS = [
     (0x3ddf1c, 'hook: sFestaPad::move (pad), which builds the gameplay view +0x6b98 and the menu view +0x6bf0',
      'FESTA_PAD_MOVE'),
     (0x792728, 'hook: town avatar controls (avatar), which read the menu view\'s pressed word', 'TOWN_PAD'),
+    (0x66f868, 'hook: start menu top list input (menu): moves the top cursor; on A sets +0x4c and asks slot 0xb0',
+     'TOP_INPUT'),
     (0x5e635c, 'call: cUIOOptionWindowBase redraw (window)'),
     (0x5e5840, 'check: cUIOOptionWindowBase update, which ForGame update 0x5e7000 tail-calls'),
     (0x54ee34, 'call: cursor length (cursor, count, page mode)'),

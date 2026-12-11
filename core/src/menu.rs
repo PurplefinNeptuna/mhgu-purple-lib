@@ -23,9 +23,14 @@ pub const SUB_ROWS: u32 = 0xb0; // 7 rows from the base constructor
 pub const SUB_COUNT: u32 = 0xb4;
 pub const SUB_HELP: u32 = 0xc8;
 pub const SUB_HELP_COUNT: u32 = 0xcc;
-pub const SUB_CURSOR_ROW: u32 = 0x109; // u8
-pub const SUB_CURSOR_PAGE: u32 = 0x10a; // u8
-pub const SUB_CURSOR_PER_PAGE: u32 = 0x10c; // u16
+/// Page cursors: row on the page (u8), rows per page (u8), page (u16). `0x66f644` splits a row
+/// into page and row by the rows per page; `0x66f8f8` joins them back.
+pub const SUB_CURSOR_ROW: u32 = 0x109;
+pub const SUB_CURSOR_PER_PAGE: u32 = 0x10a;
+pub const SUB_CURSOR_PAGE: u32 = 0x10c;
+pub const TOP_CURSOR_ROW: u32 = 0xe5;
+pub const TOP_CURSOR_PER_PAGE: u32 = 0xe6;
+pub const TOP_CURSOR_PAGE: u32 = 0xe8;
 /// Help entry bytes +4..+12: {u8 flag, u8, u16 table, u16 message, u16 0xffff}; flag 0xff makes
 /// the reader `0x66fd7c` skip the line.
 pub const HELP_NONE: u8 = 0xff;
@@ -76,9 +81,22 @@ pub const SUBMENU_ROWS_SHOWN: u32 = 2;
 pub const ROW_GAME_OPTIONS: u32 = 0;
 pub const ROW_MOD_OPTIONS: u32 = 1;
 
-/// The submenu reader's row index: cursor row + page x rows per page (`0x66fd7c`).
-pub const fn submenu_index(row: u8, page: u8, per_page: u16) -> u32 {
+/// A page cursor's row index: row + page x rows per page (`0x66fd7c`, `0x66f8f8`).
+pub const fn cursor_index(row: u8, per_page: u8, page: u16) -> u32 {
     (page as u32 * per_page as u32 + row as u32) & 0xffff
+}
+
+/// The top cursor's place, page and row in one word, to compare between two calls of the top list
+/// input `0x66f868`.
+pub const fn top_place(row: u8, page: u16) -> u32 {
+    (page as u32) << 8 | row as u32
+}
+
+/// The game moves the top cursor only inside `0x66f868`. A place that changed since that function
+/// last returned for the same menu was set by another plugin. The Charge Blade to 4G plugins set it
+/// to Options and then run the start menu's update, expecting A to open the Options page at once.
+pub const fn moved_outside(last_menu: u32, last_place: u32, menu: u32, place: u32) -> bool {
+    last_menu == menu && last_place != place
 }
 
 /// Both submenu arrays must hold the two rows before the fill writes them; the help reader indexes

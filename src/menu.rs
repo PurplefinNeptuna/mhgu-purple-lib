@@ -6,7 +6,7 @@ use crate::hooks::original;
 use crate::native::{self, base};
 use crate::platform::{byte, half, word, write_byte, write_word};
 use crate::{guide, window, ACTIVE, EVENTS};
-use core::sync::atomic::Ordering;
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use purple_lib_core::events::Event;
 use purple_lib_core::{menu::*, signatures::*};
 
@@ -35,6 +35,21 @@ fn options_menu(menu: u32) -> Option<Menu> {
     is_options(kind, word(menu + MENU_TOP)).then_some(kind).flatten()
 }
 
+/// The menu and top cursor place `top_input` last returned with, and whether the cursor moved
+/// outside the game before the latest call. Written and read on the game thread only.
+static LAST_MENU: AtomicU32 = AtomicU32::new(0);
+static LAST_PLACE: AtomicU32 = AtomicU32::new(0);
+static MOVED_OUTSIDE: AtomicBool = AtomicBool::new(false);
+
+fn top_cursor(menu: u32) -> u32 {
+    top_place(byte(menu + TOP_CURSOR_ROW), half(menu + TOP_CURSOR_PAGE))
+}
+/// Another plugin put the cursor on Options and pressed A for the player: the game's Options page
+/// must open as it would without Purple-lib, so the Options row gets no submenu this time.
+fn moved() -> bool {
+    MOVED_OUTSIDE.load(Ordering::Relaxed)
+}
+
 macro_rules! call_original {
     ($hook:expr, fn($($arg:ty),*) $(-> $ret:ty)?, $($value:expr),*) => {{
         let original = original($hook);
@@ -47,7 +62,7 @@ macro_rules! call_original {
 /// own `0x670098` as the native sizers size theirs.
 fn sizer(hook: usize, menu: u32, index: u32) -> u32 {
     let has = call_original!(hook, fn(u32, u32) -> u32, menu, index);
-    if !installed() || has != 0 {
+    if !installed() || has != 0 || moved() {
         return has;
     }
     let kind = menu_of(menu);
@@ -117,10 +132,10 @@ pub extern "C" fn submenu_help(menu: u32) {
     if !installed() || options_menu(menu).is_none() || word(menu + MENU_LEVEL) != 1 {
         return;
     }
-    let index = submenu_index(
+    let index = cursor_index(
         byte(menu + SUB_CURSOR_ROW),
-        byte(menu + SUB_CURSOR_PAGE),
-        half(menu + SUB_CURSOR_PER_PAGE),
+        byte(menu + SUB_CURSOR_PER_PAGE),
+        half(menu + SUB_CURSOR_PAGE),
     );
     if index == ROW_MOD_OPTIONS {
         let line = if window::available() {
@@ -136,7 +151,9 @@ pub extern "C" fn submenu_help(menu: u32) {
 /// row needs; when the runner hands back (window closed) ForGame's is put back.
 pub extern "C" fn options_runner(menu: u32) -> u32 {
     if ACTIVE.load(Ordering::Acquire) && word(menu + MENU_STEP) == 0 {
-        let mods = active() && options_menu(menu).is_some() && word(menu + MENU_ROW) == ROW_MOD_OPTIONS;
+        // After an outside move the submenu was skipped, so +0x50 still holds an older choice.
+        let row = word(menu + MENU_ROW);
+        let mods = active() && options_menu(menu).is_some() && row == ROW_MOD_OPTIONS && !moved();
         if !window::prepare(menu, mods) && mods {
             EVENTS.push(Event::Foreign {
                 menu: menu_code(menu_of(menu)),
@@ -148,6 +165,18 @@ pub extern "C" fn options_runner(menu: u32) -> u32 {
         guide::guide_sync(&[]);
         EVENTS.push(Event::Closed { forced: false });
     }
+    result
+}
+
+/// The top list input `0x66f868`, level 0 of both menus: it moves the top cursor, and on A stores
+/// the top index and asks slot 0xb0 (the sizer) for a submenu, all within this call.
+pub extern "C" fn top_input(menu: u32) -> u32 {
+    let place = top_cursor(menu);
+    let last = (LAST_MENU.load(Ordering::Relaxed), LAST_PLACE.load(Ordering::Relaxed));
+    MOVED_OUTSIDE.store(moved_outside(last.0, last.1, menu, place), Ordering::Relaxed);
+    let result = call_original!(TOP_INPUT, fn(u32) -> u32, menu);
+    LAST_MENU.store(menu, Ordering::Relaxed);
+    LAST_PLACE.store(top_cursor(menu), Ordering::Relaxed);
     result
 }
 

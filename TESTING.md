@@ -1,15 +1,21 @@
-# Testing Purple-lib r36
+# Testing Purple-lib r37
 
-r36 starts even when another mod has changed the game's Options window first. The Charge Blade to 4G mods (`cb_moveset_to_4g.nro`, `cb_presentation_to_4g.nro`) do that, and on Eden they load before Purple-lib. With r35 that turned Purple-lib off, so Mod Options was missing for every mod. Mod Options works as in r35.
+r37 works beside the Charge Blade to 4G mods (`cb_moveset_to_4g.nro`, `cb_presentation_to_4g.nro`). It fixes two things:
+
+- On Eden those mods load before Purple-lib and change the game's Options window. That turned r35 off, so Mod Options was missing for every mod. r37 starts anyway.
+- Their entries on the start menu's last page opened the Options / Mod Options choice instead of their own settings. In r37 they open their settings again.
+
+Mod Options works as in r35.
 
 ## Steps
 
-1. On Eden, install Purple-lib r36 beside your usual Mod Options mods, and add both Charge Blade to 4G mods.
-2. Start the game. The log shows `r36 loaded: 13 hooks; API version 5`, not `Inactive: Options window vtable differs`.
-3. Open Mod Options from the start menu, open any mod's page, change a row, and close the menu.
-4. Open the game's own Options and check that it still works.
-5. Press (+), go to the start menu's last page, and open each Charge Blade to 4G entry. Note whether its settings page opens.
-6. Repeat steps 2 to 4 on MHGURecomp.
+1. Install Purple-lib r37 beside your usual Mod Options mods, and add both Charge Blade to 4G mods.
+2. Start the game on Eden. The log shows `r37 loaded: 14 hooks; API version 5`, not `Inactive: Options window vtable differs`.
+3. Press (+), go to the start menu's last page, and open 「盾斧表现力变4G」. Its settings page opens. Close it with B. Do the same for 「盾斧派生变4G」.
+4. Open Options from the start menu. The Options / Mod Options choice appears. Open Mod Options, change a row on any mod's page, and close the menu.
+5. Open Options again and pick Options. The game's own settings open.
+6. Repeat steps 3 to 5 during a quest.
+7. Repeat steps 2 to 5 on MHGURecomp.
 
 Send each emulator's log afterwards: Eden `eden_log.txt`, Ryubing `portable/Logs/` (newest), MHGURecomp `recomplog.txt` (replaced at every launch).
 
@@ -19,7 +25,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r36 loaded: 13 hooks; API version 5` | Every hook installed and the window copy built |
+| `r37 loaded: 14 hooks; API version 5` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
 | `help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 2 while Mod Options is open` | The help bar's text was found, in help bar class BAR; its own AutoWrap and AutoScale, and what Purple-lib sets |
 | `help bar text not found (step N, help bar vtable 0x...); its wrapping is left as the game's` | The lookup stopped at step N (1 the help bar or its class, 2 its GUI, 3 the instance, 4 the part, 5 not a text class): send the log |

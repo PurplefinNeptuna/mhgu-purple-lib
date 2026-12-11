@@ -1,10 +1,10 @@
 # Purple-lib: development
 
-**Current state.** r36 is a DEVELOPMENT version, not built yet. It stops checking ForGame's
-update slot 0x4c at start. The Charge Blade to 4G plugins patch that slot in `forge_onInit`, and on
-Eden they load before Purple-lib, which then switched itself off. r35, READY_TO_DISTRIBUTE and
-archived in `backups/accepted/purple-lib/r35-before-r36`, is the last accepted build (MHGURecomp,
-beside the MHGU SDK). It holds all of API version 5: picker lists with `value_help`, pages inside
+**Current state.** r37 is a DEVELOPMENT candidate, not run. It works beside the Charge Blade to 4G
+plugins. Start-up no longer checks ForGame's update slot 0x4c, which they patch before Purple-lib on Eden.
+A 14th hook on the top list input `0x66f868` lets their start menu rows open their pages again.
+r35, archived in `backups/accepted/purple-lib/r35-before-r36`,
+is the last accepted build (MHGURecomp, beside the MHGU SDK). It holds all of API version 5: picker lists with `value_help`, pages inside
 pages, disabled rows and help lines that wrap at a space. Ryubing is untested. Purple-lib Tester
 (`mods/purple-lib-tester`, every version 5 feature), Please do Better (`mods/please-do-better`),
 Skin Loader (`mods/skin-loader`, lists with `value_help`) and Damage Numbers (`mods/damage-numbers`,
