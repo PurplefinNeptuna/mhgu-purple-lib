@@ -1,11 +1,11 @@
 # Purple-lib: development
 
-**Current state.** r40 is READY_TO_DISTRIBUTE. It is accepted on Eden beside the
-Charge Blade to 4G plugins, and loads on MHGURecomp, not run beside them there. Start-up no longer checks ForGame's update slot
+**Current state.** r40 is READY_TO_DISTRIBUTE. It is accepted on Eden and MHGURecomp
+beside the Charge Blade to 4G plugins. Start-up no longer checks ForGame's update slot
 0x4c, which they patch before Purple-lib on Eden.
 Their start menu rows open their own pages ([outside moves](docs/worked/purple-lib-window.md)).
-r35, archived in `backups/accepted/purple-lib/r35-before-r36`,
-is the last build accepted on MHGURecomp (beside the MHGU SDK). r40 holds all of API version 5: picker lists with `value_help`, pages inside
+The rollback release is r35, in `backups/accepted/purple-lib/r35-before-r36`.
+r40 holds all of API version 5: picker lists with `value_help`, pages inside
 pages, disabled rows and help lines that wrap at a space. Ryubing is untested. Purple-lib Tester
 (`mods/purple-lib-tester`, every version 5 feature), Please do Better (`mods/please-do-better`),
 Skin Loader (`mods/skin-loader`, lists with `value_help`) and Damage Numbers (`mods/damage-numbers`,

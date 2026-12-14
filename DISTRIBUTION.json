@@ -12,7 +12,7 @@
   "version": "r40",
   "package_name": "Purple-lib",
   "archive": "purple-lib-r40.zip",
-  "runtime_test": "r40 is gameplay-accepted on Eden beside the Charge Blade to 4G plugins (\"yeah, its working\"). It loads on MHGURecomp. See EVIDENCE.json.",
+  "runtime_test": "r40 is gameplay-accepted on Eden (\"yeah, its working\") and MHGURecomp (\"done\") beside the Charge Blade to 4G plugins. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -83,7 +83,7 @@
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
     "The help bar shows 3 rows; a help line long enough for a 4th draws it below the box (a 255-byte line does)",
-    "r40 is gameplay-accepted on Eden beside the Charge Blade to 4G plugins, unitemized; on MHGURecomp it loads, and r35 is accepted there",
+    "r40 is gameplay-accepted on Eden and MHGURecomp beside the Charge Blade to 4G plugins, unitemized",
     "Untested: Ryubing (since r22), a Switch, the town avatar path (0x792728), and a closing press bound only through MHGURecomp's actions",
     "Purple-lib r16 and earlier never call purplelib_on_register, so a version 3 mod adds nothing with them",
     "Version 1 mods (Please do Better r31 and older) do not register",

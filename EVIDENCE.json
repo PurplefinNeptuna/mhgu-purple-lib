@@ -643,5 +643,19 @@
     "user": "\"yeah, its working\"",
     "accepted": "Gameplay-accepted on Eden beside the Charge Blade to 4G plugins, unitemized.",
     "note": "The log does not name the refused set. Inference: Custom Arena 1.0.0, made for MHGURecomp only, which logged \"nothing hooked\" here. Modern Weapon Controls r15 was inactive in this run."
+  },
+  "runtime_r40_recomp_charge_blade_2026_12_14": {
+    "emulator": "MHGURecomp (recomplog.txt 2026-12-14 09:34)",
+    "nro_sha256": "74d277ebcd6cb38f64a771b93c5cfcc4c87ee1742fee2e323197728e6f288923",
+    "with": "cb_moveset_to_4g.nro and cb_presentation_to_4g.nro, MHGU-CB-2-4Gv6.0",
+    "log": [
+      "[purple-lib] r40 loaded: 16 hooks; API version 5",
+      "[purple-lib] Mod Options: 18 sets (8 opened from page rows), 10 topics in their own help",
+      "[purple-lib] help bar text: cGUIObjMessage in cUIOKaiwaExpWindow, AutoWrap 0, AutoScale 1; AutoWrap 2 while Mod Options is open",
+      "[exit] code 0 (closed normally)"
+    ],
+    "user": "\"done\", after being asked to open Mod Options and the Charge Blade entries",
+    "accepted": "Accepted on MHGURecomp beside the Charge Blade to 4G plugins, unitemized. The log shows Mod Options opened; it does not name the Charge Blade pages.",
+    "note": "The moveset plugin logged \"rise-cb: unsupported or overlapping hook at main+0x00B84114\"; KatEquipmentBox hooks that address first. Not a Purple-lib site."
   }
 }
