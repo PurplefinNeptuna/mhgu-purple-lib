@@ -1,6 +1,6 @@
 # Purple-lib: development
 
-**Current state.** r40 is READY_TO_DISTRIBUTE. It is accepted on Eden and MHGURecomp
+**Current state.** r40 is PUBLISHED as the GitHub release `r40`. It is accepted on Eden and MHGURecomp
 beside the Charge Blade to 4G plugins. Start-up no longer checks ForGame's update slot
 0x4c, which they patch before Purple-lib on Eden.
 Their start menu rows open their own pages ([outside moves](docs/worked/purple-lib-window.md)).

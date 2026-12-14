@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "READY_TO_DISTRIBUTE",
+  "status": "PUBLISHED",
   "reason": "Detect another plugin's cursor write inside the start menu update instead of between frames",
   "publication": {
-    "published": false,
-    "url": null,
-    "date": null
+    "published": true,
+    "url": "https://github.com/PurplefinNeptuna/mhgu-purple-lib/releases/tag/r40",
+    "date": "2026-12-14"
   },
   "runtime_platform": "switch",
   "version": "r40",
