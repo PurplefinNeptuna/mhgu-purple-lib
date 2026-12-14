@@ -598,5 +598,33 @@
     ],
     "note": "Launched beside 0-mhgu-sdk; the run ends \"[exit] code 0 (closed normally)\". The earlier SDK run's log was replaced by this one.",
     "accepted": "Gameplay-accepted on MHGURecomp beside the MHGU SDK, unitemized."
+  },
+  "runtime_r40_logs_2026_12_14": {
+    "kind": "logs read on 2026-12-14; no gameplay report from the user",
+    "nro_sha256": "74d277ebcd6cb38f64a771b93c5cfcc4c87ee1742fee2e323197728e6f288923",
+    "recomp": {
+      "log": "recomplog.txt, 2026-12-14 08:02",
+      "lines": [
+        "[purple-lib] r40 loaded: 16 hooks; API version 5",
+        "[purple-lib] purplelib_on_register called in 10 mods",
+        "[purple-lib] Mod Options: 18 sets (8 opened from page rows), 10 topics in their own help",
+        "[exit] code 0 (closed normally)"
+      ]
+    },
+    "eden": {
+      "log": "eden_log.txt, 2026-12-12 21:25",
+      "lines": [
+        "[purple-lib] r40 loaded: 16 hooks; API version 5",
+        "[purple-lib] purplelib_on_register called in 9 mods",
+        "[purple-lib] Mod Options: 205 sets (184 opened from page rows), 15 topics in their own help"
+      ]
+    },
+    "meaning": "r40 starts and registers mods on MHGURecomp and Eden. Neither run had the Charge Blade to 4G plugins, so working beside them is untested in game.",
+    "charge_blade_plugins": {
+      "version": "MHGU-CB-2-4Gv6.0",
+      "installed": "Eden, 2026-12-14, after both runs",
+      "cb_moveset_to_4g.nro": "67306e2df18ec646fe7a7756d23ae690684841aac829c76ef67f4652a4a37d8f",
+      "cb_presentation_to_4g.nro": "3754739237c8e07739c8e0f3245ecb954e574fda38afa6a3df4a255bf10dd525"
+    }
   }
 }
