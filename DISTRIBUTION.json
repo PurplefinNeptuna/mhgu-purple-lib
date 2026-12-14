@@ -175,6 +175,7 @@
       "purple-lib-book/toc.html": "mods/purple-lib/book/html/toc.html",
       "purple-lib-book/toc.js": "mods/purple-lib/book/html/toc.js",
       "purple-lib-book/tomorrow-night.css": "mods/purple-lib/book/html/tomorrow-night.css",
+      "examples/LICENSE.txt": "mods/purple-lib/examples/LICENSE.txt",
       "examples/cpp/example.cpp": "mods/purple-lib/examples/cpp/example.cpp",
       "examples/cpp/purplelib.h": "mods/purple-lib/examples/cpp/purplelib.h",
       "examples/rust/example.rs": "mods/purple-lib/examples/rust/example.rs",

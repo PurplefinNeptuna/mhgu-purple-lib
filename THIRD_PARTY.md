@@ -1,7 +1,8 @@
 # Development provenance
 
-Project-owned code in this folder belongs to PurplefinNeptuna (2026), all rights reserved;
-see `LICENSE`.
+Project-owned code in this folder is copyright PurplefinNeptuna (2026), under the GNU General
+Public License version 3 or later; see `LICENSE`. The API files in `examples/` are under the MIT
+License; see `examples/LICENSE.txt`.
 
 ## Vendored and linked components
 

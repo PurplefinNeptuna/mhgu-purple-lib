@@ -422,7 +422,7 @@
     "not_shown": "Eden, Ryubing or a Switch; the help bar in other languages; r24's greyed Mod Options row"
   },
   "runtime_r27_limits_recomp_2026_11_25": {
-    "emulator": "MHGURecomp (recomplog.txt 2026-11-25 16:09); video /mnt/storage/Videos/2026-11-25 16-00-25.mp4",
+    "emulator": "MHGURecomp (recomplog.txt 2026-11-25 16:09); video kept by the tester",
     "installed": "purple_lib.nro 2bdc3a6ce4b6263b... (r27 candidate) and purple_lib_tester.nro 401deaf5c828f7b1... (Purple-lib Tester r18 candidate) in MHGURecomp's mods folder",
     "log": [
       "[purple-lib] r27 loaded: 13 hooks; API version 5",
@@ -591,7 +591,7 @@
     "emulator": "MHGURecomp Linux",
     "nro_sha256": "649006de0c8321f93542268b1ba7e18b631db6b11e8b8fc94cc7d5989e49c33c",
     "user_report": "ok, all working; after the earlier SDK run: all mods worked perfectly (the 4 that listed + damage number and kqm and please do better)",
-    "recomp_log": "/mnt/storage2/Programs/MHGURecomp/recomplog.txt",
+    "recomp_log": "recomplog.txt",
     "recomp_lines": [
       "[forge] [INFO] [purple-lib] r35 loaded: 13 hooks; API version 5",
       "[forge] [INFO] [purple-lib] purplelib_on_register called in 8 mods"
