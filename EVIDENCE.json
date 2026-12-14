@@ -619,12 +619,29 @@
         "[purple-lib] Mod Options: 205 sets (184 opened from page rows), 15 topics in their own help"
       ]
     },
-    "meaning": "r40 starts and registers mods on MHGURecomp and Eden. Neither run had the Charge Blade to 4G plugins, so working beside them is untested in game.",
+    "meaning": "r40 starts and registers mods on MHGURecomp and Eden. Neither run had the Charge Blade to 4G plugins; runtime_r40_eden_charge_blade_2026_12_14 did.",
     "charge_blade_plugins": {
       "version": "MHGU-CB-2-4Gv6.0",
       "installed": "Eden, 2026-12-14, after both runs",
       "cb_moveset_to_4g.nro": "67306e2df18ec646fe7a7756d23ae690684841aac829c76ef67f4652a4a37d8f",
       "cb_presentation_to_4g.nro": "3754739237c8e07739c8e0f3245ecb954e574fda38afa6a3df4a255bf10dd525"
     }
+  },
+  "runtime_r40_eden_charge_blade_2026_12_14": {
+    "emulator": "Eden (eden_log.txt 2026-12-14 09:28)",
+    "nro_sha256": "74d277ebcd6cb38f64a771b93c5cfcc4c87ee1742fee2e323197728e6f288923",
+    "with": "cb_moveset_to_4g.nro and cb_presentation_to_4g.nro, MHGU-CB-2-4Gv6.0 (hashes in runtime_r40_logs_2026_12_14)",
+    "log": [
+      "[INFO] Loading plugin app:/nativeNX/plugins/cb_moveset_to_4g.nro",
+      "[INFO] Loading plugin app:/nativeNX/plugins/cb_presentation_to_4g.nro",
+      "[ERROR] presentation-to-4g: hooks installed",
+      "[INFO] [purple-lib] r40 loaded: 16 hooks; API version 5",
+      "[INFO] [purple-lib] purplelib_on_register called in 10 mods",
+      "[WARN] [purple-lib] refused at the check: 1 Mod Options sets, 0 help topics, 0 set help topics (a callback returned null or a row was malformed)",
+      "[INFO] [purple-lib] Mod Options: 205 sets (184 opened from page rows), 15 topics in their own help"
+    ],
+    "user": "\"yeah, its working\"",
+    "accepted": "Gameplay-accepted on Eden beside the Charge Blade to 4G plugins, unitemized.",
+    "note": "The log does not name the refused set. Inference: Custom Arena 1.0.0, made for MHGURecomp only, which logged \"nothing hooked\" here. Modern Weapon Controls r15 was inactive in this run."
   }
 }
