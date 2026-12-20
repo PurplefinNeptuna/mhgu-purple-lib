@@ -83,7 +83,6 @@
   "target": "MHGU Nintendo Switch 1.4.0; upstream Forge 1.5.1; Eden/Ryujinx/MHGURecomp.",
   "limitations": [
     "The help bar shows 3 rows; a help line long enough for a 4th draws it below the box (a 255-byte line does)",
-    "r43 has not run on Eden",
     "A page has up to 65535 rows, and all mods together up to 65535 pages, 65535 help topics and 65535 page help topics",
     "A row's help line is cut at 511 bytes by the game",
     "Untested: Ryubing (since r22), a Switch, the town avatar path (0x792728), and a closing press bound only through MHGURecomp's actions",
@@ -199,7 +198,7 @@
       "mods/purple-lib/EVIDENCE.json"
     ],
     "static_summary": "r43: 69 host tests, verify.py (48 game windows) and packaging pass.",
-    "manual_summary": "r43 works on MHGURecomp with Purple-lib Tester r23 (\"yes all working\"). r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
+    "manual_summary": "r43 works on MHGURecomp (\"yes all working\") and Eden (\"all working now in eden\") with Purple-lib Tester r23. r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
     {

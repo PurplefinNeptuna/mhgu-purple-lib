@@ -712,5 +712,20 @@
     "nro_sha256": "fc5c3134481af8757cb72f8925058552550148e18d723732c2ae0404409427a6",
     "with": "Purple-lib Tester r23",
     "accepted": "Gameplay-accepted on MHGURecomp, blank rows included."
+  },
+  "runtime_r43_eden_2026_12_20": {
+    "date": "2026-12-20",
+    "emulator": "Eden",
+    "log_copy": "work/purple-lib-limits/runs/r43-eden-2026-12-20-c.txt",
+    "log": [
+      "[purple-lib] r43 loaded: 16 hooks; API version 6",
+      "[purple-lib-tester] self-checks: 15 passed, 0 failed, 0 not run yet",
+      "[purple-lib-tester] opened the list: 65535 rows"
+    ],
+    "user": "\"all working now in eden\"",
+    "nro_sha256": "fc5c3134481af8757cb72f8925058552550148e18d723732c2ae0404409427a6",
+    "with": "Purple-lib Tester r23",
+    "other_mods": "Custom Arena 2.2.0 and the Kat mods (KatLib, KatEquipmentBox, KatSmithy) were off. Two earlier launches crashed: in Custom Arena opening a rom: path, and in KatEquipmentBox 1.1.0-rc1 calling katlib_menu_colors at address 0 (logs r43-eden-2026-12-20.txt and -b.txt).",
+    "accepted": "Gameplay-accepted on Eden."
   }
 }
