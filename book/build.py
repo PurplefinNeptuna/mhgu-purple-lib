@@ -56,7 +56,9 @@ CONTEXT = {
 # The C++ plugin template's flags.
 CPP = ['g++', '-std=c++17', '-fno-exceptions', '-fno-rtti', '-x', 'c++']
 WARNINGS = ['-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter', '-Wno-unused-function',
-            '-Wno-unused-variable', '-Wno-unused-but-set-variable']
+            '-Wno-unused-variable', '-Wno-unused-but-set-variable',
+            # A record that names its fields leaves out the ones it doesn't use; C++ zeroes them.
+            '-Wno-missing-field-initializers']
 BLOCK = re.compile(r'(?:<!-- check: (?P<check>[^>]*) -->\n)?```(?P<lang>\w*)\n(?P<code>.*?)```', re.S)
 # A struct may carry a tag, as PurpleLibOptions does so its `parent` can point at its own type.
 STRUCT = re.compile(r'typedef struct (?:\w+ )?\{(.*?)\}\s*(\w+);', re.S)

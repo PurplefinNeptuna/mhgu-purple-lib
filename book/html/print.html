@@ -1176,133 +1176,260 @@ plugins register only with version 6 or later, so they need no extra check.</p>
 <a href="#row-kinds"><code>PurpleLibOptionRow</code></a>, <a href="#limits">Limits</a></p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="lists-that-change"><a class="header" href="#lists-that-change">Lists that change</a></h1>
-<p>A page can have a different number of rows each time the player opens it, such as a list of saved
-sets. One shared page can then show the details of whichever row the player picked.</p>
-<p>This needs API version 6, Purple-lib r43 or later.</p>
+<p>A page’s number of rows is either fixed or counted each time the page opens. Use a fixed number for
+ordinary settings, and count the rows for a list that grows or shrinks, such as saved sets.</p>
 <ol>
-<li><a href="#counting-the-rows">Counting the rows</a></li>
+<li><a href="#fixed-or-counted">Fixed or counted</a></li>
+<li><a href="#a-list-of-saved-sets">A list of saved sets</a></li>
+<li><a href="#what-can-change-and-when">What can change, and when</a></li>
+<li><a href="#empty-pages-and-broken-rows">Empty pages and broken rows</a></li>
 <li><a href="#one-page-for-every-row">One page for every row</a></li>
-<li><a href="#while-the-page-is-open">While the page is open</a></li>
-<li><a href="#empty-pages">Empty pages</a></li>
-<li><a href="#rows-or-new-pages">Rows or new pages</a></li>
 <li><a href="#older-purple-lib-1">Older Purple-lib</a></li>
 </ol>
-<h2 id="counting-the-rows"><a class="header" href="#counting-the-rows">Counting the rows</a></h2>
-<p>Set the record’s <a href="#rows-1"><code>rows</code></a> callback. Purple-lib calls it each time the
-player opens the page, just before the page shows. Update your list there and return how many rows it
-has now, from 0 to 65535. Purple-lib then reads every row again, so a row’s kind and its number of
-values may change too. <code>row_count</code> is ignored.</p>
-<p>This page lists saved sets, and A on a set opens another page:</p>
-<pre><code class="language-cpp">struct Saved {
-    char name[32];
-    uint32_t enabled;
+<h2 id="fixed-or-counted"><a class="header" href="#fixed-or-counted">Fixed or counted</a></h2>
+<p>The two pages below differ in one field. <code>FIXED</code> gives a number in <code>row_count</code>. <code>COUNTED</code> gives a
+function in <code>rows</code>, and Purple-lib calls it each time the player opens the page.</p>
+<!-- check: uses title row get set -->
+<pre><code class="language-cpp">// Always 3 rows.
+const PurpleLibOptions FIXED = {
+    .size = sizeof(PurpleLibOptions),
+    .title = title,
+    .row_count = 3,
+    .row = row,
+    .get = get,
+    .set = set,
 };
-// Your mod fills these as the player saves sets.
-Saved g_saved[100];
-uint32_t g_saved_count;
 
-const char *list_title(void *, uint32_t) { return "Saved sets"; }
-uint32_t list_rows(void *, uint32_t) { return g_saved_count; }
-bool list_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
-    if (index &gt;= g_saved_count) return false;
-    out-&gt;name = g_saved[index].name;
-    out-&gt;kind = PURPLELIB_ROW_PAGE;
-    return true;
-}
-// A page row has no value.
-uint32_t list_get(void *, uint32_t) { return 0; }
-void list_set(void *, uint32_t, uint32_t) {}
+// As many rows as `count_rows` returns.
+uint32_t g_row_count = 3;
+uint32_t count_rows(void *, uint32_t) { return g_row_count; }
 
-// The last field is `rows`.
-const PurpleLibOptions LIST = {
-    sizeof(PurpleLibOptions), nullptr, list_title, 0, list_row, list_get, list_set, nullptr,
-    nullptr, nullptr, nullptr, nullptr, 0, list_rows,
+const PurpleLibOptions COUNTED = {
+    .size = sizeof(PurpleLibOptions),
+    .title = title,
+    .row = row,
+    .get = get,
+    .set = set,
+    .rows = count_rows,
 };
 </code></pre>
 <pre><code class="language-rust">use core::sync::atomic::{AtomicU32, Ordering};
 
-// Your mod raises the count as the player saves sets.
-static SAVED: [&amp;CStr; 3] = [c"Great Sword", c"Bow", c"Hammer"];
-static SAVED_COUNT: AtomicU32 = AtomicU32::new(0);
-static ENABLED: [AtomicU32; 3] = [const { AtomicU32::new(1) }; 3];
-
-extern "C" fn list_title(_: *mut c_void, _: u32) -&gt; *const c_char {
-    c"Saved sets".as_ptr()
-}
-extern "C" fn list_rows(_: *mut c_void, _: u32) -&gt; u32 {
-    SAVED_COUNT.load(Ordering::Relaxed)
-}
-extern "C" fn list_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt; bool {
-    // SAFETY: Purple-lib passes a writable, zeroed row.
-    let Some(out) = (unsafe { out.as_mut() }) else { return false };
-    let Some(name) = SAVED.get(index as usize) else { return false };
-    out.name = name.as_ptr();
-    out.kind = ROW_PAGE;
-    true
-}
-// A page row has no value.
-extern "C" fn list_get(_: *mut c_void, _: u32) -&gt; u32 {
-    0
-}
-extern "C" fn list_set(_: *mut c_void, _: u32, _: u32) {}
-
-static LIST: Options = Options {
+// The fields these pages leave out.
+const UNUSED: Options = Options {
     size: core::mem::size_of::&lt;Options&gt;() as u32,
     context: core::ptr::null_mut(),
-    title: Some(list_title),
+    title: None,
     row_count: 0,
-    row: Some(list_row),
-    get: Some(list_get),
-    set: Some(list_set),
+    row: None,
+    get: None,
+    set: None,
     closed: None,
     value_text: None,
     action: None,
     value_help: None,
     parent: core::ptr::null(),
     parent_row: 0,
-    rows: Some(list_rows),
-};</code></pre>
-<h2 id="one-page-for-every-row"><a class="header" href="#one-page-for-every-row">One page for every row</a></h2>
-<p>Normally a child page opens from one row. Set its <code>parent_row</code> to <code>PURPLELIB_ANY_ROW</code> (<code>ANY_ROW</code> in
-Rust) and it opens from every page row of its parent. The <code>from_row</code> that <code>rows</code> gets says which row
-the player pressed, so keep it and answer the other callbacks for that entry:</p>
-<pre><code class="language-cpp">const char *const OFF_ON[] = {"Off", "On"};
-uint32_t g_picked;
+    rows: None,
+};
 
-const char *details_title(void *, uint32_t) { return g_saved[g_picked].name; }
-uint32_t details_rows(void *, uint32_t from_row) {
+// Always 3 rows.
+static FIXED: Options = Options {
+    title: Some(title),
+    row_count: 3,
+    row: Some(row),
+    get: Some(get),
+    set: Some(set),
+    ..UNUSED
+};
+
+// As many rows as `count_rows` returns.
+static ROW_COUNT: AtomicU32 = AtomicU32::new(3);
+extern "C" fn count_rows(_: *mut c_void, _: u32) -&gt; u32 {
+    ROW_COUNT.load(Ordering::Relaxed)
+}
+
+static COUNTED: Options = Options {
+    title: Some(title),
+    row: Some(row),
+    get: Some(get),
+    set: Some(set),
+    rows: Some(count_rows),
+    ..UNUSED
+};</code></pre>
+<p><code>title</code>, <code>row</code>, <code>get</code> and <code>set</code> work the same on both pages. Both hold 0 to 65535 rows.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>Fixed</th><th>Counted</th></tr>
+</thead>
+<tbody>
+<tr><td>Field</td><td><code>row_count</code></td><td><code>rows</code>; <code>row_count</code> is ignored</td></tr>
+<tr><td>Number of rows</td><td>The same until the game closes</td><td>Can differ each time the page opens</td></tr>
+<tr><td>A broken row at the start of the game</td><td>The whole page is left out</td><td>Not checked until the page opens</td></tr>
+<tr><td>API version</td><td>Any</td><td>6, Purple-lib r43 or later</td></tr>
+</tbody>
+</table>
+</div>
+<p>The C++ code names its fields, as in <code>.title = title</code>, and keeps them in the record’s order. Fields
+left out are 0 or null. This needs C++20, or GCC or Clang with C++17. <code>-Wextra</code> warns about the
+missing fields, and <code>-Wno-missing-field-initializers</code> turns that off.</p>
+<h2 id="a-list-of-saved-sets"><a class="header" href="#a-list-of-saved-sets">A list of saved sets</a></h2>
+<p>This page has one Off/On row for each saved set. When your mod saves another set, it raises the
+count, and the page has one more row the next time it opens.</p>
+<pre><code class="language-cpp">struct Saved {
+    char name[32];
+    uint32_t enabled;
+};
+Saved g_saved[100];
+uint32_t g_saved_count;
+const char *const OFF_ON[] = {"Off", "On"};
+
+const char *sets_title(void *, uint32_t) { return "Saved sets"; }
+uint32_t sets_rows(void *, uint32_t) { return g_saved_count; }
+bool sets_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
+    if (index &gt;= g_saved_count) return false;
+    out-&gt;name = g_saved[index].name;
+    out-&gt;labels = OFF_ON;
+    out-&gt;label_count = 2;
+    return true;
+}
+uint32_t sets_get(void *, uint32_t index) { return g_saved[index].enabled; }
+void sets_set(void *, uint32_t index, uint32_t value) { g_saved[index].enabled = value; }
+
+const PurpleLibOptions SETS = {
+    .size = sizeof(PurpleLibOptions),
+    .title = sets_title,
+    .row = sets_row,
+    .get = sets_get,
+    .set = sets_set,
+    .rows = sets_rows,
+};
+</code></pre>
+<pre><code class="language-rust">static NAMES: [&amp;CStr; 3] = [c"Great Sword", c"Bow", c"Hammer"];
+static ENABLED: [AtomicU32; 3] = [const { AtomicU32::new(1) }; 3];
+// Never more than the arrays hold.
+static SAVED_COUNT: AtomicU32 = AtomicU32::new(0);
+static OFF_ON: Labels&lt;2&gt; = Labels::new([c"Off", c"On"]);
+
+extern "C" fn sets_title(_: *mut c_void, _: u32) -&gt; *const c_char {
+    c"Saved sets".as_ptr()
+}
+extern "C" fn sets_rows(_: *mut c_void, _: u32) -&gt; u32 {
+    SAVED_COUNT.load(Ordering::Relaxed)
+}
+extern "C" fn sets_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt; bool {
+    // SAFETY: Purple-lib passes a writable, zeroed row.
+    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    let Some(name) = NAMES.get(index as usize) else { return false };
+    out.name = name.as_ptr();
+    out.labels = OFF_ON.as_ptr();
+    out.label_count = OFF_ON.count();
+    true
+}
+extern "C" fn sets_get(_: *mut c_void, index: u32) -&gt; u32 {
+    ENABLED[index as usize].load(Ordering::Relaxed)
+}
+extern "C" fn sets_set(_: *mut c_void, index: u32, value: u32) {
+    ENABLED[index as usize].store(value, Ordering::Relaxed);
+}
+
+static SETS: Options = Options {
+    title: Some(sets_title),
+    row: Some(sets_row),
+    get: Some(sets_get),
+    set: Some(sets_set),
+    rows: Some(sets_rows),
+    ..UNUSED
+};</code></pre>
+<h2 id="what-can-change-and-when"><a class="header" href="#what-can-change-and-when">What can change, and when</a></h2>
+<p>Purple-lib asks for the number of rows, and checks each row, as the page opens. This table is for a
+counted page:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th></th><th>While the page is open</th><th>The next time it opens</th></tr>
+</thead>
+<tbody>
+<tr><td>A row’s value</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>A row’s name, help line, value texts and disabled flag</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>How many values a row has</td><td>No, the row goes blank</td><td>Yes</td></tr>
+<tr><td>A row’s kind</td><td>No, the row goes blank</td><td>Yes</td></tr>
+<tr><td>The number of rows</td><td>No</td><td>Yes</td></tr>
+</tbody>
+</table>
+</div>
+<p>Going back with B from a page inside it doesn’t count as opening it, so Purple-lib doesn’t call <code>rows</code>
+then.</p>
+<p>Free or overwrite the page’s old strings only inside <code>rows</code>. Until then the page still uses them.</p>
+<h2 id="empty-pages-and-broken-rows"><a class="header" href="#empty-pages-and-broken-rows">Empty pages and broken rows</a></h2>
+<p>A page with 0 rows shows one gray row, “Empty”, in the game’s language. A fixed page with a <code>row_count</code>
+of 0 does the same.</p>
+<p>A page with more than 65535 rows also shows “Empty”, with a warning in the log. On a counted page, a
+row that breaks a rule is drawn blank and logged, and the other rows still work.</p>
+<h2 id="one-page-for-every-row"><a class="header" href="#one-page-for-every-row">One page for every row</a></h2>
+<p>Pages can’t be added after <code>purplelib_on_register</code>, so a new set can’t bring a new page with it. Add
+one shared page instead, and let it show whichever set the player picked.</p>
+<p>First, make the list’s rows page rows. This <code>row</code> replaces <code>sets_row</code> in <code>SETS</code>:</p>
+<pre><code class="language-cpp">bool sets_page_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
+    if (index &gt;= g_saved_count) return false;
+    out-&gt;name = g_saved[index].name;
+    out-&gt;kind = PURPLELIB_ROW_PAGE;
+    return true;
+}
+</code></pre>
+<pre><code class="language-rust">extern "C" fn sets_page_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt; bool {
+    // SAFETY: Purple-lib passes a writable, zeroed row.
+    let Some(out) = (unsafe { out.as_mut() }) else { return false };
+    let Some(name) = NAMES.get(index as usize) else { return false };
+    out.name = name.as_ptr();
+    out.kind = ROW_PAGE;
+    true
+}</code></pre>
+<p>Then add the shared page. <code>PURPLELIB_ANY_ROW</code> (<code>ANY_ROW</code> in Rust) as its <code>parent_row</code> opens it from
+every page row of <code>SETS</code>. Its <code>rows</code> gets the row the player pressed, so keep that number and use it
+in the other callbacks:</p>
+<pre><code class="language-cpp">uint32_t g_picked;
+
+uint32_t one_rows(void *, uint32_t from_row) {
     g_picked = from_row;
     return 1;
 }
-bool details_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
+const char *one_title(void *, uint32_t) { return g_saved[g_picked].name; }
+bool one_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
     if (index != 0) return false;
     out-&gt;name = "Enabled";
     out-&gt;labels = OFF_ON;
     out-&gt;label_count = 2;
     return true;
 }
-uint32_t details_get(void *, uint32_t) { return g_saved[g_picked].enabled; }
-void details_set(void *, uint32_t, uint32_t value) { g_saved[g_picked].enabled = value; }
+uint32_t one_get(void *, uint32_t) { return g_saved[g_picked].enabled; }
+void one_set(void *, uint32_t, uint32_t value) { g_saved[g_picked].enabled = value; }
 
-const PurpleLibOptions DETAILS = {
-    sizeof(PurpleLibOptions), nullptr, details_title, 0, details_row, details_get, details_set,
-    nullptr, nullptr, nullptr, nullptr, &amp;LIST, PURPLELIB_ANY_ROW, details_rows,
+const PurpleLibOptions ONE_SET = {
+    .size = sizeof(PurpleLibOptions),
+    .title = one_title,
+    .row = one_row,
+    .get = one_get,
+    .set = one_set,
+    .parent = &amp;SETS,
+    .parent_row = PURPLELIB_ANY_ROW,
+    .rows = one_rows,
 };
 </code></pre>
-<pre><code class="language-rust">static OFF_ON: Labels&lt;2&gt; = Labels::new([c"Off", c"On"]);
-static PICKED: AtomicU32 = AtomicU32::new(0);
+<pre><code class="language-rust">static PICKED: AtomicU32 = AtomicU32::new(0);
 
 fn picked() -&gt; usize {
     PICKED.load(Ordering::Relaxed) as usize
 }
-extern "C" fn details_title(_: *mut c_void, _: u32) -&gt; *const c_char {
-    SAVED[picked()].as_ptr()
-}
-extern "C" fn details_rows(_: *mut c_void, from_row: u32) -&gt; u32 {
+extern "C" fn one_rows(_: *mut c_void, from_row: u32) -&gt; u32 {
     PICKED.store(from_row, Ordering::Relaxed);
     1
 }
-extern "C" fn details_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt; bool {
+extern "C" fn one_title(_: *mut c_void, _: u32) -&gt; *const c_char {
+    NAMES[picked()].as_ptr()
+}
+extern "C" fn one_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt; bool {
     // SAFETY: Purple-lib passes a writable, zeroed row.
     let Some(out) = (unsafe { out.as_mut() }) else { return false };
     if index != 0 {
@@ -1313,55 +1440,34 @@ extern "C" fn details_row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRo
     out.label_count = OFF_ON.count();
     true
 }
-extern "C" fn details_get(_: *mut c_void, _: u32) -&gt; u32 {
+extern "C" fn one_get(_: *mut c_void, _: u32) -&gt; u32 {
     ENABLED[picked()].load(Ordering::Relaxed)
 }
-extern "C" fn details_set(_: *mut c_void, _: u32, value: u32) {
+extern "C" fn one_set(_: *mut c_void, _: u32, value: u32) {
     ENABLED[picked()].store(value, Ordering::Relaxed);
 }
 
-static DETAILS: Options = Options {
-    size: core::mem::size_of::&lt;Options&gt;() as u32,
-    context: core::ptr::null_mut(),
-    title: Some(details_title),
-    row_count: 0,
-    row: Some(details_row),
-    get: Some(details_get),
-    set: Some(details_set),
-    closed: None,
-    value_text: None,
-    action: None,
-    value_help: None,
-    parent: &amp;LIST,
+static ONE_SET: Options = Options {
+    title: Some(one_title),
+    row: Some(one_row),
+    get: Some(one_get),
+    set: Some(one_set),
+    parent: &amp;SETS,
     parent_row: ANY_ROW,
-    rows: Some(details_rows),
+    rows: Some(one_rows),
+    ..UNUSED
 };</code></pre>
-<p>Purple-lib calls <code>title</code> once at the start, before the player has picked a row, so it must return a
-string then too.</p>
-<p>A page that names an exact row wins over the shared page on that row. A page has one shared child at
-most, and a second one is left out. <code>closed</code> runs once after the window closes, even when the player
-changed several entries, so save all of them there.</p>
-<h2 id="while-the-page-is-open"><a class="header" href="#while-the-page-is-open">While the page is open</a></h2>
-<p>An open page never changes size. <code>rows</code> runs only as the page opens, so a list your mod changes
-meanwhile shows its new size the next time. A page under an open child page is still open, and going
-back to it with B doesn’t ask again.</p>
-<p>Keep the kind and number of values of each row, and the page’s strings, as they were until <code>rows</code> runs
-again. A row whose kind changes is drawn blank. Values, labels and the disabled flag may change at any
-time.</p>
-<h2 id="empty-pages"><a class="header" href="#empty-pages">Empty pages</a></h2>
-<p>A page with no rows shows one gray row, “Empty”, in the game’s language. A page without <code>rows</code> may
-have a <code>row_count</code> of 0 too.</p>
-<p>More than 65535 rows also shows as “Empty”, with a warning in the log. A malformed row is drawn blank
-and logged, and the rest of the page still works.</p>
-<h2 id="rows-or-new-pages"><a class="header" href="#rows-or-new-pages">Rows or new pages</a></h2>
-<p>Pages can’t be added after <code>purplelib_on_register</code>. For a list that grows, add one page with <code>rows</code>
-and one shared page for the details, and change what they show.</p>
-<p>Memory is shared by the game and every mod. A page takes about 90 bytes for as long as the game runs.
-A row takes 4 bytes while its page is open.</p>
+<ul>
+<li>Purple-lib calls <code>title</code> once at the start of the game, before the player has picked a row. It must
+return a string then too.</li>
+<li>A page can have one shared page. A second one is left out.</li>
+<li>A page whose <code>parent_row</code> is an exact number wins over the shared page on that row.</li>
+<li><code>closed</code> runs once after the window closes, even when the player changed several sets. Save all of
+them there.</li>
+</ul>
 <h2 id="older-purple-lib-1"><a class="header" href="#older-purple-lib-1">Older Purple-lib</a></h2>
-<p>Purple-lib r40 and earlier ignore <code>rows</code> and refuse <code>PURPLELIB_ANY_ROW</code> as a row that doesn’t exist.
-They refuse a page with a <code>row_count</code> of 0 or more than 255. Register such pages only when the table’s
-<code>version</code> is 6 or more.</p>
+<p>Purple-lib r40 and earlier ignore <code>rows</code>. They refuse <code>PURPLELIB_ANY_ROW</code>, and a page with a <code>row_count</code>
+of 0 or more than 255. Register such pages only when the table’s <code>version</code> is 6 or more.</p>
 <p>Reference: <a href="#rows-1"><code>rows</code></a>, <a href="#purpleliboptions"><code>PurpleLibOptions</code></a>,
 <a href="#limits">Limits</a>, <a href="#when-callbacks-run">When callbacks run</a></p>
 <div style="break-before: page; page-break-before: always;"></div>
