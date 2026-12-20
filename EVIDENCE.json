@@ -697,5 +697,20 @@
     "core_host_tests": 69,
     "verify": "48 game windows and 16 vtable slots against the pinned main, imports, exports, C++ example, GE audit, payload inventory",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r43_recomp_2026_12_20": {
+    "date": "2026-12-20",
+    "emulator": "MHGURecomp",
+    "log_copy": "work/purple-lib-limits/runs/r43-recomp-2026-12-20.txt",
+    "log": [
+      "[purple-lib] r43 loaded: 16 hooks; API version 6",
+      "[purple-lib-tester] self-checks: 15 passed, 0 failed, 0 not run yet",
+      "[purple-lib-tester] Test 6 child page topic \"Tester 45\": open called, the help closed",
+      "[purple-lib-tester] Courier topic \"Tester 150\": open called, the help closed"
+    ],
+    "user": "\"yes all working\"",
+    "nro_sha256": "fc5c3134481af8757cb72f8925058552550148e18d723732c2ae0404409427a6",
+    "with": "Purple-lib Tester r23",
+    "accepted": "Gameplay-accepted on MHGURecomp, blank rows included."
   }
 }

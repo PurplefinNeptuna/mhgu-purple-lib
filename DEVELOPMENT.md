@@ -1,10 +1,9 @@
 # Purple-lib: development
 
-**Current state.** r43 is a DEVELOPMENT candidate and has not run; r42 passed the tester's 15 self-checks on MHGURecomp. It is API version 6: pages of 0 to
+**Current state.** r43 is a DEVELOPMENT candidate, accepted on MHGURecomp; it has not run on Eden. It is API version 6: pages of 0 to
 65,535 rows, `rows` (rows counted as a page opens), shared pages (`ANY_ROW`), and 65,535 pages and
 topics of each kind, in memory sized by what mods register. A child page's own help now shows that
-page's title. r40 is PUBLISHED as the GitHub release `r40` and is the last accepted build (Eden and
-MHGURecomp). Purple-lib Tester (`mods/purple-lib-tester`) uses every feature. Please do Better
+page's title. r40 is PUBLISHED as the GitHub release `r40`. Purple-lib Tester (`mods/purple-lib-tester`) uses every feature. Please do Better
 (`mods/please-do-better`), Skin Loader (`mods/skin-loader`) and Damage Numbers (`mods/damage-numbers`) are
 the other clients to copy from.
 [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
