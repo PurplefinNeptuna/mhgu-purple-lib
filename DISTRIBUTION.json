@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "PUBLISHED",
-  "reason": "Detect another plugin's cursor write inside the start menu update instead of between frames",
+  "status": "DEVELOPMENT",
+  "reason": "Pages of up to 65,535 rows, more pages and help topics, rows counted when a page opens, and one page shared by many rows",
   "publication": {
-    "published": true,
-    "url": "https://github.com/PurplefinNeptuna/mhgu-purple-lib/releases/tag/r40",
-    "date": "2026-12-14"
+    "published": false,
+    "url": null,
+    "date": null
   },
   "runtime_platform": "switch",
-  "version": "r40",
+  "version": "r41",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r40.zip",
-  "runtime_test": "r40 is gameplay-accepted on Eden (\"yeah, its working\") and MHGURecomp (\"done\") beside the Charge Blade to 4G plugins. See EVIDENCE.json.",
+  "archive": "purple-lib-r41-candidate.zip",
+  "runtime_test": "r41 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -97,7 +97,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r40.zip": {
+    "purple-lib-api-r41.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -195,7 +195,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r40: 61 host tests, verify.py (48 game windows) and packaging pass.",
+    "static_summary": "r41: not built yet.",
     "manual_summary": "r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
@@ -207,16 +207,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r40/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "74d277ebcd6cb38f64a771b93c5cfcc4c87ee1742fee2e323197728e6f288923"
+      "source": "build/purple-lib/candidates/r41/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r40/package/manifest.json",
-      "sha256": "2f603ddef35da64a234fc6fd837e965d7be2bcb47a5cbcc2605d7b961b8cdb50"
+      "source": "build/purple-lib/candidates/r41/package/manifest.json",
+      "sha256": ""
     }
   },
-  "approval": {
-    "date": "2026-12-14",
-    "basis": "User on 2026-12-14: \"ok, promote then\". Installed NRO 74d277eb (Eden and MHGURecomp). Logs show r40 loading and registering mods on both. No run beside the Charge Blade to 4G plugins and no gameplay report for r40; r35 is the last gameplay-accepted build."
-  }
+  "candidate": "build/purple-lib/candidates/r41/delivery",
+  "candidate_builder": "scripts/build.py"
 }

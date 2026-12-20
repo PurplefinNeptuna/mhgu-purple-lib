@@ -11,7 +11,7 @@ screens. It changes nothing by itself, so install it when a mod you use supports
 ## Installation
 
 1. Close the emulator.
-2. Extract `purple-lib-r40.zip`.
+2. Extract the Purple-lib ZIP.
 3. Copy the whole `Purple-lib` folder into your emulator's MHGU mod directory:
    - Eden: `~/.local/share/eden/load/0100770008DD8000/`
    - Ryujinx: `mods/contents/0100770008dd8000/` inside its data directory.
