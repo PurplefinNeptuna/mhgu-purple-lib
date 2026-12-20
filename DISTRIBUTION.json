@@ -2,17 +2,17 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "Pages of up to 65,535 rows, more pages and help topics, rows counted when a page opens, and one page shared by many rows",
+  "reason": "Pages of up to 65,535 rows, more pages and help topics, rows counted when a page opens, and one page shared by many rows; blank rows show nothing",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r42",
+  "version": "r43",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r42-candidate.zip",
-  "runtime_test": "r42 has not run. See EVIDENCE.json.",
+  "archive": "purple-lib-r43-candidate.zip",
+  "runtime_test": "r43 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -99,7 +99,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r42.zip": {
+    "purple-lib-api-r43.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -198,7 +198,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r42: 69 host tests, verify.py (48 game windows) and packaging pass.",
+    "static_summary": "r43: not built yet.",
     "manual_summary": "r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
@@ -210,14 +210,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r42/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "source": "build/purple-lib/candidates/r43/package/romfs/nativeNX/plugins/purple_lib.nro",
       "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r42/package/manifest.json",
+      "source": "build/purple-lib/candidates/r43/package/manifest.json",
       "sha256": ""
     }
   },
-  "candidate": "build/purple-lib/candidates/r42/delivery",
+  "candidate": "build/purple-lib/candidates/r43/delivery",
   "candidate_builder": "scripts/build.py"
 }

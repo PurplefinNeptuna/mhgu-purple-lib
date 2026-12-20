@@ -2,6 +2,6 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "kind": "plugin",
-  "version": "r42",
+  "version": "r43",
   "package_name": "Purple-lib"
 }
