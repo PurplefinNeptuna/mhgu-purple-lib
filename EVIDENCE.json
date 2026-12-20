@@ -663,6 +663,15 @@
     "nro_sha256": "99023fe8a2a95d551838b6ac5db53ab9c80b749b09f2679bb2b439d8677a6659",
     "core_host_tests": 69,
     "verify": "48 game windows and 16 vtable slots against the pinned main, imports, exports, C++ example, GE audit, payload inventory",
+    "runtime_test": "NOT RUN",
+    "note": "Packaged, never installed. purplelib_options_row kept the closed page's row for one update after B; r42 fixes it."
+  },
+  "static_r42": {
+    "date": "2026-12-20",
+    "nro_sha256": "19b30eb89cb4d7fe7f59bdf5e448154d214803946cf6cfd30097f990f42568ec",
+    "core_host_tests": 69,
+    "verify": "48 game windows and 16 vtable slots against the pinned main, imports, exports, C++ example, GE audit, payload inventory",
+    "with_tester": "Purple-lib Tester r23's records through this core on the host: 302 pages taken, 16 in the list, 2 left out (SecondShared, TooDeep), 412 help topics, 305 page help topics, all 15 self-checks passed.",
     "string_lifetime": "Read in the pinned main: 0x56e808 and 0x56fac8 reach 0x547564, whose holder setters (0xa55228, 0xa562fc, 0xa3f740, 0xa40f88) parse the string into glyph nodes and keep no pointer. The button guide 0x644c34 keeps its label pointer.",
     "runtime_test": "NOT RUN"
   }

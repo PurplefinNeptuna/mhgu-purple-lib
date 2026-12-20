@@ -2,7 +2,7 @@
 
 | Purple-lib | API version | What it has |
 | --- | --- | --- |
-| r41 and later | 6 | Everything in this book |
+| r42 and later | 6 | Everything in this book |
 | r34 to r40 | 5 | Everything except [lists that change](../manual/lists.md), shared pages and pages of 0 or more than 255 rows |
 | r21, r22 | 4 | The same as r34, without [picker lists](../manual/rows.md#picker-list), `value_help`, [pages inside pages](../manual/pages.md), disabled rows or help lines that wrap; `language` is 6 with a Korean patch |
 | r19, r20 | 4 | The same as r21, but a Korean patch shows as English |

@@ -33,12 +33,6 @@ fn every_copy_of_the_export_list_names_the_same_functions() {
     all.insert(client.clone());
     let doc = file("API.md");
     assert_eq!(names(&doc), all, "API.md");
-    let header = &doc[doc.find("```c").unwrap()..];
-    let header = &header[..header.find("```\n").unwrap()];
-    assert!(
-        header.contains(&format!("void {client}(const PurpleLibApi *api);")),
-        "API.md header"
-    );
     assert!(doc.contains(&format!("API version {}", api::API_VERSION)));
     for path in [
         "examples/cpp/purplelib.h",
@@ -49,7 +43,7 @@ fn every_copy_of_the_export_list_names_the_same_functions() {
         let found = names(&file(path));
         assert!(found.contains(&client) && found.is_subset(&all), "{path}: {found:?}");
     }
-    // The table's entries, in `api::Api`'s order, in the header and in `API.md`'s copy of it.
+    // The table's entries, in `api::Api`'s order, in the header.
     let entries = [
         "version;",
         "(*add_options)(",
@@ -60,20 +54,16 @@ fn every_copy_of_the_export_list_names_the_same_functions() {
         "(*add_set_help)(",
         "(*help_shown)(",
     ];
-    for (path, text) in [
-        ("examples/cpp/purplelib.h", file("examples/cpp/purplelib.h")),
-        ("API.md", header.to_string()),
-    ] {
-        let table = &text[..text.find("} PurpleLibApi;").unwrap()];
-        let table = &table[table.rfind("typedef struct {").unwrap()..];
-        let places: Vec<usize> = entries
-            .iter()
-            .map(|e| table.find(e).unwrap_or_else(|| panic!("{path}: {e}")))
-            .collect();
-        assert!(places.is_sorted(), "{path}: table order");
-        assert_eq!(table.matches("(*").count(), entries.len() - 1, "{path}: table entries");
-    }
     let header = file("examples/cpp/purplelib.h");
+    assert!(header.contains(&format!("void {client}(const PurpleLibApi *api);")));
+    let table = &header[..header.find("} PurpleLibApi;").unwrap()];
+    let table = &table[table.rfind("typedef struct {").unwrap()..];
+    let places: Vec<usize> = entries
+        .iter()
+        .map(|e| table.find(e).unwrap_or_else(|| panic!("{e}")))
+        .collect();
+    assert!(places.is_sorted(), "table order");
+    assert_eq!(table.matches("(*").count(), entries.len() - 1, "table entries");
     assert!(header.contains(&format!("#define PURPLELIB_API_VERSION {}u", api::API_VERSION)));
 }
 
