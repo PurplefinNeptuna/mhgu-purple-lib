@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "Pages of up to 65,535 rows, more pages and help topics, rows counted when a page opens, and one page shared by many rows; blank rows show nothing",
   "publication": {
     "published": false,
@@ -11,8 +11,8 @@
   "runtime_platform": "switch",
   "version": "r43",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r43-candidate.zip",
-  "runtime_test": "r43 works on MHGURecomp. See EVIDENCE.json.",
+  "archive": "purple-lib-r43.zip",
+  "runtime_test": "r43 works on MHGURecomp and Eden. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -210,13 +210,15 @@
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
       "source": "build/purple-lib/candidates/r43/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": ""
+      "sha256": "fc5c3134481af8757cb72f8925058552550148e18d723732c2ae0404409427a6"
     },
     "manifest.json": {
       "source": "build/purple-lib/candidates/r43/package/manifest.json",
-      "sha256": ""
+      "sha256": "3773f38bc064e391e00efc88cfc06092e203262e227b5284c97004b014086eda"
     }
   },
-  "candidate": "build/purple-lib/candidates/r43/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2026-12-20",
+    "basis": "The user accepted r43 on MHGURecomp (\"yes all working\") and Eden (\"all working now in eden\"), and approved the release (\"yes, release, dont forget the mdbook, also github release\"). Installed NRO sha256 fc5c3134481af8757cb72f8925058552550148e18d723732c2ae0404409427a6."
+  }
 }
