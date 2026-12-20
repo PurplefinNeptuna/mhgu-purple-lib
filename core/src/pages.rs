@@ -2,9 +2,9 @@
 //! itself; this module only maps the window's (page, row) to a list or set row.
 
 pub const ROWS_PER_PAGE: u32 = 8;
-/// Rows a set may have: Purple-lib's storage (a row index travels as a byte). The window keeps
-/// its row and page counts as halfwords (`0x54ee34` writes +20 and +18).
-pub const MAX_ROWS: usize = 255;
+/// Rows a set may have: the window keeps its row and page counts as halfwords (`0x54ee34` writes +20
+/// and +18), so the last row's index is 65534.
+pub const MAX_ROWS: usize = 65535;
 /// The shared base update `0x5e5840` opens game confirm popups by position, for any subclass,
 /// when A confirms an edit: page 2 rows 6 and 7 (set rows 22 and 23) when the value becomes 1 from
 /// another, and page 3 row 0 (set row 24) when it becomes anything but 0 or the old value

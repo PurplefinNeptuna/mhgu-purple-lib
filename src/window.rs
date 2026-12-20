@@ -9,7 +9,7 @@
 //! `ROW_LIST` shows its values as a list instead (`picker`).
 use crate::guide::guide_sync;
 use crate::native::{self, base};
-use crate::navigation::{self, current, row_at, show, Back};
+use crate::navigation::{self, current, row_at};
 use crate::platform::{byte, half, readable, word, write_byte, write_half, write_word};
 use crate::rows::{self, changed, value_of, value_text};
 use crate::EVENTS;
@@ -19,7 +19,8 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use purple_lib_core::api::{Options, ROW_DISABLED};
 use purple_lib_core::events::Event;
 use purple_lib_core::pages;
-use purple_lib_core::text::{self, GUIDE_HELP, MOD_OPTIONS, MOD_OPTIONS_HELP};
+use purple_lib_core::registry::{CHANGED, PASSED};
+use purple_lib_core::text::{self, EMPTY, GUIDE_HELP, MOD_OPTIONS, MOD_OPTIONS_HELP};
 use purple_lib_core::values::{self, Shape, Step};
 use purple_lib_core::{menu::*, pad::*, window::*};
 
@@ -128,6 +129,7 @@ pub fn restore(menu: u32) -> bool {
         return false;
     }
     OPEN.store(false, Ordering::Release);
+    navigation::reset();
     picker::reset();
     crate::wrap::restore();
     disabled::restore();
@@ -156,7 +158,8 @@ pub extern "C" fn purplelib_help_shown(options: *const Options) -> bool {
     crate::help::help_set().is_some_and(|set| registry::OPTIONS.key(set) == options as u32)
 }
 
-/// The row under the cursor (0-based, across pages) while that set is on screen, else -1.
+/// The row under the cursor (0-based, across pages) while that set is on screen, else -1; -1 too on a
+/// page without rows.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_options_row(options: *const Options) -> i32 {
     if on_screen(options) {
@@ -168,11 +171,10 @@ pub extern "C" fn purplelib_options_row(options: *const Options) -> i32 {
 
 /// After the window closed (from `forge_onUpdate`): `closed` for every set changed while it was open.
 pub fn notify_closed() {
-    let changed = rows::take_changed();
-    for (set, options) in registry::passed_sets() {
-        if changed[set / 32] & (1 << (set % 32)) != 0 {
-            if let Some(closed) = options.closed {
-                closed(options.context);
+    for set in 0..registry::OPTIONS.len() {
+        if registry::OPTIONS.take(set, CHANGED) {
+            if let Some((closed, context)) = registry::OPTIONS.get(set).and_then(|o| Some((o.closed?, o.context))) {
+                closed(context);
             }
         }
     }
@@ -185,7 +187,7 @@ extern "C" fn v_count(_this: u32) -> u32 {
         return picker::count();
     }
     if navigation::in_set() {
-        current().map_or(0, |(_, o)| o.row_count)
+        navigation::shown_rows()
     } else {
         registry::shown_sets() as u32
     }
@@ -212,7 +214,8 @@ extern "C" fn v_title(_this: u32) -> *const u8 {
 /// Fill the caller's row record, kind 8 (`label[value]`). A labels row of up to 16 labels gives the
 /// window its labels and lets it step 0..count-1, wrapping unless the row stops. Any other row
 /// shows three labels around the mod's value (`values::Range::window`). A row the mod now describes with
-/// another shape than at the check is left blank. Only a page's own rows can be disabled.
+/// another shape than when the page opened is left blank, and A on it is denied as on a disabled row. Only a
+/// page's own rows can be disabled.
 extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
     disabled::mark(row, false);
     if picker::picking().is_some() {
@@ -223,6 +226,15 @@ extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
         list_row(record, page, row);
         return;
     }
+    if navigation::empty() {
+        if pages::row_index(page, row) == 0 {
+            disabled::mark(row, true);
+            action_record(record, EMPTY[text::language_index(registry::language())].as_ptr() as u32);
+        }
+        return;
+    }
+    // Blank until the checks below pass.
+    disabled::mark(row, (pages::row_index(page, row) as u32) < navigation::row_count());
     let Some((set, options, index, shape)) = row_at(page, row) else {
         return;
     };
@@ -355,13 +367,13 @@ extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
     if !navigation::in_set() {
         browse(this);
         let n = pages::row_index(page, row);
-        if let Some((_, options)) = registry::shown(n) {
-            navigation::enter(n);
-            show(this, options.row_count, (0, 0));
+        if let Some((set, _)) = registry::shown(n) {
+            navigation::open(this, set, n as u32);
         }
         return;
     }
     let Some((set, options, index, shape)) = row_at(page, row) else {
+        browse(this);
         return;
     };
     if shape.list {
@@ -371,13 +383,9 @@ extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
     }
     if shape.page() {
         browse(this);
-        // A blank page row (its child refused) does nothing; the stack is never full here, as the
-        // nesting check stops at its depth.
+        // A blank page row (its child refused) does nothing.
         if let Some(child) = registry::child_of(set, index) {
-            if navigation::open(child) {
-                let rows = registry::OPTIONS.get(child).map_or(0, |o| o.row_count);
-                show(this, rows, (0, 0));
-            }
+            navigation::open(this, child, index);
         }
         return;
     }
@@ -386,8 +394,8 @@ extern "C" fn v_state(this: u32, page: u32, row: u32, _record: u32) {
     }
     browse(this);
     EVENTS.push(Event::Action {
-        set: set as u8,
-        row: index as u8,
+        set: set as u16,
+        row: index as u16,
     });
 }
 
@@ -400,19 +408,21 @@ fn browse(this: u32) {
 
 /// From `forge_onUpdate`: the set's `action` for row `row`.
 pub fn action(set: usize, row: u32) {
-    if let Some((_, options)) = registry::passed_sets().find(|&(index, _)| index == set) {
-        if let Some(action) = options.action {
-            action(options.context, row);
-        }
+    if !registry::OPTIONS.marked(set, PASSED) {
+        return;
+    }
+    if let Some((action, context)) = registry::OPTIONS.get(set).and_then(|o| Some((o.action?, o.context))) {
+        action(context, row);
     }
 }
 
-/// The cursor row's value while browsing, so a cancel can restore it: registry index, row index
-/// and value, packed as set << 24 | row << 16 | value, or u32::MAX for none.
+/// The cursor row while browsing, as set << 16 | row, or u32::MAX for none (both stay below 0xffff), and
+/// its value, so a cancel can restore it. Game thread only.
 static BEFORE: AtomicU32 = AtomicU32::new(u32::MAX);
+static BEFORE_VALUE: AtomicU32 = AtomicU32::new(0);
 fn before_editing(set: usize, index: u32) -> Option<u32> {
-    let packed = BEFORE.load(Ordering::Relaxed);
-    (packed != u32::MAX && packed >> 24 == set as u32 && (packed >> 16 & 0xff) == index).then_some(packed & 0xffff)
+    let same = BEFORE.load(Ordering::Relaxed) == (set as u32) << 16 | index;
+    same.then(|| BEFORE_VALUE.load(Ordering::Relaxed))
 }
 
 /// The base redraw, then the disabled rows' color and the cursor row's help line, as ForGame's
@@ -431,12 +441,10 @@ extern "C" fn v_redraw(this: u32) {
         native::help_line(MOD_OPTIONS_HELP[text::language_index(registry::language())]);
         return;
     }
-    let Some((_, options, index, _)) = row_at(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32) else {
-        return;
-    };
+    let cursor = row_at(half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
     // The base redraw leaves the bar as it was, so a row with no help line writes an empty one;
     // otherwise the previous row's line would stay.
-    match registry::row(&options, index) {
+    match cursor.and_then(|(_, options, index, _)| registry::row(&options, index)) {
         Some(row) if !row.help.is_null() => native::help_line_raw(row.help),
         _ => native::help_line(c""),
     }
@@ -462,13 +470,7 @@ extern "C" fn v_frame(this: u32) {
     if navigation::in_set() && back {
         write_word(this + WINDOW_STATE, STATE_BROWSING);
         write_word(this + WINDOW_RUNNING, RUNNING_OPEN);
-        match navigation::back() {
-            Back::List(n) => show(this, registry::shown_sets() as u32, pages::list_position(n)),
-            Back::Parent(parent, row) => {
-                let rows = registry::OPTIONS.get(parent).map_or(0, |o| o.row_count);
-                show(this, rows, pages::list_position(row as usize));
-            }
-        }
+        navigation::back(this);
         guide_sync(&[]);
         return;
     }
@@ -481,7 +483,7 @@ extern "C" fn v_frame(this: u32) {
     }
     let pad = word(base() + PAD_CELL);
     let (page, row) = (half(this + WINDOW_PAGE) as u32, byte(this + WINDOW_ROW) as u32);
-    CURSOR.store(pages::row_index(page, row) as u32, Ordering::Release);
+    cursor_at(page, row);
     if state == STATE_EDITING {
         if pad != 0 {
             hold(this, page, row, word(pad + PAD_PRESSED), word(pad + PAD_REPEAT));
@@ -501,16 +503,27 @@ extern "C" fn v_frame(this: u32) {
     }
 }
 
+/// Keep the cursor's row for `purplelib_options_row`; none on a page without rows.
+pub fn cursor_at(page: u32, row: u32) {
+    let cursor = if navigation::empty() {
+        u32::MAX
+    } else {
+        pages::row_index(page, row) as u32
+    };
+    CURSOR.store(cursor, Ordering::Release);
+}
+
 /// Record a long cursor row's value while browsing: the last one before A is the value a cancel
 /// restores. Browsing never calls `set`, so it cannot change between that frame and A.
 fn remember(page: u32, row: u32) {
-    let packed = match row_at(page, row) {
+    let at = match row_at(page, row) {
         Some((set, options, index, shape)) if shape.long_at(index as usize) => {
-            (set as u32) << 24 | index << 16 | value_of(&options, index, shape)
+            BEFORE_VALUE.store(value_of(&options, index, shape), Ordering::Relaxed);
+            (set as u32) << 16 | index
         }
         _ => u32::MAX,
     };
-    BEFORE.store(packed, Ordering::Relaxed);
+    BEFORE.store(at, Ordering::Relaxed);
 }
 
 /// A held Left or Right on the edited row: one step on each of the game's repeat bits that is not

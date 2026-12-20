@@ -161,7 +161,7 @@ fn window_positions_map_to_set_rows_in_pages_of_eight() {
 fn the_popup_positions_are_the_rows_purple_lib_shows_as_three_labels() {
     // The base update's confirm popups: page 2 rows 6, 7 and page 3 row 0.
     assert_eq!([row_index(2, 6), row_index(2, 7), row_index(3, 0)], POPUP_ROWS);
-    assert!(MAX_ROWS > 24 && MAX_ROWS <= 255, "a row index travels as a byte");
+    assert_eq!(MAX_ROWS, 65535, "the window counts rows in a halfword");
 }
 
 #[test]
@@ -187,14 +187,23 @@ fn events_survive_packing() {
         Event::Closed { forced: true },
         Event::Closed { forced: false },
         Event::HelpOpen { number: 31 },
-        Event::Action { set: 127, row: 21 },
-        Event::SetHelpOpen { number: 127 },
+        Event::HelpOpen { number: 65534 },
+        Event::Action { set: 300, row: 301 },
+        Event::Action { set: 65534, row: 65534 },
+        Event::SetHelpOpen { number: 300 },
+        Event::RowsMalformed { set: 300, count: 65535 },
+        Event::TooManyRows {
+            set: 300,
+            count: u32::MAX,
+        },
+        Event::RowsNoMemory { set: 300, count: 65535 },
+        Event::RowBytes { bytes: 4 << 20 },
         Event::SetHelpRefused,
     ];
     for event in all {
         assert_eq!(Event::unpack(event.pack()), Some(event));
     }
-    assert_eq!(Event::unpack(0), None);
+    assert_eq!(Event::unpack([0, 0]), None);
 }
 
 #[test]

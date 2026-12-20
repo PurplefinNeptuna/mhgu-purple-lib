@@ -1,15 +1,12 @@
 # Purple-lib: development
 
-**Current state.** r40 is PUBLISHED as the GitHub release `r40`. It is accepted on Eden and MHGURecomp
-beside the Charge Blade to 4G plugins. Start-up no longer checks ForGame's update slot
-0x4c, which they patch before Purple-lib on Eden.
-Their start menu rows open their own pages ([outside moves](docs/worked/purple-lib-window.md)).
-The rollback release is r35, in `backups/accepted/purple-lib/r35-before-r36`.
-r40 holds all of API version 5: picker lists with `value_help`, pages inside
-pages, disabled rows and help lines that wrap at a space. Ryubing is untested. Purple-lib Tester
-(`mods/purple-lib-tester`, every version 5 feature), Please do Better (`mods/please-do-better`),
-Skin Loader (`mods/skin-loader`, lists with `value_help`) and Damage Numbers (`mods/damage-numbers`,
-version 3 and 4) are the clients and the examples to copy from.
+**Current state.** r41 is a DEVELOPMENT candidate and has not run. It is API version 6: pages of 0 to
+65,535 rows, `rows` (rows counted as a page opens), shared pages (`ANY_ROW`), and 65,535 pages and
+topics of each kind, in memory sized by what mods register. A child page's own help now shows that
+page's title. r40 is PUBLISHED as the GitHub release `r40` and is the last accepted build (Eden and
+MHGURecomp). Purple-lib Tester (`mods/purple-lib-tester`) uses every feature. Please do Better
+(`mods/please-do-better`), Skin Loader (`mods/skin-loader`) and Damage Numbers (`mods/damage-numbers`) are
+the other clients to copy from.
 [Install](README.md); [status](DISTRIBUTION.json); [tester steps](TESTING.md);
 [results](EVIDENCE.json).
 
@@ -89,10 +86,14 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
   Purple-lib starts, and the copy calls `0x5e7000` directly anyway. `scripts/verify.py` still checks it in the pinned main.
 - Compare the top cursor between frames to find another plugin's move: each menu's slot 0x48 list
   setup resets it through `0x67006c` too.
+- Give the window 0 rows: it then draws eight (`0x5e63c0`).
+- Count an open page's rows from the record or the mod: only `navigation` has the number shown.
+- Keep rows for pages that are not open: 256 full pages would fill the 64 MiB `malloc` pool the plugins share.
 - Give a labels row on set rows 22..24 the window's own value: a confirm there opens the game's popups (see above).
 
 ## Open items
 
 - The forced close (`0x674e7c`) has not run in a test: the start menu takes it when UI-manager entry 3's byte +0x370 is set (writers at `0x3275f0`, `0x3279c0`, `0x349e3c`, `0x353104`, `0xc119d0`; which object entry 3 is is unread). Being hit, stunned or carted leaves the start menu and the Options window open (MHGURecomp run with r12); a failed quest closes them, and Purple-lib's `restore` ran then (the tester's preview closed), through which of the two closing paths is unread.
+- How much of the 64 MiB `malloc` pool is free in play: r41 logs only its own use.
 - Whether the game's repeat word steps at a comfortable speed for long rows (unseen).
 - An API to open a help topic directly (`0x65ed60(category, topic)`) is not offered: for a topic with `open` it would close the help inside `0x5ab188`, which then still runs its screen effect `0xdc1424` (unread whether that leaves the effect on).

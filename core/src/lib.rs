@@ -3,6 +3,8 @@
 //! the object named beside them. One module per native object: `menu`, `window`, `guide`, `pad`
 //! and `help`.
 #![no_std]
+extern crate alloc;
+
 pub mod api;
 pub mod disabled;
 pub mod events;
@@ -15,7 +17,9 @@ pub mod nesting;
 pub mod nro;
 pub mod pad;
 pub mod pages;
+pub mod registry;
 pub mod signatures;
+pub mod stack;
 pub mod text;
 pub mod values;
 pub mod window;

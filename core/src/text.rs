@@ -133,6 +133,18 @@ pub static GUIDE_HELP: [&CStr; LANGUAGES] = [
     c"Mod 도움말",
 ];
 
+/// The one gray row of a page that has no rows now.
+pub static EMPTY: [&CStr; LANGUAGES] = [
+    c"Empty",
+    c"Vide",
+    c"Vacío",
+    c"Leer",
+    c"Vuoto",
+    c"無",
+    c"无",
+    c"없음",
+];
+
 /// Display width as the help bar counts it, roughly: a CJK character is two columns.
 pub fn columns(text: &str) -> usize {
     text.chars().map(|c| if (c as u32) >= 0x2e80 { 2 } else { 1 }).sum()

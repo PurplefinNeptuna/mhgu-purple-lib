@@ -199,7 +199,7 @@ title while the page is open. Usually this is your mod’s name.</p>
 </tbody>
 </table>
 </div>
-<p>Returns a UTF-8 string that stays valid for as long as the game runs. Required. Purple-lib drops
+<p>Returns a UTF-8 string that stays as it is until the page opens again. Required. Purple-lib drops
 the page if it returns null at start; a null later shows an empty title.</p>
 <pre><code class="language-cpp">const char *title(void *, uint32_t) { return "My Mod"; }
 </code></pre>
@@ -221,7 +221,7 @@ the page if it returns null at start; a null later shows an empty title.</p>
 <tbody>
 <tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
 <tr><td><code>language</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The game’s language, for the row’s name, help line and labels.</td></tr>
-<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The row, from 0 to <code>row_count - 1</code>.</td></tr>
+<tr><td><code>index</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The row, from 0 to one below the page’s number of rows.</td></tr>
 <tr><td><code>out</code></td><td><code>PurpleLibOptionRow *</code></td><td><code>*mut OptionRow</code></td><td>The row to fill. Purple-lib sets every field to 0 before the call.</td></tr>
 </tbody>
 </table>
@@ -231,7 +231,7 @@ the page if it returns null at start; a null later shows an empty title.</p>
 labels row that wraps around. <a href="../records/option-row.html">PurpleLibOptionRow</a> lists every field and
 row kind.</p>
 <p>The row’s kind, its label or value count and its <code>PURPLELIB_ROW_NO_WRAP</code> flag must stay as they
-were at the start-up check; a row that comes back different is drawn blank. The name, help line
+were when the page opened; a row that comes back different is drawn blank. The name, help line
 and labels can change, for example with <code>language</code>.</p>
 <pre><code class="language-cpp">const char *const OFF_ON[] = {"Off", "On"};
 
@@ -284,6 +284,29 @@ extern "C" fn row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -&gt;
     }
     true
 }</code></pre>
+<h2 id="rows"><a class="header" href="#rows">rows</a></h2>
+<!-- check: copy -->
+<pre><code class="language-cpp">uint32_t (*rows)(void *context, uint32_t from_row);
+</code></pre>
+<!-- check: copy -->
+<pre><code class="language-rust">pub rows: Option&lt;extern "C" fn(*mut c_void, u32) -&gt; u32&gt;,</code></pre>
+<p>Says how many rows the page has now. Purple-lib calls it each time the player opens the page, just
+before it shows, and at no other time. API version 6.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>C++</th><th>Rust</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>context</code></td><td><code>void *</code></td><td><code>*mut c_void</code></td><td>The record’s <code>context</code>.</td></tr>
+<tr><td><code>from_row</code></td><td><code>uint32_t</code></td><td><code>u32</code></td><td>The row the player pressed on the parent page, or <code>PURPLELIB_NO_ROW</code> (<code>NO_ROW</code> in Rust) from the Mod Options list.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns 0 to 65535. A page with 0 rows shows one gray row, “Empty”. Optional: without it the page
+always has <code>row_count</code> rows.</p>
+<p>It runs inside the game’s update, so do no file access and take no locks. <a href="../manual/lists.html">Lists that
+change</a> has an example.</p>
 <h2 id="get"><a class="header" href="#get">get</a></h2>
 <!-- check: copy -->
 <pre><code class="language-cpp">uint32_t (*get)(void *context, uint32_t index);

@@ -25,7 +25,7 @@ title while the page is open. Usually this is your mod's name.
 | `context` | `void *` | `*mut c_void` | The record's `context`. |
 | `language` | `uint32_t` | `u32` | The game's language. See [Languages](../reference/languages.md). |
 
-Returns a UTF-8 string that stays valid for as long as the game runs. Required. Purple-lib drops
+Returns a UTF-8 string that stays as it is until the page opens again. Required. Purple-lib drops
 the page if it returns null at start; a null later shows an empty title.
 
 ```cpp
@@ -56,7 +56,7 @@ Describes one row: its name, its help line, its kind and how its values show.
 | --- | --- | --- | --- |
 | `context` | `void *` | `*mut c_void` | The record's `context`. |
 | `language` | `uint32_t` | `u32` | The game's language, for the row's name, help line and labels. |
-| `index` | `uint32_t` | `u32` | The row, from 0 to `row_count - 1`. |
+| `index` | `uint32_t` | `u32` | The row, from 0 to one below the page's number of rows. |
 | `out` | `PurpleLibOptionRow *` | `*mut OptionRow` | The row to fill. Purple-lib sets every field to 0 before the call. |
 
 Return `true` after filling `out`, or `false` only for an index you don't have. Required.
@@ -66,7 +66,7 @@ labels row that wraps around. [PurpleLibOptionRow](../records/option-row.md) lis
 row kind.
 
 The row's kind, its label or value count and its `PURPLELIB_ROW_NO_WRAP` flag must stay as they
-were at the start-up check; a row that comes back different is drawn blank. The name, help line
+were when the page opened; a row that comes back different is drawn blank. The name, help line
 and labels can change, for example with `language`.
 
 ```cpp
@@ -124,6 +124,32 @@ extern "C" fn row(_: *mut c_void, _: u32, index: u32, out: *mut OptionRow) -> bo
     true
 }
 ```
+
+## rows
+
+<!-- check: copy -->
+```cpp
+uint32_t (*rows)(void *context, uint32_t from_row);
+```
+
+<!-- check: copy -->
+```rust
+pub rows: Option<extern "C" fn(*mut c_void, u32) -> u32>,
+```
+
+Says how many rows the page has now. Purple-lib calls it each time the player opens the page, just
+before it shows, and at no other time. API version 6.
+
+| Name | C++ | Rust | Description |
+| --- | --- | --- | --- |
+| `context` | `void *` | `*mut c_void` | The record's `context`. |
+| `from_row` | `uint32_t` | `u32` | The row the player pressed on the parent page, or `PURPLELIB_NO_ROW` (`NO_ROW` in Rust) from the Mod Options list. |
+
+Returns 0 to 65535. A page with 0 rows shows one gray row, "Empty". Optional: without it the page
+always has `row_count` rows.
+
+It runs inside the game's update, so do no file access and take no locks. [Lists that
+change](../manual/lists.md) has an example.
 
 ## get
 

@@ -1,4 +1,4 @@
-/* Purple-lib API version 5, for C++ (and C) Forge plugins.
+/* Purple-lib API version 6, for C++ (and C) Forge plugins.
  * Copyright (c) 2026 PurplefinNeptuna, MIT license.
  *
  * Purple-lib puts other mods' settings in the game's own Options window, under
@@ -14,21 +14,22 @@
  *   once, from Purple-lib's first forge_onUpdate, after every plugin's forge_onInit. The plugins'
  *   load order does not matter. When it has not been called by your second forge_onUpdate,
  *   Purple-lib is not installed or is older than API version 3.
- * - Register when the table's `version` is PURPLELIB_API_VERSION (5) or more. A later Purple-lib
+ * - Register when the table's `version` is PURPLELIB_API_VERSION (6) or more. A later Purple-lib
  *   only adds entries at the end of the table and fields at the end of a record, and reads your
  *   record by its `size`, so this header keeps working with it.
  * - Each table entry is the Purple-lib function purplelib_ plus the entry's name: add_options is
  *   purplelib_add_options, which is the name the rules below and the book use.
  * - The add functions copy your record. They return false when they refuse it: a `size` below
- *   this header's, a missing required callback, a value out of range, a full registry (254
- *   option sets, 255 help topics, 255 page help topics), a call after registration closed, or a
- *   second set from the same PurpleLibOptions.
+ *   version 2's, a missing required callback, a value out of range, a full registry (65535 pages,
+ *   65535 help topics, 65535 page help topics), no memory left, a call after registration closed,
+ *   or a second page from the same PurpleLibOptions.
  * - Give each Mod Options page its own PurpleLibOptions and keep it where it is: its address is
  *   how purplelib_options_shown, purplelib_options_row and purplelib_add_set_help know the page.
- * - Every string a callback returns, except value_text's, must stay valid for as long as the game
- *   runs: the game's interface keeps the pointers. Use string literals or strings you never free.
- *   value_text's string is copied at once. Strings are UTF-8.
- * - `get` and `set` run inside the game's update: keep them short, with no file access, no locks
+ * - The game copies every string as it draws it. A page's strings must stay as they are until the
+ *   page opens again: `rows` is the moment to change or free them. value_text's and value_help's
+ *   need only last until your next call, and a help topic's must last for as long as the game
+ *   runs. Strings are UTF-8.
+ * - `get`, `set` and `rows` run inside the game's update: keep them short, with no file access, no locks
  *   and no logging. `closed`, `action` and `open` run from Purple-lib's forge_onUpdate.
  * - While your own window is open, call purplelib_hold_input every frame: the game then gets no
  *   controller input, and your window, which reads Forge's input, still does. When the calls stop,
@@ -52,16 +53,17 @@
  *
  * Limits:
  *
- * - Up to 255 rows a set, 8 to a page.
+ * - Up to 65535 rows a page, 8 on screen at a time. A page without rows shows one gray row, "Empty".
  * - A labels, numbers or text row has 2 to 65535 values.
  * - About 11 columns a value, a Chinese character counting two: the game's own values are at most
- *   that wide. A value's text is cut at 63 bytes.
+ *   that wide. A value's text is cut at 63 bytes, and a row's help line at 511.
  * - Help topics go in help screens 1 to 18 (the book lists them), up to 16 pages each, five
  *   lines a page and about 40 columns a line.
- * - 254 option sets (128 up to Purple-lib r22), 255 help topics and 255 page help topics from
- *   all mods together, and 255
- *   topics a help screen with the game's own. Topics past that are left out, the first registered
- *   kept. Purple-lib r17 holds 128 of each kind of topic and 64 a screen or page.
+ * - 65535 pages, 65535 help topics and 65535 page help topics from all mods together.
+ * - 255 topics in one help screen, the game's own included. Topics past that are left out, the
+ *   first registered kept.
+ * - Each page takes about 90 bytes of the memory the game and every mod share, a topic about 40,
+ *   and a row 4 while its page is open.
  */
 #ifndef PURPLELIB_H
 #define PURPLELIB_H
@@ -73,7 +75,13 @@
 extern "C" {
 #endif
 
-#define PURPLELIB_API_VERSION 5u
+#define PURPLELIB_API_VERSION 6u
+
+/* PurpleLibOptions.parent_row (API version 6): the page opens from every page row of `parent` that
+ * no other page names. */
+#define PURPLELIB_ANY_ROW 0xffffffffu
+/* What PurpleLibOptions.rows gets when the page opens from the Mod Options list (API version 6). */
+#define PURPLELIB_NO_ROW 0xffffffffu
 
 /* Row kinds (PurpleLibOptionRow.kind). In every kind a value is 0-based, below the row's value
  * count. A labels row shows labels[value]; a numbers row shows first + value * step, then suffix;
@@ -129,11 +137,11 @@ typedef struct {
     /* Labels rows: label_count strings, one per value. Action rows: one string, the text on the
      * right (such as "Open"), or none. */
     const char *const *labels;
-    /* Labels rows: 2..65535, the same at every call. Action rows: 0 or 1. */
+    /* Labels rows: 2..65535, the same while the page is open. Action rows: 0 or 1. */
     uint32_t label_count;
     /* PURPLELIB_ROW_LABELS (0), PURPLELIB_ROW_NUMBERS, PURPLELIB_ROW_TEXT or PURPLELIB_ROW_ACTION. */
     uint32_t kind;
-    /* Numbers and text rows: 2..65535 values, the same at every call. */
+    /* Numbers and text rows: 2..65535 values, the same while the page is open. */
     uint32_t value_count;
     /* Numbers rows: the number value 0 shows. */
     int32_t first;
@@ -142,20 +150,20 @@ typedef struct {
     /* Numbers rows: text after the number, such as "%", or NULL. */
     const char *suffix;
     /* Any of PURPLELIB_ROW_NO_WRAP, PURPLELIB_ROW_LIST and PURPLELIB_ROW_DISABLED, or 0. The first
-     * two stay the same at every call; action and page rows take only PURPLELIB_ROW_DISABLED. */
+     * two stay the same while the page is open; action and page rows take only PURPLELIB_ROW_DISABLED. */
     uint32_t flags;
 } PurpleLibOptionRow;
 
 /* Your Mod Options page set. The window shows eight rows a page; Mod Options lists every
  * registered set by its title, and A on that row opens it. */
 typedef struct PurpleLibOptions {
-    /* sizeof(PurpleLibOptions): 52 on the Switch (40 before API version 5). */
+    /* sizeof(PurpleLibOptions): 56 on the Switch (52 in API version 5, 40 before it). */
     uint32_t size;
     /* Passed back unchanged to every callback. */
     void *context;
     /* The window title and the set's row in the list, usually your mod's name. */
     const char *(*title)(void *context, uint32_t language);
-    /* 1..255 rows, fixed at registration. */
+    /* 0..65535 rows, fixed at registration. Ignored when `rows` is set. */
     uint32_t row_count;
     /* Describe row `index`; return false only for an index you do not have. */
     bool (*row)(void *context, uint32_t language, uint32_t index, PurpleLibOptionRow *out);
@@ -169,8 +177,9 @@ typedef struct PurpleLibOptions {
      * Purple-lib's forge_onUpdate: save your settings here, or flag your own update to. */
     void (*closed)(void *context);
     /* Required when a row is PURPLELIB_ROW_TEXT: the text of `value` in row `index`. Purple-lib
-     * copies it at once, so it need only stay valid until your next call. Purple-lib's first
-     * update asks for each text row's first and last value and drops the set if either is NULL. */
+     * copies it at once, so it need only stay valid until your next call. As the page
+     * opens, Purple-lib asks for each text row's first and last value; the row is blank if either is
+     * NULL. Its first update asks too, and drops a page without `rows` that fails. */
     const char *(*value_text)(void *context, uint32_t language, uint32_t index, uint32_t value);
     /* Required when a row is PURPLELIB_ROW_ACTION: the player pressed A on row `index`. Runs from
      * Purple-lib's forge_onUpdate. */
@@ -182,7 +191,13 @@ typedef struct PurpleLibOptions {
     /* Optional, API version 5: this page opens from row `parent_row` of `parent`, a
      * PURPLELIB_ROW_PAGE row, and is left out of the Mod Options list. NULL for a top page. */
     const struct PurpleLibOptions *parent;
+    /* API version 6: PURPLELIB_ANY_ROW shares the page between the page rows of `parent`. */
     uint32_t parent_row;
+    /* Optional, API version 6: how many rows the page has now, 0..65535. Called each time the
+     * player opens the page, just before it shows, and at no other time: build your rows here.
+     * `from_row` is the row pressed on the parent page, or PURPLELIB_NO_ROW. Runs inside the game's
+     * update. */
+    uint32_t (*rows)(void *context, uint32_t from_row);
 } PurpleLibOptions;
 
 /* A help topic. In one of the game's help screens it comes after the game's own topics. Its pages
@@ -210,7 +225,7 @@ typedef struct {
 /* Purple-lib's functions, as it passes them to your purplelib_on_register. The table stays valid
  * for as long as the game runs. */
 typedef struct {
-    /* The API version of the Purple-lib that is installed: 5 or more once you registered. */
+    /* The API version of the Purple-lib that is installed: 6 or more once you registered. */
     uint32_t version;
     /* Copies your page set; false when it refuses the record. */
     bool (*add_options)(const PurpleLibOptions *options);
@@ -230,12 +245,12 @@ typedef struct {
 
 /* The records' sizes on the Switch, where pointers are 4 bytes. */
 #if defined(__arm__) && defined(__cplusplus)
-static_assert(sizeof(PurpleLibOptions) == 52, "Purple-lib API 5 record size");
+static_assert(sizeof(PurpleLibOptions) == 56, "Purple-lib API 6 record size");
 static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
 static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
 static_assert(sizeof(PurpleLibApi) == 32, "Purple-lib API 4 table size");
 #elif defined(__arm__)
-_Static_assert(sizeof(PurpleLibOptions) == 52, "Purple-lib API 5 record size");
+_Static_assert(sizeof(PurpleLibOptions) == 56, "Purple-lib API 6 record size");
 _Static_assert(sizeof(PurpleLibOptionRow) == 40, "Purple-lib API 3 record size");
 _Static_assert(sizeof(PurpleLibHelp) == 28, "Purple-lib API 3 record size");
 _Static_assert(sizeof(PurpleLibApi) == 32, "Purple-lib API 4 table size");

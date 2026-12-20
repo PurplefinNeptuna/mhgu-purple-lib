@@ -89,17 +89,28 @@ set, stores state 1 and +0x80 = 1 and pops the stack (`navigation::back`). A top
 the list on its own row, a child page to its parent with the cursor on the page row it opened from
 (`pages::list_position`). B on the list closes as before.
 
-Pages inside pages (`navigation.rs`, version 5): the stack holds up to `nesting::MAX_DEPTH` (16)
-registry indices, the one on screen last; each entry is written before the depth grows to cover it,
+Pages inside pages (`navigation.rs`, `core/src/stack.rs`, version 5): the stack holds up to
+`nesting::MAX_DEPTH` (16) pages, the one on screen last. Each has its registry index, the row it
+opened from and its rows' shapes. An index is written before the depth grows to cover it,
 so other threads read a whole stack. A on a `ROW_PAGE` row reaches slot 0x84 in state 2 as an
 action row does; the copy leaves editing, pushes the row's child (`registry::child_of`) and shows
 its rows from (0, 0) through the same `show` as list -> set. A page row whose child was left out at
 the check is drawn blank and does nothing. Page rows have no value (`Shape::no_value`), so
 describe, get, set and the hold treat them as action rows, and the popup rows never confirm one.
 
-In a set the slots call the set on screen (`registry`): 0x60 its `row_count`, 0x64 `title`, 0x68 `row`
-(left blank when the row's shape, its kind, value count and wrap, differs from the start-up
-check), 0x6c `get` (clamped below the value count), 0x74 `set` (marks the set changed), 0x90 the
+Rows as a page opens (version 6): `navigation::open` is the one way to open a page. It asks `rows`, or
+takes `row_count`, then `stack::check` reads every row once and keeps one packed shape a row (4 bytes,
+one exact allocation, 0 for a malformed row). Nothing else counts rows, so an open page cannot change size. `back`
+and the window's close free them. A page with no rows gives the window one row, because a window of 0
+rows has 0 pages and the redraw then draws 8 (`0x5e63c0`). Describe names that row "Empty" and marks it
+disabled, so A is denied. Every blank row of a page is marked the same way.
+
+Shared pages (version 6): `nesting::child_of` looks up the exact (parent, row), then (parent,
+`ANY_ROW`). B goes to the row kept on the stack, as a shared page has no row of its own.
+
+In a set the slots call the set on screen (`registry`): 0x60 its rows on the stack, 0x64 `title`, 0x68 `row`
+(left blank when the row's shape, its kind, value count and wrap, differs from the check as
+the page opened), 0x6c `get` (clamped below the value count), 0x74 `set` (marks the set changed), 0x90 the
 row's `help`. When the window closes, `forge_onUpdate` calls `closed` for every set changed while
 it was open.
 
@@ -107,7 +118,7 @@ Every row is record kind 8: the value shows as `label[value]` from the record (+
 sixteen `char*`); the redraw draws it only for value <= 15 (`0x5e673c`). A labels row of up to 16
 labels gives the window its labels, min 0, max count - 1 and the wrap byte from its flag. A
 numbers or text row, or a labels row of more than 16 labels (`core/src/values.rs`), is shown as three labels {previous, current, next} written into
-`window::TEXTS` (8 page rows x 3 x 64 bytes), get is always 1, and slot 0x74's 0 and 2 step the
+`rows::TEXTS` (8 page rows x 3 x 64 bytes), get is always 1, and slot 0x74's 0 and 2 step the
 mod's value back and forward; Purple-lib wraps it, and at a real end of a row that stops min or
 max is 1, so the window hides that arrow and refuses the step (`0x5e5e04`..`0x5e6140`). The
 window's cancel passes the value get gave on A (+0x7c), always 1 for these rows, so 1 means
@@ -133,8 +144,7 @@ copy leaves editing the same way, stores the row in `PICK` and shows the row's v
 cursor on the current value (`pages::list_position`). While `PICK` is set, slots 0x60, 0x64, 0x68
 and 0x90 give the value count, the row's name, one action-shaped row per value (named by
 `value_text` into `TEXTS` slot 0) and a help line; get answers 0 and set does nothing. The help line
-is the set's `value_help` for the cursor's value, copied into one 256-byte buffer (`picker::LINE`,
-the bar keeps the pointer), or the row's `help` when there is none, or an empty line when the row
+is the set's `value_help` for the cursor's value, copied into one 256-byte buffer (`picker::LINE`), or the row's `help` when there is none, or an empty line when the row
 has none either. The base redraw leaves the bar as it was, so a page row with no `help` also writes
 an empty line; without it the previous row's line stays. The base update sets the dirty
 bit when the cursor's page or row changes and then runs slot 0x90 (`0x5e5840`), so the line follows
@@ -205,8 +215,8 @@ means English, to Purple-lib's text and to the mods' callbacks; the game itself 
 English case (`0x37a2e4`). The patch's own plugin exports only the standard `forge_*` names, so no
 symbol lookup tells it apart. The check decides once, so a later change to the cell does not reach it.
 
-A set has up to 255 rows (`pages::MAX_ROWS`, Purple-lib's storage; the cursor keeps rows and pages
-as halfwords). The base update opens game confirm popups by position for any subclass when A
+A set has up to 65535 rows (`pages::MAX_ROWS`): the cursor keeps rows and pages as halfwords
+(`0x54ee34`), and its reads, the base update's and the redraw's are unsigned `ldrh`. The base update opens game confirm popups by position for any subclass when A
 confirms an edit: page 2 rows 6/7 (set rows 22, 23) when the value becomes 1 from another, page 3
 row 0 (set row 24) when it becomes neither 0 nor the old value (`0x5e5f74`..`0x5e5ffc`,
 `0x5e61b0`..`0x5e61cc`; page +0x5c and row +0x59 count from 0). A three-label row's value is 1

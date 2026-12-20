@@ -1,4 +1,4 @@
-use purple_lib_core::api::{self, Help, OptionRow, Options, Refusal, Registry};
+use purple_lib_core::api::{self, Help, OptionRow, Options};
 use std::ffi::{c_char, c_void};
 
 // ---- API ----
@@ -41,6 +41,7 @@ fn options(rows: u32) -> Options {
         value_help: None,
         parent: std::ptr::null(),
         parent_row: 0,
+        rows: None,
     }
 }
 fn help(category: u32, pages: u32) -> Help {
@@ -60,8 +61,8 @@ fn a_record_must_carry_its_size_callbacks_and_limits() {
     assert!(api::options_acceptable(&options(1)) && api::options_acceptable(&options(22)));
     assert!(api::options_acceptable(&options(255)), "255 rows");
     assert!(
-        !api::options_acceptable(&options(0)) && !api::options_acceptable(&options(256)),
-        "1..=255 rows"
+        !api::options_acceptable(&options(65536)) && !api::options_acceptable(&options(65537)),
+        "0..=65535 rows"
     );
     let mut v1 = options(2);
     v1.size = 32;
@@ -418,11 +419,7 @@ fn a_set_help_topic_has_category_0_and_1_to_16_pages() {
     let mut no_page = help(0, 1);
     no_page.page = None;
     assert!(!api::set_help_acceptable(&no_page));
-    assert!(
-        api::MAX_TOPICS_A_SET <= api::MAX_SET_TOPICS && api::MAX_SET_TOPICS <= 255 && api::MAX_TOPICS <= 255,
-        "indices are bytes with 0xff for none"
-    );
-    assert!(purple_lib_core::help::MAX_TOPICS <= 255, "the game's count is a byte");
+    assert_eq!((api::MAX_TOPICS_A_SET, purple_lib_core::help::MAX_TOPICS), (255, 255), "the game's count is a byte");
 }
 
 #[test]
@@ -449,67 +446,6 @@ fn value_texts_fit_the_buffer_without_splitting_a_character() {
     let n = copy_text(chinese.as_bytes(), &mut out);
     assert_eq!(n, 63);
     assert!(std::str::from_utf8(&out[..n]).is_ok());
-}
-
-#[test]
-fn registration_closes_at_the_freeze_and_holds_every_set() {
-    let registry: Registry<Options, { api::MAX_SETS }> = Registry::new();
-    assert_eq!(
-        (
-            api::MAX_SETS,
-            api::MAX_TOPICS,
-            api::MAX_SET_TOPICS,
-            api::MAX_TOPICS_A_SET
-        ),
-        (254, 255, 255, 255)
-    );
-    assert_eq!(
-        registry.get(0).map(|o| o.row_count),
-        None,
-        "nothing is read before the freeze"
-    );
-    for i in 0..api::MAX_SETS {
-        assert_eq!(registry.add(options(2), 0, true), Ok(i));
-    }
-    assert_eq!(registry.add(options(2), 0, true), Err(Refusal::Full));
-    assert_eq!(registry.add(options(0), 0, false), Err(Refusal::Invalid));
-    registry.freeze();
-    assert_eq!(registry.add(options(2), 0, true), Err(Refusal::Closed));
-    assert_eq!(registry.len(), api::MAX_SETS);
-    assert_eq!(registry.get(api::MAX_SETS - 1).map(|o| o.row_count), Some(2));
-}
-
-#[test]
-fn a_record_address_names_one_set_and_marks_survive_the_freeze() {
-    let registry: Registry<Options, 4> = Registry::new();
-    assert_eq!(registry.add(options(2), 0x1000, true), Ok(0));
-    assert_eq!(
-        registry.add(options(3), 0x1000, true),
-        Err(Refusal::Duplicate),
-        "one record address, one set"
-    );
-    assert_eq!(registry.add(options(3), 0x2000, true), Ok(1));
-    assert_eq!(registry.add(options(4), 0, true), Ok(2), "key 0 is no key");
-    assert_eq!(registry.add(options(4), 0, true), Ok(3));
-    assert_eq!(
-        (
-            registry.find(0x1000),
-            registry.find(0x2000),
-            registry.find(0x3000),
-            registry.find(0)
-        ),
-        (Some(0), Some(1), None, None)
-    );
-    assert_eq!((registry.key(1), registry.key(2), registry.key(9)), (0x2000, 0, 0));
-    registry.freeze();
-    assert!(!registry.passed(1));
-    registry.pass(1);
-    registry.pass(9);
-    assert_eq!(
-        (registry.passed(0), registry.passed(1), registry.passed(9)),
-        (false, true, false)
-    );
-    assert_eq!(registry.find(0x2000), Some(1), "found after the freeze too");
 }
 
 /// A record is read by its own `size`: one built for a later header is accepted and read up to the

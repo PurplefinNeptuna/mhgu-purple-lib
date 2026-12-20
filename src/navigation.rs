@@ -1,81 +1,106 @@
-//! Which page the Mod Options window shows: the list of the mods' top pages, or a page. Pages open
-//! on a stack, a top page from the list first, then each child page from a page row of the one
-//! below it (`nesting::MAX_DEPTH` at most). Only the game's update changes the stack, on the game's
-//! thread; any thread may read the page on screen.
+//! Which page the Mod Options window shows: the list of the mods' top pages, or a page. Pages open on
+//! a stack (`core::stack`). Only the game's update opens and closes them, on the game's thread; any
+//! thread may ask for the page on screen.
 use crate::native;
 use crate::platform::{word, write_byte, write_half, write_word};
-use crate::registry;
-use core::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
-use purple_lib_core::api::Options;
-use purple_lib_core::nesting::MAX_DEPTH;
+use crate::{registry, EVENTS};
+use alloc::vec::Vec;
+use core::sync::atomic::{AtomicU32, Ordering};
+use purple_lib_core::api::{Options, NO_ROW};
+use purple_lib_core::events::Event;
 use purple_lib_core::pages;
+use purple_lib_core::stack::{check, NoRows, Stack};
 use purple_lib_core::values::Shape;
 use purple_lib_core::window::*;
 
-/// Registry indices of the open pages, the one on screen at `DEPTH - 1`. Each entry is written
-/// before `DEPTH` grows to cover it, so a reader that loads `DEPTH` first sees a whole stack.
-static STACK: [AtomicU8; MAX_DEPTH as usize] = [const { AtomicU8::new(0) }; MAX_DEPTH as usize];
-/// Pages open, 0 while the list is on screen.
-static DEPTH: AtomicUsize = AtomicUsize::new(0);
-
-/// Where B on the page on screen goes back to.
-pub enum Back {
-    /// The list, with the cursor on this list position.
-    List(usize),
-    /// The page below, with the cursor on the row the page opened from.
-    Parent(usize, u32),
-}
+static STACK: Stack = Stack::new();
+/// The most bytes the open pages' rows have held, for the log.
+static MOST_BYTES: AtomicU32 = AtomicU32::new(0);
 
 /// A page is on screen, not the list.
 pub fn in_set() -> bool {
-    DEPTH.load(Ordering::Acquire) > 0
+    STACK.depth() > 0
 }
-/// The list, as when the window opens.
+/// The list, as when the window opens; also when it closes, which frees every page's rows.
 pub fn reset() {
-    DEPTH.store(0, Ordering::Release);
+    STACK.clear();
 }
-/// Open the top page at list position `n` from the list.
-pub fn enter(n: usize) {
-    if let Some((set, _)) = registry::shown(n) {
-        STACK[0].store(set as u8, Ordering::Relaxed);
-        DEPTH.store(1, Ordering::Release);
+
+/// Open the page `set` above what is on screen, the list or a page, from its row `from` (a list
+/// position on the list), and show it. The nesting check's limit keeps the stack from being full.
+pub fn open(this: u32, set: usize, from: u32) {
+    let Some(options) = registry::OPTIONS.get(set).filter(|_| !STACK.full()) else {
+        return;
+    };
+    let from_row = if in_set() { from } else { NO_ROW };
+    let count = options.rows.map_or(options.row_count, |rows| rows(options.context, from_row));
+    let number = set as u16;
+    let rows = check(count, |index| registry::checked_shape(&options, index)).unwrap_or_else(|why| {
+        EVENTS.push(match why {
+            NoRows::TooMany => Event::TooManyRows { set: number, count },
+            NoRows::NoMemory => Event::RowsNoMemory { set: number, count },
+        });
+        Vec::new()
+    });
+    STACK.open(number, from, rows);
+    let malformed = STACK.malformed();
+    if malformed != 0 {
+        EVENTS.push(Event::RowsMalformed {
+            set: number,
+            count: malformed,
+        });
     }
+    let bytes = STACK.bytes();
+    if bytes > MOST_BYTES.load(Ordering::Relaxed) {
+        MOST_BYTES.store(bytes, Ordering::Relaxed);
+        EVENTS.push(Event::RowBytes { bytes });
+    }
+    show(this, shown_rows(), (0, 0));
+    crate::window::cursor_at(0, 0);
 }
-/// Open the child page `set` above the page on screen; false when the stack is full, which the
-/// nesting check's depth limit rules out.
-pub fn open(set: usize) -> bool {
-    let depth = DEPTH.load(Ordering::Acquire);
-    if depth == 0 || depth >= MAX_DEPTH as usize {
-        return false;
-    }
-    STACK[depth].store(set as u8, Ordering::Relaxed);
-    DEPTH.store(depth + 1, Ordering::Release);
-    true
-}
-/// Close the page on screen.
-pub fn back() -> Back {
-    let depth = DEPTH.load(Ordering::Acquire);
-    let set = STACK[depth.saturating_sub(1)].load(Ordering::Relaxed) as usize;
-    DEPTH.store(depth.saturating_sub(1), Ordering::Release);
-    match registry::parent_of(set) {
-        Some((parent, row)) if depth > 1 => Back::Parent(parent, row),
-        _ => Back::List(registry::list_position(set).unwrap_or(0)),
-    }
+
+/// Close the page on screen and show what it opened from, the cursor on the row that was pressed.
+pub fn back(this: u32) {
+    let Some(from) = STACK.back() else { return };
+    let count = if in_set() {
+        shown_rows()
+    } else {
+        registry::shown_sets() as u32
+    };
+    let (page, row) = pages::list_position(from as usize);
+    show(this, count, (page, row));
+    crate::window::cursor_at(page, row);
 }
 
 /// The page on screen: registry index and record. None on the list.
 pub fn current() -> Option<(usize, Options)> {
-    let depth = DEPTH.load(Ordering::Acquire);
-    let set = STACK.get(depth.checked_sub(1)?)?.load(Ordering::Relaxed) as usize;
+    let set = STACK.top()?;
     Some((set, registry::OPTIONS.get(set)?))
+}
+/// Rows the page on screen has.
+pub fn row_count() -> u32 {
+    STACK.row_count()
+}
+/// Rows the window pages for it: an empty page shows one gray row, since a window of 0 rows draws
+/// eight (`0x5e63c0`).
+pub fn shown_rows() -> u32 {
+    row_count().max(1)
+}
+/// The page on screen has no rows.
+pub fn empty() -> bool {
+    in_set() && row_count() == 0
+}
+/// The shape of row `index` of the page on screen, from the check as it opened; None for a malformed
+/// row.
+pub fn shape(index: usize) -> Option<Shape> {
+    STACK.shape(index)
 }
 /// The row at the window's (page, row) of the page on screen: registry index, record, row index
 /// and its shape from the check.
 pub fn row_at(page: u32, row: u32) -> Option<(usize, Options, u32, Shape)> {
     let (set, options) = current()?;
     let index = pages::row_index(page, row);
-    let shape = registry::shape(set, index)?;
-    (index < options.row_count as usize).then_some((set, options, index as u32, shape))
+    Some((set, options, index as u32, shape(index)?))
 }
 
 /// Point the window's cursor at `rows` rows, on (page, row), and redraw.

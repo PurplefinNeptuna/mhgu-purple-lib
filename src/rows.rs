@@ -3,24 +3,19 @@
 use crate::registry;
 use core::cell::UnsafeCell;
 use core::ffi::CStr;
-use core::sync::atomic::{AtomicU32, Ordering};
 use purple_lib_core::api::{self, OptionRow, Options};
 use purple_lib_core::pages;
+use purple_lib_core::registry::CHANGED;
 use purple_lib_core::values::{self, Shape, TEXT_BYTES};
 
-/// Registry indices of the sets whose `set` ran since the window opened (bit per set).
-const WORDS: usize = api::MAX_SETS.div_ceil(32);
-static CHANGED: [AtomicU32; WORDS] = [const { AtomicU32::new(0) }; WORDS];
-
+/// Set `set` had a value set since the window opened.
 pub fn changed(set: usize) {
-    CHANGED[set / 32].fetch_or(1 << (set % 32), Ordering::AcqRel);
+    registry::OPTIONS.mark(set, CHANGED);
 }
 pub fn clear_changed() {
-    CHANGED.iter().for_each(|w| w.store(0, Ordering::Relaxed));
-}
-/// The changed bits, cleared as they are taken.
-pub fn take_changed() -> [u32; WORDS] {
-    core::array::from_fn(|w| CHANGED[w].swap(0, Ordering::AcqRel))
+    for set in 0..registry::OPTIONS.len() {
+        registry::OPTIONS.take(set, CHANGED);
+    }
 }
 
 /// The mod's value for a row, 0 when it is not below the row's value count.
@@ -34,8 +29,8 @@ pub fn value_of(options: &Options, index: u32, shape: Shape) -> u32 {
 }
 
 /// Text for the three labels of a long row on each of the page's eight rows. Only the game's
-/// update and redraw write and read them, on the game's thread; the window's text setter takes
-/// the pointers, and the buffers are never freed.
+/// update and redraw write and read them, on the game's thread; the window's text setter copies
+/// them at once.
 struct Texts(UnsafeCell<[[[u8; TEXT_BYTES]; 3]; pages::ROWS_PER_PAGE as usize]>);
 // SAFETY: see above.
 unsafe impl Sync for Texts {}
@@ -46,7 +41,7 @@ pub fn value_text(options: &Options, row: &OptionRow, index: u32, value: u32, pa
     // SAFETY: game thread only, as `Texts` says; nothing holds a reference across calls.
     let out = unsafe { &mut (*TEXTS.0.get())[page_row as usize % pages::ROWS_PER_PAGE as usize][slot] };
     if row.kind == api::ROW_LABELS {
-        // SAFETY: `labels_present` checked every label at the first update, and `value` is below
+        // SAFETY: `labels_present` checked every label as the page opened, and `value` is below
         // the row's label count.
         let label = unsafe { *row.labels.add(value as usize) };
         let bytes = if label.is_null() {

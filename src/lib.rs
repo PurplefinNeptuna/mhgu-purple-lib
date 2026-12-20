@@ -3,6 +3,8 @@
 //! `registry.rs`). With nothing registered the game's menus stay as they are. No settings, so no
 //! Plugin UI panel.
 #![no_std]
+extern crate alloc;
+
 mod disabled;
 mod guide;
 mod help;
@@ -20,7 +22,7 @@ mod wrap;
 
 use core::sync::atomic::{AtomicBool, Ordering};
 use purple_lib_core::events::{Event, Ring};
-use purple_lib_core::nesting::Refusal;
+use purple_lib_core::nesting::{Place, Refusal};
 use purple_lib_core::*;
 use purple_lib_core::{help::*, menu::*, signatures::*};
 
@@ -116,8 +118,21 @@ fn refusal_text(why: Refusal) -> &'static str {
         Refusal::ParentRefused => "its parent was left out",
         Refusal::NotAPageRow => "its parent row is not a page row",
         Refusal::SecondChild => "another set already opens from that page row",
+        Refusal::SecondShared => "another set is already that page's shared page",
         Refusal::TooDeep => "more than 16 pages deep",
         Refusal::Cycle => "its parents loop back to it",
+    }
+}
+
+/// One line for the registration calls refused since the last one, the late ones included.
+fn log_refused_calls() {
+    let Some(refused) = registry::take_refused() else {
+        return;
+    };
+    let total: u32 = refused.iter().sum();
+    log::warn!("{TAG} {total} registration calls refused:");
+    for (count, reason) in refused.iter().zip(registry::REASONS).filter(|(count, _)| **count != 0) {
+        log::warn!("{TAG}   {count} {reason}");
     }
 }
 
@@ -128,12 +143,7 @@ fn freeze() {
     let called = registry::call_mods();
     log::info!("{TAG} purplelib_on_register called in {called} mods");
     let summary = registry::freeze();
-    if summary.refused_calls != 0 {
-        log::warn!(
-            "{TAG} {} registration calls refused (malformed record or registry full)",
-            summary.refused_calls
-        );
-    }
+    log_refused_calls();
     if summary.refused_sets + summary.refused_topics + summary.refused_set_topics != 0 {
         log::warn!(
             "{TAG} refused at the check: {} Mod Options sets, {} help topics, {} set help topics (a callback returned null or a row was malformed)",
@@ -141,6 +151,10 @@ fn freeze() {
             summary.refused_topics,
             summary.refused_set_topics
         );
+    }
+    log::info!("{TAG} {} bytes of memory for pages and help topics", summary.bytes);
+    if summary.places.is_none() {
+        log::error!("{TAG} no memory to place {} Mod Options sets: none are shown", registry::OPTIONS.len());
     }
     if summary.sets == 0 {
         log::info!("{TAG} no Mod Options registered; Mod Options shows grayed");
@@ -152,12 +166,12 @@ fn freeze() {
             summary.set_topics
         );
     }
-    for (set, why) in summary
-        .placement
-        .iter()
-        .enumerate()
-        .filter_map(|(i, w)| Some((i, (*w)?)))
-    {
+    for (set, place) in summary.places.iter().flatten().enumerate() {
+        let Place::Refused(why) = *place else { continue };
+        // Counted in the line above.
+        if why == Refusal::Own {
+            continue;
+        }
         log::warn!(
             "{TAG} Mod Options set {set} (\"{}\") left out: {}",
             registry::title(set),
@@ -172,11 +186,12 @@ fn freeze() {
         Ok(()) => {
             for done in installed.iter().flatten() {
                 log::info!(
-                    "{TAG} help category {} \"{}\": {} game topics + {} added",
+                    "{TAG} help category {} \"{}\": {} game topics + {} added, {} bytes",
                     done.category,
                     HELP_NAMES[done.category as usize],
                     done.native,
-                    done.added
+                    done.added,
+                    done.bytes
                 );
                 if done.dropped > 0 {
                     log::warn!(
@@ -212,6 +227,7 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
     if !FROZEN.swap(true, Ordering::AcqRel) {
         freeze();
     }
+    log_refused_calls();
     help::set_help_closed();
     while let Some(event) = EVENTS.pop() {
         match event {
@@ -227,6 +243,20 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
             Event::HelpOpen { number } => help::open(number),
             Event::Action { set, row } => window::action(set as usize, row as u32),
             Event::SetHelpOpen { number } => help::open_set(number),
+            Event::RowsMalformed { set, count } => log::warn!(
+                "{TAG} Mod Options set {set} (\"{}\"): {count} malformed rows left blank",
+                registry::title(set as usize)
+            ),
+            Event::TooManyRows { set, count } => log::warn!(
+                "{TAG} Mod Options set {set} (\"{}\"): {count} rows, {} at most; shown as empty",
+                registry::title(set as usize),
+                pages::MAX_ROWS
+            ),
+            Event::RowsNoMemory { set, count } => log::error!(
+                "{TAG} Mod Options set {set} (\"{}\"): no memory for {count} rows; shown as empty",
+                registry::title(set as usize)
+            ),
+            Event::RowBytes { bytes } => log::info!("{TAG} {bytes} bytes of memory for the open pages' rows"),
             Event::SetHelpRefused => log::warn!("{TAG} the game refused to open a Mod Options help screen"),
         }
     }

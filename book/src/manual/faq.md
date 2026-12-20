@@ -36,8 +36,13 @@ whose `title` is null, whose `row` returns false or breaks a rule, whose text ro
 
 ## A row is drawn blank
 
-The row's kind, its label or value count, or whether it wraps changed after the start-up check.
-Those must stay as they were. See [What must stay the same](rows.md#what-must-stay-the-same).
+The row's kind, its label or value count, or whether it wraps changed while the page was open. On a
+page with `rows`, a malformed row is blank too, and the log counts them. See [What must stay the same](rows.md#what-must-stay-the-same).
+
+## Can I add or remove rows while the game runs?
+
+Yes, between one opening of the page and the next, with the `rows` callback. Pages can't be added. See
+[Lists that change](lists.md).
 
 ## Where do I save my settings?
 

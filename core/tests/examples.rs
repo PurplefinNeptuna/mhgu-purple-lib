@@ -1,6 +1,7 @@
 //! The API examples (`examples/`): the Rust bindings and example register through the real checks,
 //! and through a table built as Purple-lib builds its own.
-use purple_lib_core::api::{self, Help, OptionRow, Options, Registry};
+use purple_lib_core::api::{self, Help, OptionRow, Options};
+use purple_lib_core::registry::Registry;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 #[path = "../../examples/rust/example.rs"]
@@ -27,7 +28,7 @@ fn the_rust_example_registers_through_the_real_checks() {
     assert!(api::options_acceptable(&options) && api::help_acceptable(&help));
     let set_help: Help = read(&example::PAGE_HELP);
     assert!(api::set_help_acceptable(&set_help), "the page's own help topic");
-    let registry: Registry<Options, 16> = Registry::new();
+    let registry: Registry<Options> = Registry::new();
     assert_eq!(registry.add(options, 0x1000, api::options_acceptable(&options)), Ok(0));
     registry.freeze();
     let set = registry.get(0).unwrap();
@@ -58,8 +59,8 @@ fn the_rust_example_registers_through_the_real_checks() {
 
 /// What the example's `purplelib_on_register` added, through the table as Purple-lib builds it
 /// (`api::Api`) and the real record reader and checks.
-static TABLE_SETS: Registry<Options, 4> = Registry::new();
-static TABLE_TOPICS: Registry<Help, 4> = Registry::new();
+static TABLE_SETS: Registry<Options> = Registry::new();
+static TABLE_TOPICS: Registry<Help> = Registry::new();
 extern "C" fn table_add_options(options: *const Options) -> bool {
     let Some(record) = (unsafe { api::read_record(options, api::OPTIONS_MIN_SIZE) }) else {
         return false;
@@ -190,14 +191,14 @@ fn the_rust_example_s_second_page_and_value_help() {
         let mut out = OptionRow::EMPTY;
         set == 0 && (main.row.unwrap())(main.context, 0, row, &mut out) && out.kind == api::ROW_PAGE
     };
-    let places = place::<4>(&links, page_row);
+    let places = place(&links, page_row).unwrap().places;
     assert_eq!(
         places[1],
-        Some(Place::Child {
+        Place::Child {
             parent: 0,
             row: 5,
             depth: 2
-        })
+        }
     );
     let help = main.value_help.unwrap();
     assert!(!help(main.context, 0, 3, 0).is_null() && !help(main.context, 0, 3, 23).is_null());

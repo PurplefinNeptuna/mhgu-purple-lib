@@ -199,11 +199,11 @@ the callbacks in <code>options</code>.</p>
 <p><code>true</code> when Purple-lib accepted the page, <code>false</code> when it refused it. It refuses when:</p>
 <ul>
 <li><code>options</code> is null or not aligned to 4 bytes;</li>
-<li><code>size</code> is below 40, version 2’s record (this header’s is 52 on the Switch);</li>
+<li><code>size</code> is below 40, version 2’s record (this header’s is 56 on the Switch);</li>
 <li><code>title</code>, <code>row</code>, <code>get</code> or <code>set</code> is null;</li>
-<li><code>row_count</code> is outside 1 to 255;</li>
-<li>254 pages are already registered, counting every mod and every page opened from a page row (128
-up to Purple-lib r22);</li>
+<li><code>row_count</code> is over 65535 and <code>rows</code> is null;</li>
+<li>65535 pages are already registered, counting every mod and every page opened from a page row;</li>
+<li>no memory is left;</li>
 <li>registration has closed, because you called it outside <code>purplelib_on_register</code>;</li>
 <li>a page was already added from the same <code>options</code> address.</li>
 </ul>
@@ -216,7 +216,8 @@ address to <a href="add-set-help.html"><code>add_set_help</code></a>, <a href="o
 <a href="options-row.html"><code>options_row</code></a> and <a href="help-shown.html"><code>help_shown</code></a>. A mod can add several pages,
 each with its own record. In Rust, the <code>&amp;'static</code> keeps the record in place.</p>
 <p>Purple-lib checks the page again right after <code>purplelib_on_register</code> returns, by calling your
-<code>title</code> and every <code>row</code> once. It drops the page, with a warning in its log, when:</p>
+<code>title</code> and every <code>row</code> once. On a page with <a href="../callbacks/page.html#rows"><code>rows</code></a> it calls only
+<code>title</code>. It drops the page, with a warning in its log, when:</p>
 <ul>
 <li><code>title</code> returns null;</li>
 <li><code>row</code> returns <code>false</code>, or describes a row that breaks the rules in
@@ -225,14 +226,15 @@ each with its own record. In Rust, the <code>&amp;'static</code> keeps the recor
 <li>a text row has no <code>value_text</code>, or <code>value_text</code> returns null for the row’s first or last value;</li>
 <li>an action row has no <code>action</code>.</li>
 </ul>
-<p>After that check, each row’s kind, its label or value count and whether it wraps must stay the
-same for the rest of the run. A row that later comes back different is drawn blank.</p>
+<p>It checks the rows again each time the page opens. Until the page closes, each row’s kind, its label or
+value count and whether it wraps must stay the same. A row that comes back different is drawn blank.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <!-- check: uses title row get set closed -->
 <pre><code class="language-cpp">// In order: size, context, title, row count, row, get, set, closed, value_text, action.
 // closed is optional; value_text and action are needed only for text and action rows.
 const PurpleLibOptions OPTIONS = {
     sizeof(PurpleLibOptions), nullptr, title, 3, row, get, set, closed, nullptr, nullptr, nullptr, nullptr, 0,
+    nullptr,
 };
 
 extern "C" void purplelib_on_register(const PurpleLibApi *api) {
@@ -257,6 +259,7 @@ static OPTIONS: Options = Options {
     value_help: None,
     parent: core::ptr::null(),
     parent_row: 0,
+    rows: None,
 };
 
 /// # Safety

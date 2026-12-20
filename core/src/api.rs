@@ -1,11 +1,9 @@
-//! The C API other plugins use (see `API.md`): the records they pass, their checks, and the
-//! registry that holds them. Registration is open until Purple-lib's first `forge_onUpdate`, which
+//! The C API other plugins use (see `API.md`): the records they pass and their
+//! checks; `registry` holds them. Registration is open until Purple-lib's first `forge_onUpdate`, which
 //! first calls every loaded plugin's `purplelib_on_register` with the `Api` table. Forge runs every
 //! plugin's `forge_onInit` before any update, so a mod built for version 2, which finds the exports
 //! itself, registers in its own `forge_onInit`. Neither way depends on the plugins' load order.
-use core::cell::UnsafeCell;
 use core::ffi::{c_char, c_void};
-use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 /// A mod registers when the version is at least the one it was built for. A later version only
 /// adds exports, entries at the end of `Api` and fields at the end of a record, and a record is
@@ -13,7 +11,13 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 /// Version 2: rows with up to 65535 values, action rows and the input hold. Version 3: Purple-lib
 /// calls `purplelib_on_register` with the `Api` table. Version 4: `help_shown` at the table's end.
 /// Version 5: the `ROW_LIST` and `ROW_DISABLED` flags, page rows and `value_help`.
-pub const API_VERSION: u32 = 5;
+/// Version 6: `rows`, `ANY_ROW` and pages of 0 or more than 255 rows.
+pub const API_VERSION: u32 = 6;
+/// `Options::parent_row` (version 6): the page opens from every page row of its parent that no other
+/// page names.
+pub const ANY_ROW: u32 = u32::MAX;
+/// What `Options::rows` gets when the page opens from the Mod Options list (version 6).
+pub const NO_ROW: u32 = u32::MAX;
 /// What a mod exports to be handed the `Api` table.
 pub const CLIENT_EXPORT: &[u8] = b"purplelib_on_register";
 pub const EXPORT_VERSION: &[u8] = b"purplelib_api_version";
@@ -127,8 +131,8 @@ impl OptionRow {
     }
 }
 
-/// A mod's Mod Options page set. Every string a callback returns, except `value_text`'s, must stay
-/// valid for the whole process: the game's UI keeps the pointers.
+/// A mod's Mod Options page set. The game copies every string as it draws it. A string a callback
+/// returns, except `value_text`'s and `value_help`'s, must stay as it is until the page opens again.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Options {
@@ -137,7 +141,8 @@ pub struct Options {
     pub context: *mut c_void,
     /// Window title, usually the mod's name.
     pub title: Option<extern "C" fn(context: *mut c_void, language: u32) -> *const c_char>,
-    /// Rows, 1..=255, fixed at registration; the window pages them in eights.
+    /// Rows, 0..=65535, fixed at registration and ignored when `rows` is set. The window pages them in
+    /// eights and shows a page without rows as one gray row, "Empty".
     pub row_count: u32,
     pub row: Option<extern "C" fn(context: *mut c_void, language: u32, index: u32, out: *mut OptionRow) -> bool>,
     /// The row's current value, below its label or value count. Called inside the game's update.
@@ -162,7 +167,12 @@ pub struct Options {
     /// Version 5, optional: this page opens from row `parent_row` of the page registered with
     /// `parent`, a `ROW_PAGE` row, and is left out of the Mod Options list. Null for a top page.
     pub parent: *const Options,
+    /// Version 6: `ANY_ROW` shares the page between the parent's page rows.
     pub parent_row: u32,
+    /// Version 6, optional: how many rows the page has now, 0..=65535. Called inside the game's update
+    /// each time the player opens the page, just before it shows, and at no other time. `from_row` is
+    /// the pressed row of the parent page, or `NO_ROW` from the Mod Options list.
+    pub rows: Option<extern "C" fn(context: *mut c_void, from_row: u32) -> u32>,
 }
 
 /// A help topic added after the game's topics in one help category.
@@ -186,7 +196,7 @@ pub struct Help {
 
 #[cfg(target_pointer_width = "32")]
 const _: () = assert!(
-    core::mem::size_of::<Options>() == 52
+    core::mem::size_of::<Options>() == 56
         && core::mem::size_of::<Help>() == 28
         && core::mem::size_of::<OptionRow>() == 40
 );
@@ -227,24 +237,22 @@ pub unsafe fn read_record<T: Copy>(record: *const T, minimum: usize) -> Option<T
     }
 }
 
-/// Option sets and help topics in all, from every mod: the registry's fixed size.
-/// 254, not 255: a set's registry index travels in a byte where 0xff means none (the list, the
-/// page stack, the event ring), and a child keeps its parent's index + 1 in a byte.
-pub const MAX_SETS: usize = 254;
-/// Topics of all sets' own help screens together, and of one set's. 255 at most: a topic's registry
-/// index is stored in a byte, 0xff for none, and the game's topic count is a byte.
-pub const MAX_SET_TOPICS: usize = 255;
+/// Pages, help topics and page help topics in all, from every mod.
+pub const MAX_SETS: usize = crate::registry::MAX_SLOTS;
+pub const MAX_TOPICS: usize = crate::registry::MAX_SLOTS;
+pub const MAX_SET_TOPICS: usize = crate::registry::MAX_SLOTS;
+/// Topics of one set's own help screen: the game's topic count is a byte.
 pub const MAX_TOPICS_A_SET: usize = 255;
-pub const MAX_TOPICS: usize = 255;
 
-/// A record's own fields; its rows are checked at the first update.
+/// A record's own fields; its rows are checked at the first update, or each time the page opens when it
+/// has `rows`.
 pub fn options_acceptable(o: &Options) -> bool {
     o.size as usize >= OPTIONS_MIN_SIZE
         && o.title.is_some()
         && o.row.is_some()
         && o.get.is_some()
         && o.set.is_some()
-        && (1..=crate::pages::MAX_ROWS as u32).contains(&o.row_count)
+        && (o.rows.is_some() || o.row_count <= crate::pages::MAX_ROWS as u32)
 }
 
 pub fn help_acceptable(h: &Help) -> bool {
@@ -313,98 +321,4 @@ fn right_text(row: &OptionRow) -> bool {
 pub fn labels_present(row: &OptionRow) -> bool {
     // SAFETY: the mod promises `label_count` readable pointers at `labels`.
     row.kind != ROW_LABELS || (0..row.label_count as usize).all(|i| !unsafe { *row.labels.add(i) }.is_null())
-}
-
-/// Fixed slots filled during registration and read-only after `freeze`. Registration and the
-/// freeze both run on the game's main thread (Forge's start-up and update), so slots are claimed
-/// with an atomic counter only to keep a reentrant call from overwriting another.
-pub struct Registry<T: Copy, const N: usize> {
-    slots: [UnsafeCell<Option<T>>; N],
-    /// Per slot: the key its caller gave (the address of the record a mod passed), 0 for none.
-    /// Stored after the value, and readable before the freeze.
-    keys: [AtomicU32; N],
-    /// Per slot: whether the value passed the check at the freeze.
-    passed: [AtomicBool; N],
-    claimed: AtomicU32,
-    frozen: AtomicBool,
-}
-// SAFETY: see above; a slot is written once before `frozen` and read only after it.
-unsafe impl<T: Copy, const N: usize> Sync for Registry<T, N> {}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Refusal {
-    Closed,
-    Full,
-    Invalid,
-    /// Another slot already has this key.
-    Duplicate,
-}
-
-impl<T: Copy, const N: usize> Registry<T, N> {
-    pub const fn new() -> Self {
-        Registry {
-            slots: [const { UnsafeCell::new(None) }; N],
-            keys: [const { AtomicU32::new(0) }; N],
-            passed: [const { AtomicBool::new(false) }; N],
-            claimed: AtomicU32::new(0),
-            frozen: AtomicBool::new(false),
-        }
-    }
-    /// Store `value` under `key`, 0 for a value nothing looks up. A key names one slot only.
-    pub fn add(&self, value: T, key: u32, acceptable: bool) -> Result<usize, Refusal> {
-        if self.frozen.load(Ordering::Acquire) {
-            return Err(Refusal::Closed);
-        }
-        if !acceptable {
-            return Err(Refusal::Invalid);
-        }
-        if self.find(key).is_some() {
-            return Err(Refusal::Duplicate);
-        }
-        let index = self.claimed.fetch_add(1, Ordering::AcqRel) as usize;
-        if index >= N {
-            return Err(Refusal::Full);
-        }
-        // SAFETY: this index was claimed by this call alone, before the freeze.
-        unsafe { *self.slots[index].get() = Some(value) };
-        self.keys[index].store(key, Ordering::Release);
-        Ok(index)
-    }
-    /// The slot stored under `key`, before or after the freeze; none for key 0.
-    pub fn find(&self, key: u32) -> Option<usize> {
-        (0..self.len()).find(|&i| key != 0 && self.keys[i].load(Ordering::Acquire) == key)
-    }
-    /// A slot's key, 0 for none.
-    pub fn key(&self, index: usize) -> u32 {
-        self.keys.get(index).map_or(0, |key| key.load(Ordering::Acquire))
-    }
-    /// Mark a slot as having passed the check.
-    pub fn pass(&self, index: usize) {
-        if let Some(passed) = self.passed.get(index) {
-            passed.store(true, Ordering::Release);
-        }
-    }
-    pub fn passed(&self, index: usize) -> bool {
-        self.passed
-            .get(index)
-            .is_some_and(|passed| passed.load(Ordering::Acquire))
-    }
-    /// Close registration; later `add` calls are refused.
-    pub fn freeze(&self) {
-        self.frozen.store(true, Ordering::Release);
-    }
-    pub fn frozen(&self) -> bool {
-        self.frozen.load(Ordering::Acquire)
-    }
-    /// Registered values, once frozen.
-    pub fn get(&self, index: usize) -> Option<T> {
-        if !self.frozen() || index >= N {
-            return None;
-        }
-        // SAFETY: frozen, so no slot is written any more.
-        unsafe { *self.slots[index].get() }
-    }
-    pub fn len(&self) -> usize {
-        (self.claimed.load(Ordering::Acquire) as usize).min(N)
-    }
 }

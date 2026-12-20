@@ -184,7 +184,11 @@
 and a later add returns false.</p>
 <p>Right after the call returns, Purple-lib checks what you added. It calls <code>title</code>, every <code>row</code>, each
 text row’s first and last <code>value_text</code>, and each help topic’s <code>title</code> and pages, once each. It
-drops a page or topic that fails, with a warning in its log.</p>
+drops a page or topic that fails, with a warning in its log. A page with <code>rows</code> has no rows yet, so only
+its <code>title</code> is called.</p>
+<h2 id="opening-a-page"><a class="header" href="#opening-a-page">Opening a page</a></h2>
+<p>Each time the player opens a page, Purple-lib calls its <code>rows</code>, when it has one, then every <code>row</code> and
+each text row’s first and last <code>value_text</code>. Going back to a page with B calls none of them again.</p>
 <h2 id="calls-you-make-at-any-time"><a class="header" href="#calls-you-make-at-any-time">Calls you make at any time</a></h2>
 <p><a href="../functions/hold-input.html"><code>hold_input</code></a>, <a href="../functions/options-shown.html"><code>options_shown</code></a>,
 <a href="../functions/options-row.html"><code>options_row</code></a> and <a href="../functions/help-shown.html"><code>help_shown</code></a> may be
@@ -196,20 +200,30 @@ called at any time, from any thread. They answer on the spot.</p>
 <tr><th>Callback</th><th>Runs</th></tr>
 </thead>
 <tbody>
-<tr><td><code>get</code>, <code>set</code>, <code>value_help</code></td><td>Inside the game’s own update</td></tr>
+<tr><td><code>rows</code>, <code>get</code>, <code>set</code>, <code>value_help</code></td><td>Inside the game’s own update</td></tr>
 <tr><td><code>closed</code>, <code>action</code>, <code>open</code></td><td>From Purple-lib’s <code>forge_onUpdate</code></td></tr>
 <tr><td><code>title</code>, <code>row</code>, <code>value_text</code>, <code>page</code></td><td>In either place</td></tr>
 </tbody>
 </table>
 </div>
-<p><code>get</code>, <code>set</code> and <code>value_help</code> run inside the game’s update, so keep them short there: no file access, no locks
-and no logging. Store or read the value and return. <code>closed</code>, <code>action</code> and <code>open</code> may do slower
+<p><code>rows</code>, <code>get</code>, <code>set</code> and <code>value_help</code> run inside the game’s update, so keep them short there: no file
+access, no locks and no logging. <code>closed</code>, <code>action</code> and <code>open</code> may do slower
 work, such as saving a file.</p>
 <h2 id="strings"><a class="header" href="#strings">Strings</a></h2>
-<p>Every string you return must stay valid for as long as the game runs, because the game’s interface
-keeps the pointer. Use string literals, static arrays, or strings you allocate once and never free.
-The exceptions are <code>value_text</code>’s and <code>value_help</code>’s strings, which Purple-lib copies at once.
-Strings are UTF-8.</p>
+<p>The game copies each string as it draws it, and Purple-lib asks for a page’s strings again at every
+draw. Strings are UTF-8.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Strings from</th><th>Keep them</th></tr>
+</thead>
+<tbody>
+<tr><td><code>value_text</code>, <code>value_help</code></td><td>Until your next call</td></tr>
+<tr><td>A page’s <code>title</code> and <code>row</code></td><td>Until the page opens again. With <code>rows</code>, change or free the old ones inside it</td></tr>
+<tr><td>A help topic’s <code>title</code> and <code>page</code></td><td>For as long as the game runs</td></tr>
+</tbody>
+</table>
+</div>
 <h2 id="records"><a class="header" href="#records">Records</a></h2>
 <p>Purple-lib copies every record you add. It keeps only the address of a <code>PurpleLibOptions</code>, to tell
 your pages apart, so that record must stay at one address. Every record pointer must be aligned to

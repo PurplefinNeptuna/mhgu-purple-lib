@@ -206,7 +206,7 @@ fn more_row(out: &amp;mut OptionRow) {
     out.label_count = OPEN_LABEL.count();
 }</code></pre>
 <h2 id="the-page-it-opens"><a class="header" href="#the-page-it-opens">The page it opens</a></h2>
-<p>The page is an ordinary <code>PurpleLibOptions</code>, with its own callbacks. Two fields at the end of the
+<p>The page is an ordinary <code>PurpleLibOptions</code>, with its own callbacks. Two fields of the
 record link it to the row: <code>parent</code> is the record of the page holding the row, and <code>parent_row</code>
 is that row’s index, counting from 0. The example’s second page opens from row 5 of <code>OPTIONS</code>:</p>
 <!-- check: uses OPTIONS closed -->
@@ -224,10 +224,10 @@ bool more_page_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
 uint32_t more_get(void *, uint32_t) { return g_sound; }
 void more_set(void *, uint32_t, uint32_t value) { g_sound = value; }
 
-// The last two fields: the parent page's record and its page row.
+// After value_help: the parent page's record, its page row, and no `rows`.
 const PurpleLibOptions OPTIONS_MORE = {
     sizeof(PurpleLibOptions), nullptr, more_title, 1, more_page_row, more_get, more_set, closed,
-    nullptr, nullptr, nullptr, &amp;OPTIONS, 5,
+    nullptr, nullptr, nullptr, &amp;OPTIONS, 5, nullptr,
 };
 </code></pre>
 <pre><code class="language-rust">static SOUND: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(1);
@@ -254,7 +254,7 @@ extern "C" fn more_set(_: *mut c_void, _: u32, value: u32) {
     SOUND.store(value, core::sync::atomic::Ordering::Relaxed);
 }
 
-// The last two fields: the parent page's record and its page row.
+// `parent` and `parent_row`: the parent page's record and its page row.
 static OPTIONS_MORE: Options = Options {
     size: core::mem::size_of::&lt;Options&gt;() as u32,
     context: core::ptr::null_mut(),
@@ -269,9 +269,11 @@ static OPTIONS_MORE: Options = Options {
     value_help: None,
     parent: &amp;OPTIONS,
     parent_row: 5,
+    rows: None,
 };</code></pre>
 <p>A page that opens from a page is the same again: its <code>parent</code> is that page’s record. Each record
 needs its own address, as every page does.</p>
+<p>One page can also open from every page row of its parent: see <a href="lists.html">Lists that change</a>.</p>
 <h2 id="registering-both"><a class="header" href="#registering-both">Registering both</a></h2>
 <p>Add the page with <a href="../functions/add-options.html"><code>add_options</code></a>, before or after its parent:
 Purple-lib links the pages when registration closes. Its own help topics go through
@@ -296,7 +298,7 @@ registration closes, Purple-lib leaves a page out, with a warning in its log, wh
 <ul>
 <li>no registered page has its <code>parent</code> record, or that page was left out;</li>
 <li>the parent’s row <code>parent_row</code> isn’t a page row;</li>
-<li>an earlier-registered page already opens from that row;</li>
+<li>an earlier-registered page already opens from that row, or is already the parent’s shared page;</li>
 <li>it would be more than 16 pages deep;</li>
 <li>its parents lead back to itself.</li>
 </ul>
@@ -305,7 +307,7 @@ registration closes, Purple-lib leaves a page out, with a warning in its log, wh
 <p>Purple-lib r22 and earlier don’t know page rows. They refuse the row, and with it the page holding
 it, and they show every child page in the Mod Options list, because they don’t read <code>parent</code>. So
 register page rows and child pages only when the table’s <code>version</code> is 5 or more. The example
-plugins register only with version 5 or later, so they need no extra check.</p>
+plugins register only with version 6 or later, so they need no extra check.</p>
 <p>Reference: <a href="../records/options.html"><code>PurpleLibOptions</code></a>,
 <a href="../records/option-row.html#row-kinds"><code>PurpleLibOptionRow</code></a>, <a href="../reference/limits.html">Limits</a></p>
 
@@ -317,7 +319,7 @@ plugins register only with version 5 or later, so they need no extra check.</p>
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../manual/languages.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../manual/lists.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -331,7 +333,7 @@ plugins register only with version 5 or later, so they need no extra check.</p>
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../manual/languages.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../manual/lists.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

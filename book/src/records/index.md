@@ -5,7 +5,7 @@ add it.
 
 | C++ | Rust | Size | Holds |
 | --- | --- | --- | --- |
-| [`PurpleLibOptions`](options.md) | `Options` | 40 bytes | One Mod Options page: its row count and callbacks. |
+| [`PurpleLibOptions`](options.md) | `Options` | 56 bytes | One Mod Options page: its row count and callbacks. |
 | [`PurpleLibOptionRow`](option-row.md) | `OptionRow` | 40 bytes | One row, filled by your `row` callback. |
 | [`PurpleLibHelp`](help.md) | `Help` | 28 bytes | One help topic: its help screen, page count and callbacks. |
 

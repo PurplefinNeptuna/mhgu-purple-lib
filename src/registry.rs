@@ -3,35 +3,38 @@
 //! The exports only store a copy: they work before Purple-lib's own `forge_onInit` has run.
 use crate::native::base;
 use crate::platform::{byte, word};
-use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering};
-use purple_lib_core::api::{self, Help, OptionRow, Options, Registry, SetHelp};
-use purple_lib_core::nesting::{self, Link, Place, Refusal};
+use alloc::vec::Vec;
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use purple_lib_core::api::{self, Help, OptionRow, Options, SetHelp};
+use purple_lib_core::nesting::{self, Child, Link, Place, Placement};
 use purple_lib_core::nro::nro_symbol;
-use purple_lib_core::pages::MAX_ROWS;
+use purple_lib_core::registry::{reserve, Once, Refusal, Registry, HELPED, PASSED};
 use purple_lib_core::values::Shape;
 use purple_lib_core::{menu::*, text};
 
 /// The key of a set is the address of the record its mod passed to `purplelib_add_options`: what
 /// `purplelib_options_shown`, `purplelib_options_row` and `purplelib_add_set_help` are asked about.
-pub static OPTIONS: Registry<Options, { api::MAX_SETS }> = Registry::new();
-pub static HELP: Registry<Help, { api::MAX_TOPICS }> = Registry::new();
-pub static SET_HELP: Registry<SetHelp, { api::MAX_SET_TOPICS }> = Registry::new();
-/// Per registered set: its help topics so far, for the per-set limit at registration.
-static SET_TOPIC_COUNT: [AtomicU8; api::MAX_SETS] = [const { AtomicU8::new(0) }; api::MAX_SETS];
-/// Per registered set and row: the row's packed `Shape` from the check, 0 for none (rows past the
-/// set's count stay 0).
-static SHAPES: [[AtomicU32; MAX_ROWS]; api::MAX_SETS] =
-    [const { [const { AtomicU32::new(0) }; MAX_ROWS] }; api::MAX_SETS];
+pub static OPTIONS: Registry<Options> = Registry::new();
+pub static HELP: Registry<Help> = Registry::new();
+pub static SET_HELP: Registry<SetHelp> = Registry::new();
 /// Top pages that passed the check, in registration order: their registry indices. The Mod Options
 /// list shows these; a child page is reached from its parent's page row instead.
-static SHOWN: [AtomicU8; api::MAX_SETS] = [const { AtomicU8::new(0xff) }; api::MAX_SETS];
-static SHOWN_COUNT: AtomicU8 = AtomicU8::new(0);
-/// Per registered set: its parent's registry index + 1 in bits 8..16 and the parent's row in bits
-/// 0..8, or 0 for a top page or a refused set.
-static PARENT: [AtomicU32; api::MAX_SETS] = [const { AtomicU32::new(0) }; api::MAX_SETS];
-/// Calls refused at registration (closed, full, malformed or a record address used twice), for the
-/// start-up log.
-static REFUSED_AT_ADD: AtomicU32 = AtomicU32::new(0);
+static SHOWN: Once<Vec<u16>> = Once::new();
+/// Every child page in place, for `nesting::child_of`.
+static CHILDREN: Once<Vec<Child>> = Once::new();
+
+/// Why a registration call was refused, for the log.
+pub const REASONS: [&str; 6] = [
+    "malformed",
+    "full",
+    "after registration closed",
+    "record already used",
+    "out of memory",
+    "page not registered",
+];
+const UNKNOWN_PAGE: usize = 5;
+/// Calls refused since the last `take_refused`, by reason.
+static REFUSED: [AtomicU32; REASONS.len()] = [const { AtomicU32::new(0) }; REASONS.len()];
 
 /// The table handed to each mod's `purplelib_on_register`.
 static API: api::Api = api::Api {
@@ -66,11 +69,24 @@ pub fn call_mods() -> u32 {
     called
 }
 
-fn counted(added: bool) -> bool {
-    if !added {
-        REFUSED_AT_ADD.fetch_add(1, Ordering::Relaxed);
+fn refuse(reason: usize) -> bool {
+    REFUSED[reason].fetch_add(1, Ordering::Relaxed);
+    false
+}
+fn counted(added: Result<usize, Refusal>) -> bool {
+    match added {
+        Ok(_) => true,
+        Err(Refusal::Invalid) => refuse(0),
+        Err(Refusal::Full) => refuse(1),
+        Err(Refusal::Closed) => refuse(2),
+        Err(Refusal::Duplicate) => refuse(3),
+        Err(Refusal::NoMemory) => refuse(4),
     }
-    added
+}
+/// Calls refused since the last time, by reason; None when there were none.
+pub fn take_refused() -> Option<[u32; REASONS.len()]> {
+    let refused = core::array::from_fn(|i| REFUSED[i].swap(0, Ordering::Relaxed));
+    (refused != [0; REASONS.len()]).then_some(refused)
 }
 
 #[unsafe(no_mangle)]
@@ -79,53 +95,48 @@ pub extern "C" fn purplelib_api_version() -> u32 {
 }
 
 /// Copies the record. False when registration has closed (after Purple-lib's first update), the
-/// registry is full (254 sets), the record is malformed, or a set was already registered from this
-/// record's address.
+/// registry is full (65535 pages), there is no memory, the record is malformed,
+/// or a set was already registered from this record's address.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_add_options(options: *const Options) -> bool {
     // SAFETY: the caller passes a record that starts with its own size in bytes.
     let Some(record) = (unsafe { api::read_record(options, api::OPTIONS_MIN_SIZE) }) else {
-        return counted(false);
+        return refuse(0);
     };
-    counted(
-        OPTIONS
-            .add(record, options as u32, api::options_acceptable(&record))
-            .is_ok(),
-    )
+    counted(OPTIONS.add(record, options as u32, api::options_acceptable(&record)))
 }
 
-/// Copies the record. False when registration has closed, the registry is full (255 topics) or the
-/// record is malformed.
+/// Copies the record. False when registration has closed, the registry is full (65535 topics), there
+/// is no memory or the record is malformed.
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_add_help(help: *const Help) -> bool {
     // SAFETY: as in `purplelib_add_options`.
     let Some(record) = (unsafe { api::read_record(help, api::HELP_MIN_SIZE) }) else {
-        return counted(false);
+        return refuse(0);
     };
-    counted(HELP.add(record, 0, api::help_acceptable(&record)).is_ok())
+    counted(HELP.add(record, 0, api::help_acceptable(&record)))
 }
 
 /// Copies the record as a topic of the help screen of the set registered with `options` (the record
 /// passed to `purplelib_add_options`), which the help button opens in Mod Options. False when
 /// registration has closed, `options` is not a registered set, the set already has 255 topics, the
-/// registry is full (255) or the record is malformed (`category` must be 0).
+/// registry is full (65535), there is no memory or the record is malformed (`category` must be 0).
 #[unsafe(no_mangle)]
 pub extern "C" fn purplelib_add_set_help(options: *const Options, help: *const Help) -> bool {
     // SAFETY: as in `purplelib_add_options`.
     let Some(help) = (unsafe { api::read_record(help, api::HELP_MIN_SIZE) }) else {
-        return counted(false);
+        return refuse(0);
     };
     let Some(set) = OPTIONS.find(options as u32) else {
-        return counted(false);
+        return refuse(UNKNOWN_PAGE);
     };
-    if SET_TOPIC_COUNT[set].load(Ordering::Relaxed) as usize >= api::MAX_TOPICS_A_SET {
-        return counted(false);
+    if OPTIONS.tally(set) >= api::MAX_TOPICS_A_SET {
+        return counted(Err(Refusal::Full));
     }
-    let added = SET_HELP
-        .add(SetHelp { set: set as u32, help }, 0, api::set_help_acceptable(&help))
-        .is_ok();
-    if added {
-        SET_TOPIC_COUNT[set].fetch_add(1, Ordering::Relaxed);
+    let topic = SetHelp { set: set as u32, help };
+    let added = SET_HELP.add(topic, 0, api::set_help_acceptable(&help));
+    if added.is_ok() {
+        OPTIONS.count_one(set);
     }
     counted(added)
 }
@@ -181,9 +192,17 @@ pub fn value_text(set: &Options, index: u32, value: u32) -> *const core::ffi::c_
         .map_or(core::ptr::null(), |text| text(set.context, language(), index, value))
 }
 
+/// Row `index` as the mod describes it now, when it passes every check: the labels are all there, and a
+/// text row names its first and last values.
+pub fn checked_shape(set: &Options, index: u32) -> Option<Shape> {
+    let row = row(set, index)?;
+    let shape = Shape::of(&row);
+    let named = |value: u32| !value_text(set, index, value).is_null();
+    let texts = shape.kind != api::ROW_TEXT || named(0) && named(shape.count - 1);
+    (texts && api::labels_present(&row)).then_some(shape)
+}
+
 pub struct Summary {
-    /// Calls refused before the check.
-    pub refused_calls: u32,
     pub sets: usize,
     pub refused_sets: usize,
     pub topics: usize,
@@ -192,20 +211,21 @@ pub struct Summary {
     pub refused_set_topics: usize,
     /// Of `sets`, the child pages.
     pub nested: usize,
-    /// Per registry index: why a set that passed its own check is not shown (`Own` is counted in
-    /// `refused_sets` instead).
-    pub placement: [Option<Refusal>; api::MAX_SETS],
+    /// Per registry index: where the set is, or why it is left out. None when there was no memory for
+    /// the lists, and then no page shows.
+    pub places: Option<Vec<Place>>,
+    /// Heap bytes held for pages and topics.
+    pub bytes: usize,
 }
 
-/// Close registration and check every row and topic once, with the language at that moment. A row
-/// whose shape later differs from this check is drawn blank. A text row must name its first and
-/// last values.
+/// Close registration and check every page and topic once, with the language at that moment. A page
+/// with `rows` has no rows yet, so only its title is checked; every page's rows are checked again as it
+/// opens.
 pub fn freeze() -> Summary {
     OPTIONS.freeze();
     HELP.freeze();
     SET_HELP.freeze();
     let mut summary = Summary {
-        refused_calls: REFUSED_AT_ADD.load(Ordering::Relaxed),
         sets: 0,
         refused_sets: 0,
         topics: 0,
@@ -213,69 +233,32 @@ pub fn freeze() -> Summary {
         set_topics: 0,
         refused_set_topics: 0,
         nested: 0,
-        placement: [None; api::MAX_SETS],
+        places: None,
+        bytes: 0,
     };
-    let mut links = [Link {
-        key: 0,
-        parent: 0,
-        parent_row: 0,
-        passed: false,
-    }; api::MAX_SETS];
-    for (i, link) in links.iter_mut().enumerate().take(OPTIONS.len()) {
-        let Some(set) = OPTIONS.get(i) else { continue };
-        link.key = OPTIONS.key(i);
-        link.parent = set.parent as u32;
-        link.parent_row = set.parent_row;
-        let mut ok = !(set.title.unwrap())(set.context, language()).is_null();
-        for r in 0..set.row_count {
-            match row(&set, r) {
-                Some(row) => {
-                    let shape = Shape::of(&row);
-                    if !api::labels_present(&row) {
-                        ok = false;
-                    }
-                    if shape.kind == api::ROW_TEXT
-                        && [0, shape.count - 1].iter().any(|&v| value_text(&set, r, v).is_null())
-                    {
-                        ok = false;
-                    }
-                    SHAPES[i][r as usize].store(shape.pack(), Ordering::Relaxed);
+    if let Some((places, shown, children)) = place_sets() {
+        for (i, place) in places.iter().enumerate() {
+            match place {
+                Place::Top => {}
+                Place::Child { .. } => summary.nested += 1,
+                Place::Refused(why) => {
+                    summary.refused_sets += (*why == nesting::Refusal::Own) as usize;
+                    continue;
                 }
-                None => ok = false,
             }
+            OPTIONS.mark(i, PASSED);
+            summary.sets += 1;
         }
-        link.passed = ok;
-    }
-    let count = OPTIONS.len();
-    let page_row = |set: usize, row: u32| shape(set, row as usize).is_some_and(|s| s.page());
-    let places: [Option<Place>; api::MAX_SETS] = nesting::place(&links[..count], page_row);
-    for (i, place) in places.iter().enumerate().take(count) {
-        match place {
-            Some(Place::Top) => {
-                let n = SHOWN_COUNT.load(Ordering::Relaxed);
-                SHOWN[n as usize].store(i as u8, Ordering::Relaxed);
-                SHOWN_COUNT.store(n + 1, Ordering::Release);
-            }
-            Some(Place::Child { parent, row, .. }) => {
-                PARENT[i].store((*parent as u32 + 1) << 8 | row & 0xff, Ordering::Relaxed);
-                summary.nested += 1;
-            }
-            Some(Place::Refused(Refusal::Own)) | None => {
-                summary.refused_sets += 1;
-                continue;
-            }
-            Some(Place::Refused(why)) => {
-                summary.placement[i] = Some(*why);
-                continue;
-            }
-        }
-        OPTIONS.pass(i);
-        summary.sets += 1;
+        summary.bytes += shown.capacity() * core::mem::size_of::<u16>();
+        summary.bytes += children.capacity() * core::mem::size_of::<Child>();
+        summary.places = Some(places);
+        SHOWN.set(shown);
+        CHILDREN.set(children);
     }
     for i in 0..HELP.len() {
         let Some(topic) = HELP.get(i) else { continue };
         if topic_passes(&topic) {
-            HELP.pass(i);
+            HELP.mark(i, PASSED);
             summary.topics += 1;
         } else {
             summary.refused_topics += 1;
@@ -284,13 +267,52 @@ pub fn freeze() -> Summary {
     for i in 0..SET_HELP.len() {
         let Some(topic) = SET_HELP.get(i) else { continue };
         if topic_passes(&topic.help) {
-            SET_HELP.pass(i);
+            SET_HELP.mark(i, PASSED);
+            OPTIONS.mark(topic.set as usize, HELPED);
             summary.set_topics += 1;
         } else {
             summary.refused_set_topics += 1;
         }
     }
+    summary.bytes += OPTIONS.bytes() + HELP.bytes() + SET_HELP.bytes();
     summary
+}
+
+/// Every set's place, the top pages in registration order and the child pages. None when the heap has no
+/// room for the lists.
+fn place_sets() -> Option<(Vec<Place>, Vec<u16>, Vec<Child>)> {
+    let count = OPTIONS.len();
+    let mut links: Vec<Link> = Vec::new();
+    let mut shown: Vec<u16> = Vec::new();
+    if !reserve(&mut links, count) {
+        return None;
+    }
+    links.extend((0..count).filter_map(|i| {
+        let set = OPTIONS.get(i)?;
+        let titled = !(set.title.unwrap())(set.context, language()).is_null();
+        let fixed = if set.rows.is_some() { 0 } else { set.row_count };
+        Some(Link {
+            key: OPTIONS.key(i),
+            parent: set.parent as u32,
+            parent_row: set.parent_row,
+            passed: titled && (0..fixed).all(|r| checked_shape(&set, r).is_some()),
+        })
+    }));
+    // The rows of a page with `rows` are not known yet: such a row is checked as it is drawn and pressed.
+    let page_row = |set: usize, index: u32| {
+        OPTIONS.get(set).is_some_and(|set| {
+            set.rows.is_some()
+                || index < set.row_count && checked_shape(&set, index).is_some_and(|shape| shape.page())
+        })
+    };
+    let Placement { places, mut children } = nesting::place(&links, page_row)?;
+    let top = |place: &Place| *place == Place::Top;
+    if !reserve(&mut shown, places.iter().filter(|p| top(p)).count()) {
+        return None;
+    }
+    shown.extend((0..count).filter(|&i| top(&places[i])).map(|i| i as u16));
+    children.shrink_to_fit();
+    Some((places, shown, children))
 }
 
 /// The check of a help topic: its title and every page are there, in the language at that moment.
@@ -304,30 +326,15 @@ fn topic_passes(topic: &Help) -> bool {
 /// order, with their set help registry index.
 pub fn set_topics(set: usize) -> impl Iterator<Item = (usize, Help)> {
     (0..SET_HELP.len())
-        .filter(|&i| SET_HELP.passed(i))
+        .filter(|&i| SET_HELP.marked(i, PASSED))
         .filter_map(|i| SET_HELP.get(i).map(|t| (i, t)))
         .filter(move |(_, t)| t.set as usize == set)
         .map(|(i, t)| (i, t.help))
 }
 
-/// The parent of a child page: its registry index and the row the child opens from.
-pub fn parent_of(set: usize) -> Option<(usize, u32)> {
-    let word = PARENT.get(set)?.load(Ordering::Relaxed);
-    (word != 0).then(|| ((word >> 8) as usize - 1, word & 0xff))
-}
 /// The child page that row `row` of set `set` opens, when one passed the check.
 pub fn child_of(set: usize, row: u32) -> Option<usize> {
-    (0..OPTIONS.len()).find(|&i| OPTIONS.passed(i) && parent_of(i) == Some((set, row)))
-}
-/// The list position of a top page.
-pub fn list_position(set: usize) -> Option<usize> {
-    (0..shown_sets()).find(|&n| SHOWN[n].load(Ordering::Relaxed) as usize == set)
-}
-/// Every set that passed the check, top pages and children: registry index and record.
-pub fn passed_sets() -> impl Iterator<Item = (usize, Options)> {
-    (0..OPTIONS.len())
-        .filter(|&i| OPTIONS.passed(i))
-        .filter_map(|i| Some((i, OPTIONS.get(i)?)))
+    nesting::child_of(CHILDREN.get()?, set, row)
 }
 
 /// A set's title in the current language, for the log; empty when it has none.
@@ -335,7 +342,8 @@ pub fn title(set: usize) -> &'static str {
     let title = OPTIONS
         .get(set)
         .map_or(core::ptr::null(), |o| (o.title.unwrap())(o.context, language()));
-    // SAFETY: a mod's title is a NUL-terminated string valid for the process (API.md).
+    // SAFETY: a mod's title is a NUL-terminated string that stays as it is until its page next opens
+    // (API.md), and the caller logs it at once.
     let text = if title.is_null() {
         c""
     } else {
@@ -346,20 +354,16 @@ pub fn title(set: usize) -> &'static str {
 
 /// Top pages on show, in registration order.
 pub fn shown_sets() -> usize {
-    SHOWN_COUNT.load(Ordering::Acquire) as usize
+    SHOWN.get().map_or(0, |shown| shown.len())
 }
 /// The `n`th set on show: its registry index and record.
 pub fn shown(n: usize) -> Option<(usize, Options)> {
-    let index = SHOWN.get(n)?.load(Ordering::Relaxed) as usize;
+    let index = *SHOWN.get()?.get(n)? as usize;
     Some((index, OPTIONS.get(index)?))
-}
-/// A row's shape from the check, for a registry index and row index.
-pub fn shape(set: usize, row: usize) -> Option<Shape> {
-    Shape::unpack(SHAPES.get(set)?.get(row)?.load(Ordering::Relaxed))
 }
 /// Help topics that passed the check, with their registry index.
 pub fn topics() -> impl Iterator<Item = (usize, Help)> {
     (0..HELP.len())
-        .filter(|&i| HELP.passed(i))
+        .filter(|&i| HELP.marked(i, PASSED))
         .filter_map(|i| Some((i, HELP.get(i)?)))
 }

@@ -70,8 +70,7 @@ static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
 // ANCHOR_END: settings
 
 // ANCHOR: labels
-// Every string handed to Purple-lib must stay valid for the whole run, because the game's
-// interface keeps the pointers. `c"..."` literals do.
+// A page's strings must stay as they are until the page opens again. `c"..."` literals always do.
 static OFF_ON: Labels<2> = Labels::new([c"Off", c"On"]);
 static OFF_ON_FR: Labels<2> = Labels::new([c"Désactivé", c"Activé"]);
 static STRENGTH: Labels<3> = Labels::new([c"Low", c"Medium", c"High"]);
@@ -304,6 +303,7 @@ pub static OPTIONS: Options = Options {
     value_help: Some(value_help),
     parent: core::ptr::null(),
     parent_row: 0,
+    rows: None,
 };
 pub static OPTIONS_MORE: Options = Options {
     size: core::mem::size_of::<Options>() as u32,
@@ -319,6 +319,7 @@ pub static OPTIONS_MORE: Options = Options {
     value_help: None,
     parent: &OPTIONS,
     parent_row: 5,
+    rows: None,
 };
 pub static HELP: Help = Help {
     size: core::mem::size_of::<Help>() as u32,

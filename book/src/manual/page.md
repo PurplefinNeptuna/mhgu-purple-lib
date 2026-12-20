@@ -29,14 +29,15 @@ global, never on the stack, and pass the same address every time.
 The example's page has six rows. `value_text` serves its text row, `action` its action row and
 `value_help` the help lines of its text row's list. A page that opens from another page's row also
 fills `parent` and `parent_row`: [Pages inside pages](pages.md) shows how. A page in the Mod
-Options list leaves them null and 0:
+Options list leaves them null and 0. `rows` is for [Lists that change](lists.md):
 
 <!-- check: uses title row get set closed value_text action value_help -->
 ```cpp
 // In order: size, context, title, row count, row, get, set, closed, value_text, action,
-// value_help, parent, parent row.
+// value_help, parent, parent row, rows.
 const PurpleLibOptions OPTIONS = {
     sizeof(PurpleLibOptions), nullptr, title, 6, row, get, set, closed, value_text, action, value_help, nullptr, 0,
+    nullptr,
 };
 
 bool add_page(const PurpleLibApi *api) { return api->add_options(&OPTIONS); }
@@ -59,6 +60,7 @@ static OPTIONS: Options = Options {
     value_help: Some(value_help),
     parent: core::ptr::null(),
     parent_row: 0,
+    rows: None,
 };
 
 fn add_page(api: &Api) -> bool {

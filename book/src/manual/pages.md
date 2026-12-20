@@ -40,7 +40,7 @@ fn more_row(out: &mut OptionRow) {
 
 ## The page it opens
 
-The page is an ordinary `PurpleLibOptions`, with its own callbacks. Two fields at the end of the
+The page is an ordinary `PurpleLibOptions`, with its own callbacks. Two fields of the
 record link it to the row: `parent` is the record of the page holding the row, and `parent_row`
 is that row's index, counting from 0. The example's second page opens from row 5 of `OPTIONS`:
 
@@ -60,10 +60,10 @@ bool more_page_row(void *, uint32_t, uint32_t index, PurpleLibOptionRow *out) {
 uint32_t more_get(void *, uint32_t) { return g_sound; }
 void more_set(void *, uint32_t, uint32_t value) { g_sound = value; }
 
-// The last two fields: the parent page's record and its page row.
+// After value_help: the parent page's record, its page row, and no `rows`.
 const PurpleLibOptions OPTIONS_MORE = {
     sizeof(PurpleLibOptions), nullptr, more_title, 1, more_page_row, more_get, more_set, closed,
-    nullptr, nullptr, nullptr, &OPTIONS, 5,
+    nullptr, nullptr, nullptr, &OPTIONS, 5, nullptr,
 };
 ```
 
@@ -92,7 +92,7 @@ extern "C" fn more_set(_: *mut c_void, _: u32, value: u32) {
     SOUND.store(value, core::sync::atomic::Ordering::Relaxed);
 }
 
-// The last two fields: the parent page's record and its page row.
+// `parent` and `parent_row`: the parent page's record and its page row.
 static OPTIONS_MORE: Options = Options {
     size: core::mem::size_of::<Options>() as u32,
     context: core::ptr::null_mut(),
@@ -107,11 +107,14 @@ static OPTIONS_MORE: Options = Options {
     value_help: None,
     parent: &OPTIONS,
     parent_row: 5,
+    rows: None,
 };
 ```
 
 A page that opens from a page is the same again: its `parent` is that page's record. Each record
 needs its own address, as every page does.
+
+One page can also open from every page row of its parent: see [Lists that change](lists.md).
 
 ## Registering both
 
@@ -145,7 +148,7 @@ registration closes, Purple-lib leaves a page out, with a warning in its log, wh
 
 - no registered page has its `parent` record, or that page was left out;
 - the parent's row `parent_row` isn't a page row;
-- an earlier-registered page already opens from that row;
+- an earlier-registered page already opens from that row, or is already the parent's shared page;
 - it would be more than 16 pages deep;
 - its parents lead back to itself.
 
@@ -156,7 +159,7 @@ The page row of a page left out is drawn blank and does nothing. The page that h
 Purple-lib r22 and earlier don't know page rows. They refuse the row, and with it the page holding
 it, and they show every child page in the Mod Options list, because they don't read `parent`. So
 register page rows and child pages only when the table's `version` is 5 or more. The example
-plugins register only with version 5 or later, so they need no extra check.
+plugins register only with version 6 or later, so they need no extra check.
 
 Reference: [`PurpleLibOptions`](../records/options.md),
 [`PurpleLibOptionRow`](../records/option-row.md#row-kinds), [Limits](../reference/limits.md)

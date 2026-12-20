@@ -205,8 +205,11 @@ whose <code>title</code> is null, whose <code>row</code> returns false or breaks
 <code>value_text</code>, or whose action row has no <code>action</code>. Its log has a warning for each. See
 <a href="../functions/add-options.html#notes"><code>add_options</code></a>.</p>
 <h2 id="a-row-is-drawn-blank"><a class="header" href="#a-row-is-drawn-blank">A row is drawn blank</a></h2>
-<p>The row’s kind, its label or value count, or whether it wraps changed after the start-up check.
-Those must stay as they were. See <a href="rows.html#what-must-stay-the-same">What must stay the same</a>.</p>
+<p>The row’s kind, its label or value count, or whether it wraps changed while the page was open. On a
+page with <code>rows</code>, a malformed row is blank too, and the log counts them. See <a href="rows.html#what-must-stay-the-same">What must stay the same</a>.</p>
+<h2 id="can-i-add-or-remove-rows-while-the-game-runs"><a class="header" href="#can-i-add-or-remove-rows-while-the-game-runs">Can I add or remove rows while the game runs?</a></h2>
+<p>Yes, between one opening of the page and the next, with the <code>rows</code> callback. Pages can’t be added. See
+<a href="lists.html">Lists that change</a>.</p>
 <h2 id="where-do-i-save-my-settings"><a class="header" href="#where-do-i-save-my-settings">Where do I save my settings?</a></h2>
 <p>In <code>closed</code>, or in your own <code>forge_onUpdate</code> after <code>closed</code> sets a flag. Never in <code>set</code>: it runs
 inside the game’s update at every step. See <a href="page.html#saving-when-the-window-closes">Saving when the window

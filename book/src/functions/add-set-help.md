@@ -34,7 +34,7 @@ Used in: [The page's own help](../manual/page-help.md).
 - `help->title` or `help->page` is null;
 - `help->category` is not 0;
 - `help->page_count` is outside 1 to 16;
-- the page already has 255 topics, or all pages together have 255;
+- the page already has 255 topics, all pages together have 65535, or no memory is left;
 - registration has closed.
 
 ## When to call

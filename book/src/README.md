@@ -27,5 +27,5 @@ The game's own Options window draws your page, so it looks like the game's setti
 Every example comes in C++ and in Rust, with the same function names in both. The tabs above each
 one switch languages, and the book remembers your choice.
 
-This book describes API version 5, which Purple-lib r34 and later provide. Purple-lib is on
+This book describes API version 6, which Purple-lib r41 and later provide. Purple-lib is on
 GameBanana: <https://gamebanana.com/mods/740376>.

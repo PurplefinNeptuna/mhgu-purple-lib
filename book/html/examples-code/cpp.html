@@ -224,8 +224,8 @@ const PurpleLibApi *g_api = nullptr;
 // ANCHOR_END: settings
 
 // ANCHOR: labels
-// Every string handed to Purple-lib must stay valid for the whole run, because the game's
-// interface keeps the pointers. String literals and static arrays do.
+// A page's strings must stay as they are until the page opens again. String literals and static
+// arrays always do.
 const char *const OFF_ON[] = {"Off", "On"};
 const char *const OFF_ON_FR[] = {"Désactivé", "Activé"};
 const char *const STRENGTH[] = {"Low", "Medium", "High"};
@@ -399,16 +399,17 @@ const char *about_page(void *, uint32_t, uint32_t index) { return index &lt; 2 ?
 
 // ANCHOR: records
 // The records Purple-lib copies. PurpleLibOptions holds, in order: size, context, title, row
-// count, row, get, set, closed, value_text, action, value_help, parent, parent row. The second
+// count, row, get, set, closed, value_text, action, value_help, parent, parent row, rows. The second
 // page names row 5 of OPTIONS as its parent row. PurpleLibHelp holds size, context, category,
 // page count, title, page, open. Category 18 is the village and hub Help, and 0 the page's own
 // help. A null `open` shows the pages.
 const PurpleLibOptions OPTIONS = {
     sizeof(PurpleLibOptions), nullptr, title, 6, row, get, set, closed, value_text, action, value_help, nullptr, 0,
+    nullptr,
 };
 const PurpleLibOptions OPTIONS_MORE = {
     sizeof(PurpleLibOptions), nullptr, more_title, 1, more_row, more_get, more_set, closed, nullptr, nullptr, nullptr,
-    &amp;OPTIONS, 5,
+    &amp;OPTIONS, 5, nullptr,
 };
 const PurpleLibHelp HELP = {sizeof(PurpleLibHelp), nullptr, 18, 2, title, help_page, nullptr};
 const PurpleLibHelp PAGE_HELP = {sizeof(PurpleLibHelp), nullptr, 0, 2, about_title, about_page, nullptr};

@@ -22,8 +22,8 @@ Used in: [A preview beside the page](../manual/preview.md).
 
 ## Returns
 
-The index of the row under the cursor while your page is on screen. When it isn't, C++ gets `-1`
-and Rust gets `None`.
+The index of the row under the cursor while your page is on screen. When it isn't, or the
+page is empty, C++ gets `-1` and Rust gets `None`.
 
 The index counts from 0 across all the page's rows: 0 is the first row, 8 the first of the next
 eight, and so on. It matches the `index` your [`row`](../callbacks/page.md#row) callback receives.

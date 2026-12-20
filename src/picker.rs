@@ -32,7 +32,7 @@ pub fn reset() {
 fn picked() -> Option<(usize, Options, u32, OptionRow, Shape)> {
     let index = picking()?;
     let (set, options) = navigation::current()?;
-    let shape = registry::shape(set, index as usize)?;
+    let shape = navigation::shape(index as usize)?;
     let row = registry::row(&options, index)?;
     (Shape::of(&row) == shape).then_some((set, options, index, row, shape))
 }
@@ -62,8 +62,8 @@ pub fn describe(record: u32, page: u32, row: u32) {
     }
 }
 
-/// The copied help line of the value under the cursor. The help bar keeps the pointer, so the copy
-/// lives here; only the game's redraw writes it, right before handing it to the bar.
+/// The copied help line of the value under the cursor. The mod's string
+/// lasts only until its next call; only the game's redraw writes it, right before handing it to the bar.
 struct Line(UnsafeCell<[u8; HELP_BYTES]>);
 // SAFETY: see above.
 unsafe impl Sync for Line {}
@@ -137,6 +137,5 @@ pub fn cancel(this: u32) {
 pub fn back(this: u32) {
     let Some(index) = picking() else { return };
     reset();
-    let rows = navigation::current().map_or(0, |(_, options)| options.row_count);
-    navigation::show(this, rows, pages::list_position(index as usize));
+    navigation::show(this, navigation::shown_rows(), pages::list_position(index as usize));
 }

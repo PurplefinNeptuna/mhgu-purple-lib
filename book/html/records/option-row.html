@@ -224,7 +224,7 @@ field to 0 before each call, so you only fill the fields your row’s kind uses.
 </tbody>
 </table>
 </div>
-<p>Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
+<p>Every string must stay as it is until the page opens again. Purple-lib refuses a row with any other
 <code>kind</code>, with a flag bit other than these three, or with <code>PURPLELIB_ROW_LIST</code> on a numbers row, and
 drops the page it belongs to. Purple-lib r22 and earlier know only <code>PURPLELIB_ROW_NO_WRAP</code>.
 In Rust, a <a href="index.html"><code>Labels</code></a> static fills <code>labels</code> and <code>label_count</code>.</p>

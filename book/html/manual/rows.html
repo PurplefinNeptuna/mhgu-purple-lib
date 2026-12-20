@@ -223,7 +223,8 @@ fn strength_row(out: &amp;mut OptionRow) {
     out.labels = LEVELS.as_ptr();
     out.label_count = LEVELS.count();
 }</code></pre>
-<p>Every label must be set; a null label drops the page.</p>
+<p>Every label must be set; a null label drops the page, or blanks the row on a page with
+<a href="lists.html"><code>rows</code></a>.</p>
 <h2 id="numbers-row"><a class="header" href="#numbers-row">Numbers row</a></h2>
 <p>A range of numbers. This one shows 0% to 100% in steps of 5, which makes 21 values, and stops at
 both ends:</p>
@@ -264,8 +265,8 @@ many or too varied for a list of labels. This one has the 24 Greek letters, whic
     out.value_count = 24;
     out.flags = ROW_LIST;
 }</code></pre>
-<p>Purple-lib copies the string <code>value_text</code> returns at once. So unlike every other string, it only
-has to stay valid until your next call, and a shared buffer you overwrite each time is fine.</p>
+<p>Purple-lib copies the string <code>value_text</code> returns at once. It only has to stay valid until your next
+call, so a shared buffer you overwrite each time is fine.</p>
 <h2 id="action-row"><a class="header" href="#action-row">Action row</a></h2>
 <p>A row that does something when the player presses A, through the page’s <code>action</code>. It has no value,
 so <code>get</code> and <code>set</code> are never called for it, and Left and Right do nothing on it. The Options window
@@ -353,9 +354,9 @@ fn gray_strength(index: u32, out: &amp;mut OptionRow) {
 }</code></pre>
 <blockquote class="blockquote-tag blockquote-tag-warning">
 <p class="blockquote-tag-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>Warning</p>
-<p>Purple-lib checks your rows right after <code>purplelib_on_register</code>, often before your mod has read its
-settings. A row that is gray at that check and later opens a list has changed shape, so Purple-lib
-draws it blank for the rest of the run. Keep <code>PURPLELIB_ROW_LIST</code> on the row while it is gray, and
+<p>Purple-lib checks your rows as the page opens. A row that is gray at that check and opens a list
+while the page is still open has changed shape, so Purple-lib
+draws it blank until the page opens again. Keep <code>PURPLELIB_ROW_LIST</code> on the row while it is gray, and
 add or remove only <code>PURPLELIB_ROW_DISABLED</code> (see <a href="#what-must-stay-the-same">What must stay the same</a>).</p>
 </blockquote>
 <pre><code class="language-cpp">// "Skin", row 2: a list, gray until a skin is picked.
@@ -394,16 +395,17 @@ this row with B. <a href="pages.html">Pages inside pages</a> covers the row and 
 goes to the first. With <code>PURPLELIB_ROW_NO_WRAP</code> (<code>ROW_NO_WRAP</code> in Rust) the row stops at both
 ends and hides the arrow there, as the game does with its own rows.</p>
 <p>A number with its suffix, or a <code>value_text</code> string, is cut at 63 bytes. Keep any value to about 11
-columns, a Chinese character counting as two. The game’s own values are never wider than that, in
+columns, a Chinese character counting as two. A row’s help line is cut at 511 bytes. The game’s own values are never wider than that, in
 any language.</p>
 <h2 id="what-must-stay-the-same"><a class="header" href="#what-must-stay-the-same">What must stay the same</a></h2>
-<p>Right after <code>purplelib_on_register</code> returns, Purple-lib asks for every row once and checks it.
-After that, each row’s kind, its label or value count, whether it wraps and whether it has a list
-must stay the same for the rest of the run. A row that later comes back different is drawn blank.
+<p>Purple-lib asks for every row and checks it each time the page opens. Until the page closes, each row’s
+kind, its label or value count, whether it wraps and whether it has a list must stay the same. A row
+that comes back different is drawn blank.
 The name, the help line, the labels and <code>PURPLELIB_ROW_DISABLED</code> may change, for example with the
 game’s language or another row’s value.</p>
-<p>Every string except <code>value_text</code>’s must stay valid for as long as the game runs, because the
-game’s interface keeps the pointer. String literals and static arrays do. Strings are UTF-8.</p>
+<p>The page’s strings must stay as they are until the page opens again (see <a href="../reference/threads.html#strings">When callbacks
+run</a>). String literals and static arrays always do. Strings are
+UTF-8.</p>
 <h2 id="the-examples-rows"><a class="header" href="#the-examples-rows">The example’s rows</a></h2>
 <p>The example plugins fill all six rows in one callback. Only the first row has French; the
 <a href="languages.html">Languages</a> chapter explains <code>language</code>.</p>
@@ -419,8 +421,8 @@ volatile bool g_window_open = false;
 // Purple-lib's table, kept by register_with. nullptr for the whole run without Purple-lib.
 const PurpleLibApi *g_api = nullptr;
 
-// Every string handed to Purple-lib must stay valid for the whole run, because the game's
-// interface keeps the pointers. String literals and static arrays do.
+// A page's strings must stay as they are until the page opens again. String literals and static
+// arrays always do.
 const char *const OFF_ON[] = {"Off", "On"};
 const char *const OFF_ON_FR[] = {"Désactivé", "Activé"};
 const char *const STRENGTH[] = {"Low", "Medium", "High"};
@@ -510,8 +512,7 @@ static SOUND: AtomicU32 = AtomicU32::new(1);
 static SAVE_PENDING: AtomicBool = AtomicBool::new(false);
 static WINDOW_OPEN: AtomicBool = AtomicBool::new(false);
 
-// Every string handed to Purple-lib must stay valid for the whole run, because the game's
-// interface keeps the pointers. `c"..."` literals do.
+// A page's strings must stay as they are until the page opens again. `c"..."` literals always do.
 static OFF_ON: Labels&lt;2&gt; = Labels::new([c"Off", c"On"]);
 static OFF_ON_FR: Labels&lt;2&gt; = Labels::new([c"Désactivé", c"Activé"]);
 static STRENGTH: Labels&lt;3&gt; = Labels::new([c"Low", c"Medium", c"High"]);

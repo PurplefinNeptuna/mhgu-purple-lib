@@ -50,7 +50,8 @@ fn strength_row(out: &mut OptionRow) {
 }
 ```
 
-Every label must be set; a null label drops the page.
+Every label must be set; a null label drops the page, or blanks the row on a page with
+[`rows`](lists.md).
 
 ## Numbers row
 
@@ -107,8 +108,8 @@ fn letter_row(out: &mut OptionRow) {
 }
 ```
 
-Purple-lib copies the string `value_text` returns at once. So unlike every other string, it only
-has to stay valid until your next call, and a shared buffer you overwrite each time is fine.
+Purple-lib copies the string `value_text` returns at once. It only has to stay valid until your next
+call, so a shared buffer you overwrite each time is fine.
 
 ## Action row
 
@@ -206,9 +207,9 @@ fn gray_strength(index: u32, out: &mut OptionRow) {
 ```
 
 > [!WARNING]
-> Purple-lib checks your rows right after `purplelib_on_register`, often before your mod has read its
-> settings. A row that is gray at that check and later opens a list has changed shape, so Purple-lib
-> draws it blank for the rest of the run. Keep `PURPLELIB_ROW_LIST` on the row while it is gray, and
+> Purple-lib checks your rows as the page opens. A row that is gray at that check and opens a list
+> while the page is still open has changed shape, so Purple-lib
+> draws it blank until the page opens again. Keep `PURPLELIB_ROW_LIST` on the row while it is gray, and
 > add or remove only `PURPLELIB_ROW_DISABLED` (see [What must stay the same](#what-must-stay-the-same)).
 
 ```cpp
@@ -258,19 +259,20 @@ goes to the first. With `PURPLELIB_ROW_NO_WRAP` (`ROW_NO_WRAP` in Rust) the row 
 ends and hides the arrow there, as the game does with its own rows.
 
 A number with its suffix, or a `value_text` string, is cut at 63 bytes. Keep any value to about 11
-columns, a Chinese character counting as two. The game's own values are never wider than that, in
+columns, a Chinese character counting as two. A row's help line is cut at 511 bytes. The game's own values are never wider than that, in
 any language.
 
 ## What must stay the same
 
-Right after `purplelib_on_register` returns, Purple-lib asks for every row once and checks it.
-After that, each row's kind, its label or value count, whether it wraps and whether it has a list
-must stay the same for the rest of the run. A row that later comes back different is drawn blank.
+Purple-lib asks for every row and checks it each time the page opens. Until the page closes, each row's
+kind, its label or value count, whether it wraps and whether it has a list must stay the same. A row
+that comes back different is drawn blank.
 The name, the help line, the labels and `PURPLELIB_ROW_DISABLED` may change, for example with the
 game's language or another row's value.
 
-Every string except `value_text`'s must stay valid for as long as the game runs, because the
-game's interface keeps the pointer. String literals and static arrays do. Strings are UTF-8.
+The page's strings must stay as they are until the page opens again (see [When callbacks
+run](../reference/threads.md#strings)). String literals and static arrays always do. Strings are
+UTF-8.
 
 ## The example's rows
 

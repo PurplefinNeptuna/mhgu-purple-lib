@@ -182,25 +182,39 @@
 <tr><th>What</th><th>Limit</th></tr>
 </thead>
 <tbody>
-<tr><td>Rows on a page</td><td>1 to 255, eight on screen at a time</td></tr>
+<tr><td>Rows on a page</td><td>0 to 65535, eight on screen at a time</td></tr>
 <tr><td>Values in a labels, numbers or text row</td><td>2 to 65535</td></tr>
 <tr><td>Width of a value</td><td>About 11 columns, a Chinese character counting as two</td></tr>
 <tr><td>Length of a value’s text</td><td>Cut at 63 bytes</td></tr>
 <tr><td>Pages in a help topic</td><td>1 to 16</td></tr>
 <tr><td>Lines on a help page</td><td>5, about 40 characters each</td></tr>
-<tr><td>Pages, counting every mod and every page opened from a page row</td><td>254 (128 up to Purple-lib r22)</td></tr>
+<tr><td>Pages, counting every mod and every page opened from a page row</td><td>65535</td></tr>
 <tr><td>Pages deep, the page in the Mod Options list counting as one</td><td>16</td></tr>
+<tr><td>Length of a row’s help line (<code>help</code>)</td><td>Cut at 511 bytes</td></tr>
 <tr><td>Length of a value’s help line (<code>value_help</code>)</td><td>Cut at 255 bytes</td></tr>
 <tr><td>Help bar in Mod Options</td><td>3 rows of about 65 characters on MHGURecomp and Eden; a line wraps at a space, and a 4th row draws below the box</td></tr>
-<tr><td>Help topics in the game’s help screens, counting every mod</td><td>255</td></tr>
-<tr><td>Topics in pages’ own help screens, counting every mod</td><td>255</td></tr>
+<tr><td>Help topics in the game’s help screens, counting every mod</td><td>65535</td></tr>
+<tr><td>Topics in pages’ own help screens, counting every mod</td><td>65535</td></tr>
 <tr><td>Topics in one page’s own help screen</td><td>255</td></tr>
 <tr><td>Topics in one help screen, the game’s own included</td><td>255; later topics are left out</td></tr>
 </tbody>
 </table>
 </div>
-<p>Purple-lib r17 had lower limits: 128 help topics, 128 page help topics, and 64 topics in one help
-screen or one page’s help.</p>
+<p>Pages, topics and rows take memory the game and every mod share: about 90 bytes a page and 40 a topic
+for as long as the game runs, and 4 a row while its page is open. When no memory is left, Purple-lib
+refuses the page or topic, or shows the page as “Empty”, and its log says so.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Purple-lib</th><th>Lower limits</th></tr>
+</thead>
+<tbody>
+<tr><td>r34 to r40</td><td>1 to 255 rows on a page; 254 pages, 255 help topics and 255 page help topics from all mods</td></tr>
+<tr><td>r19 to r22</td><td>As above, with 128 pages</td></tr>
+<tr><td>r17</td><td>128 help topics, 128 page help topics, and 64 topics in one help screen or one page’s help</td></tr>
+</tbody>
+</table>
+</div>
 
                     </main>
 

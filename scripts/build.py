@@ -98,6 +98,7 @@ def test():
     if not staged.exists() or not elf.exists():
         raise ValueError('Build first: the example test reads the staged NRO')
     symbols=WORK_ROOT/'symbols.txt'
+    WORK_ROOT.mkdir(parents=True,exist_ok=True)
     symbols.write_text(subprocess.check_output([Path(CONFIG['devkitarm'])/'bin/arm-none-eabi-nm','-n',elf],text=True))
     env.update(PURPLE_NRO=str(staged),PURPLE_SYMBOLS=str(symbols))
     # The Rust API example goes into a forge-rs plugin, so it must build without std, laid out as a

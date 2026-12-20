@@ -35,7 +35,7 @@ stays `true` under the help, so a preview beside your page should check both.
 
 This entry exists from API version 4, Purple-lib r19. A version 3 table (Purple-lib r17 and r18)
 ends before it, so reading it there reads past the table. If your mod also supports version 3, call
-it only when `version` is 4 or more. In Rust, `keep` takes version 5 and later only, so a table it
+it only when `version` is 4 or more. In Rust, `keep` takes version 6 and later only, so a table it
 returns always has the entry.
 
 ## Example

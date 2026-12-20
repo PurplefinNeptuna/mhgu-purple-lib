@@ -38,14 +38,14 @@ pub fn sound(tone: u32) {
     unsafe { native!(MENU_SOUND, fn(u32, u32))(0, tone) }
 }
 /// The help bar's line: CommonMsg 14 is "%s", formatted with `text`, as `0x65e67c` does. The bar
-/// keeps the pointer, so `text` must stay valid for the process.
+/// copies it at once.
 pub fn help_line(text: &'static core::ffi::CStr) {
     help_line_raw(text.as_ptr())
 }
 pub fn help_line_raw(text: *const core::ffi::c_char) {
     unsafe { native!(HELP_BAR, fn(u32, u32, u32, u32, u32, u32, u32))(4, 0, 1, 14, 0, 1, text as u32) }
 }
-/// Write a plain string into a UI part; the UI keeps the pointer, so `text` must stay valid.
+/// Write a plain string into a UI part, which copies it.
 pub fn text_set(object: u32, instance: u32, part: u32, text: *const core::ffi::c_char) {
     unsafe { native!(TEXT_SET, fn(u32, u32, u32, u32))(object, instance, part, text as u32) }
 }
@@ -89,7 +89,7 @@ pub fn help_button() -> u32 {
 pub fn no_help(on: bool) {
     unsafe { native!(if on { NO_HELP_SET } else { NO_HELP_CLEAR }, fn())() }
 }
-/// The caption bar's text; it keeps the pointer.
+/// The caption bar's text, copied at once.
 pub fn caption(text: *const core::ffi::c_char) {
     unsafe { native!(CAPTION, fn(u32, *const core::ffi::c_char, u32, u32))(1, text, 0, 55) }
 }

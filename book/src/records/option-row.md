@@ -48,7 +48,7 @@ field to 0 before each call, so you only fill the fields your row's kind uses.
 | `suffix` | `const char *` | `*const c_char` | Numbers | Text after the number, such as "%", or null. |
 | `flags` | `uint32_t` | `u32` | Any | `PURPLELIB_ROW_NO_WRAP` (`ROW_NO_WRAP` in Rust), `PURPLELIB_ROW_LIST` (`ROW_LIST`, labels and text rows) and `PURPLELIB_ROW_DISABLED` (`ROW_DISABLED`, any row), any of them, or 0. An action or page row takes only `PURPLELIB_ROW_DISABLED`. |
 
-Every string must stay valid for as long as the game runs. Purple-lib refuses a row with any other
+Every string must stay as it is until the page opens again. Purple-lib refuses a row with any other
 `kind`, with a flag bit other than these three, or with `PURPLELIB_ROW_LIST` on a numbers row, and
 drops the page it belongs to. Purple-lib r22 and earlier know only `PURPLELIB_ROW_NO_WRAP`.
 In Rust, a [`Labels`](index.md) static fills `labels` and `label_count`.

@@ -195,8 +195,8 @@
 </table>
 </div>
 <h2 id="returns"><a class="header" href="#returns">Returns</a></h2>
-<p>The index of the row under the cursor while your page is on screen. When it isn’t, C++ gets <code>-1</code>
-and Rust gets <code>None</code>.</p>
+<p>The index of the row under the cursor while your page is on screen. When it isn’t, or the
+page is empty, C++ gets <code>-1</code> and Rust gets <code>None</code>.</p>
 <p>The index counts from 0 across all the page’s rows: 0 is the first row, 8 the first of the next
 eight, and so on. It matches the <code>index</code> your <a href="../callbacks/page.html#row"><code>row</code></a> callback receives.</p>
 <h2 id="when-to-call"><a class="header" href="#when-to-call">When to call</a></h2>

@@ -1,5 +1,6 @@
 //! Pages inside pages: placing registered sets as top pages or children, and every refusal.
-use purple_lib_core::nesting::{place, Link, Place, Refusal, MAX_DEPTH};
+use purple_lib_core::api::ANY_ROW;
+use purple_lib_core::nesting::{child_of, place, Link, Place, Refusal, MAX_DEPTH};
 
 fn top(key: u32) -> Link {
     Link { key, parent: 0, parent_row: 0, passed: true }
@@ -12,7 +13,7 @@ fn row_zero(_: usize, row: u32) -> bool {
     row == 0
 }
 fn placed(links: &[Link]) -> Vec<Place> {
-    place::<32>(links, row_zero).iter().take(links.len()).map(|p| p.unwrap()).collect()
+    place(links, row_zero).unwrap().places
 }
 
 #[test]
@@ -67,4 +68,48 @@ fn parents_that_loop_are_refused() {
     assert_eq!(&places[..3], [Place::Refused(Refusal::Cycle); 3]);
     assert_eq!(places[3], Place::Top);
     assert_eq!(places[4], Place::Refused(Refusal::Cycle), "hangs off the loop");
+}
+
+#[test]
+fn a_shared_page_opens_from_every_row_no_other_page_names() {
+    let links = [top(10), under(20, 10, ANY_ROW), under(30, 10, 0), under(40, 10, ANY_ROW), under(50, 20, ANY_ROW)];
+    let placement = place(&links, row_zero).unwrap();
+    let shared = |parent, depth| Place::Child { parent, row: ANY_ROW, depth };
+    assert_eq!(placement.places[1], shared(0, 2));
+    assert_eq!(placement.places[2], Place::Child { parent: 0, row: 0, depth: 2 });
+    assert_eq!(placement.places[3], Place::Refused(Refusal::SecondShared));
+    assert_eq!(placement.places[4], shared(1, 3), "a shared page has its own shared page");
+    let opens = |parent, row| child_of(&placement.children, parent, row);
+    assert_eq!((opens(0, 0), opens(0, 2), opens(0, 300)), (Some(2), Some(1), Some(1)));
+    assert_eq!((opens(1, 65534), opens(2, 0)), (Some(4), None));
+}
+
+#[test]
+fn a_row_and_a_parent_past_255_keep_their_numbers() {
+    let mut links: Vec<Link> = (1..=301).map(top).collect();
+    links.push(under(1000, 301, 300));
+    links.push(under(1001, 301, 44));
+    let placement = place(&links, |_, _| true).unwrap();
+    assert_eq!(placement.places[301], Place::Child { parent: 300, row: 300, depth: 2 });
+    assert_eq!(child_of(&placement.children, 300, 300), Some(301));
+    assert_eq!(child_of(&placement.children, 300, 44), Some(302));
+    assert_eq!((child_of(&placement.children, 44, 300), child_of(&placement.children, 300, 45)), (None, None));
+}
+
+/// Every set the registry holds, placed in linear rounds: wide, and as one long refused chain.
+#[test]
+fn every_set_is_placed_in_reasonable_time() {
+    let count = purple_lib_core::registry::MAX_SLOTS as u32;
+    let start = std::time::Instant::now();
+    let wide: Vec<Link> = (1..=count).map(|k| if k == 1 { top(1) } else { under(k, 1, k - 2) }).collect();
+    let placement = place(&wide, |_, _| true).unwrap();
+    assert_eq!(placement.children.len(), count as usize - 1);
+    assert_eq!(child_of(&placement.children, 0, 65000), Some(65001));
+    // The deepest page is registered first.
+    let chain: Vec<Link> = (1..=count).rev().map(|k| if k == 1 { top(1) } else { under(k, k - 1, 0) }).collect();
+    let placement = place(&chain, |_, _| true).unwrap();
+    assert_eq!(placement.children.len(), MAX_DEPTH as usize - 1);
+    assert_eq!(placement.places[0], Place::Refused(Refusal::ParentRefused));
+    println!("{count} sets placed twice in {:?}", start.elapsed());
+    assert!(start.elapsed().as_secs() < 10);
 }

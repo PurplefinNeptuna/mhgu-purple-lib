@@ -10,7 +10,13 @@ and a later add returns false.
 
 Right after the call returns, Purple-lib checks what you added. It calls `title`, every `row`, each
 text row's first and last `value_text`, and each help topic's `title` and pages, once each. It
-drops a page or topic that fails, with a warning in its log.
+drops a page or topic that fails, with a warning in its log. A page with `rows` has no rows yet, so only
+its `title` is called.
+
+## Opening a page
+
+Each time the player opens a page, Purple-lib calls its `rows`, when it has one, then every `row` and
+each text row's first and last `value_text`. Going back to a page with B calls none of them again.
 
 ## Calls you make at any time
 
@@ -22,20 +28,24 @@ called at any time, from any thread. They answer on the spot.
 
 | Callback | Runs |
 | --- | --- |
-| `get`, `set`, `value_help` | Inside the game's own update |
+| `rows`, `get`, `set`, `value_help` | Inside the game's own update |
 | `closed`, `action`, `open` | From Purple-lib's `forge_onUpdate` |
 | `title`, `row`, `value_text`, `page` | In either place |
 
-`get`, `set` and `value_help` run inside the game's update, so keep them short there: no file access, no locks
-and no logging. Store or read the value and return. `closed`, `action` and `open` may do slower
+`rows`, `get`, `set` and `value_help` run inside the game's update, so keep them short there: no file
+access, no locks and no logging. `closed`, `action` and `open` may do slower
 work, such as saving a file.
 
 ## Strings
 
-Every string you return must stay valid for as long as the game runs, because the game's interface
-keeps the pointer. Use string literals, static arrays, or strings you allocate once and never free.
-The exceptions are `value_text`'s and `value_help`'s strings, which Purple-lib copies at once.
-Strings are UTF-8.
+The game copies each string as it draws it, and Purple-lib asks for a page's strings again at every
+draw. Strings are UTF-8.
+
+| Strings from | Keep them |
+| --- | --- |
+| `value_text`, `value_help` | Until your next call |
+| A page's `title` and `row` | Until the page opens again. With `rows`, change or free the old ones inside it |
+| A help topic's `title` and `page` | For as long as the game runs |
 
 ## Records
 

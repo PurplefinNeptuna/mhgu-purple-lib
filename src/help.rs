@@ -10,30 +10,24 @@ use crate::hooks::original;
 use crate::native::{self, base};
 use crate::platform::{byte, half, permissions, readable, word, write_word};
 use crate::{registry, ACTIVE, EVENTS};
+use alloc::vec::Vec;
 use core::cell::UnsafeCell;
-use core::sync::atomic::{AtomicU32, AtomicU8, Ordering};
+use core::sync::atomic::{AtomicU16, AtomicU32, Ordering};
 use purple_lib_core::api::{Help, MAX_TOPICS_A_SET};
 use purple_lib_core::events::Event;
 use purple_lib_core::help::{self, CATEGORIES, MAX_TOPICS};
+use purple_lib_core::registry::{reserve, Once, HELPED};
 use purple_lib_core::{guide::*, help::*, signatures::*};
 
-/// Per category: the record copy (3 words) and the topic array (16 bytes a topic).
-struct Storage {
-    records: [[u32; 3]; CATEGORIES],
-    topics: [[u32; MAX_TOPICS * 4]; CATEGORIES],
+/// What a category's copy holds. The copy itself, the record (3 words) and the topic array (4 words a
+/// topic), is one allocation the category table points at for good.
+struct Category {
+    native: usize,
+    /// The registry index of each added topic in array order.
+    added: Vec<u16>,
 }
-struct Shared(UnsafeCell<Storage>);
-// SAFETY: written only in `install`, before the table entries point at it; read-only afterwards.
-unsafe impl Sync for Shared {}
-static STORAGE: Shared = Shared(UnsafeCell::new(Storage {
-    records: [[0; 3]; CATEGORIES],
-    topics: [[0; MAX_TOPICS * 4]; CATEGORIES],
-}));
-/// Native topic count per category once its copy is published; 0xff for a category left alone.
-static NATIVE: [AtomicU8; CATEGORIES] = [const { AtomicU8::new(0xff) }; CATEGORIES];
-/// Per category, the registry index of each added topic in array order.
-static ADDED: [[AtomicU8; MAX_TOPICS]; CATEGORIES] =
-    [const { [const { AtomicU8::new(0xff) }; MAX_TOPICS] }; CATEGORIES];
+/// Per category, its copy once published; nothing for a category left alone.
+static COPIES: [Once<Category>; CATEGORIES] = [const { Once::new() }; CATEGORIES];
 
 /// The record and topic array of the set help that is open. Written only by `open_set_help` before
 /// the table word points at it, on the game's thread.
@@ -52,7 +46,7 @@ static SET_STORAGE: SetShared = SetShared(UnsafeCell::new(SetStorage {
 /// help registry index of each topic in array order.
 static SET_OPEN: AtomicU32 = AtomicU32::new(0);
 static SET_REPLACED: AtomicU32 = AtomicU32::new(0);
-static SET_TOPIC: [AtomicU8; MAX_TOPICS_A_SET] = [const { AtomicU8::new(0xff) }; MAX_TOPICS_A_SET];
+static SET_TOPIC: [AtomicU16; MAX_TOPICS_A_SET] = [const { AtomicU16::new(0xffff) }; MAX_TOPICS_A_SET];
 
 /// The help screen object, or 0.
 fn help_object() -> u32 {
@@ -70,7 +64,7 @@ fn help_is_open() -> bool {
 
 /// Whether the set with registry index `set` has help topics.
 pub fn set_has_help(set: usize) -> bool {
-    registry::set_topics(set).next().is_some()
+    registry::OPTIONS.marked(set, HELPED)
 }
 
 /// Open the help of the set with registry index `set` over the Options window: point
@@ -96,7 +90,7 @@ pub fn open_set_help(set: usize) -> bool {
         for w in 0..4 {
             storage.topics[n * 4 + w] = u32::from_le_bytes(bytes[w * 4..w * 4 + 4].try_into().unwrap());
         }
-        SET_TOPIC[n].store(number as u8, Ordering::Relaxed);
+        SET_TOPIC[n].store(number as u16, Ordering::Relaxed);
         count = n + 1;
     }
     if count == 0 {
@@ -167,31 +161,26 @@ fn added(category: u32, index: usize) -> Option<(usize, Help)> {
     if SET_OPEN.load(Ordering::Acquire) != 0 && category == SET_HELP_CATEGORY {
         return None;
     }
-    let native = NATIVE.get(category as usize)?.load(Ordering::Acquire);
-    if native == 0xff || index < native as usize {
-        return None;
-    }
-    let number = ADDED[category as usize]
-        .get(index - native as usize)?
-        .load(Ordering::Relaxed);
-    Some((number as usize, registry::HELP.get(number as usize)?))
+    let copy = COPIES.get(category as usize)?.get()?;
+    let number = *copy.added.get(index.checked_sub(copy.native)?)? as usize;
+    Some((number, registry::HELP.get(number)?))
 }
 
 /// One result line per category, for the start-up log.
 pub struct Installed {
     pub category: u8,
-    pub native: u8,
-    pub added: u8,
+    pub native: usize,
+    pub added: usize,
     /// Topics left out because the screen was full.
-    pub dropped: u8,
+    pub dropped: usize,
+    /// Heap bytes of the copy.
+    pub bytes: usize,
 }
 
 /// Point every category that got topics at its copy. Runs once, at the first update, after the
 /// registry's check and before any help can open (the grid takes its size from the record when it
 /// opens). Nothing is written for a category whose checks fail.
 pub fn install(out: &mut [Option<Installed>; CATEGORIES]) -> Result<(), &'static str> {
-    // SAFETY: nothing points at the storage until a table word below is written.
-    let storage = unsafe { &mut *STORAGE.0.get() };
     for category in help::FIRST_CATEGORY as usize..CATEGORIES {
         let mine = || registry::topics().filter(move |(_, t)| t.category as usize == category);
         let added = mine().count();
@@ -215,32 +204,29 @@ pub fn install(out: &mut [Option<Installed>; CATEGORIES]) -> Result<(), &'static
         let dropped = added.saturating_sub(MAX_TOPICS - native);
         let added = added - dropped;
         let table = half(record + HELP_RECORD_BODY_TABLE);
-        let words = &mut storage.topics[category];
-        for i in 0..native * 4 {
-            words[i] = word(array + i as u32 * 4);
+        let (mut words, mut numbers) = (Vec::new(), Vec::new());
+        if !reserve(&mut words, 3 + (native + added) * 4) || !reserve(&mut numbers, added) {
+            return Err("no memory for a help category");
         }
-        for (n, (number, topic)) in mine().take(added).enumerate() {
+        words.extend((0..3).map(|w| word(record + w * 4)));
+        words.extend((0..native as u32 * 4).map(|w| word(array + w * 4)));
+        for (number, topic) in mine().take(added) {
             let bytes = help::topic_record(table, topic.page_count as u8);
-            for w in 0..4 {
-                words[(native + n) * 4 + w] = u32::from_le_bytes(bytes[w * 4..w * 4 + 4].try_into().unwrap());
-            }
-            ADDED[category][n].store(number as u8, Ordering::Relaxed);
-        }
-        let copy = &mut storage.records[category];
-        for w in 0..3 {
-            copy[w] = word(record + w as u32 * 4);
+            words.extend(bytes.chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap())));
+            numbers.push(number as u16);
         }
         // The count is the byte at +4: keep its neighbours.
-        copy[1] = (copy[1] & !0xff) | (native + added) as u32;
-        copy[2] = words.as_ptr() as u32;
-        NATIVE[category].store(native as u8, Ordering::Release);
-        write_word(slot, copy.as_ptr() as u32);
+        words[1] = (words[1] & !0xff) | (native + added) as u32;
+        words[2] = words.as_ptr() as u32 + HELP_RECORD_BYTES as u32;
         out[category] = Some(Installed {
             category: category as u8,
-            native: native as u8,
-            added: added as u8,
-            dropped: dropped as u8,
+            native,
+            added,
+            dropped,
+            bytes: words.capacity() * 4 + numbers.capacity() * 2,
         });
+        COPIES[category].set(Category { native, added: numbers });
+        write_word(slot, words.leak().as_ptr() as u32);
     }
     Ok(())
 }
@@ -327,10 +313,7 @@ pub extern "C" fn mode_switch(help: u32, mode: u32, force: u32) {
     let set = SET_OPEN.load(Ordering::Acquire);
     if set != 0 && category == SET_HELP_CATEGORY {
         // The switch set the caption to the category's name (`0x5ab338`): the set's title instead.
-        if let Some((_, options)) = (0..registry::shown_sets())
-            .filter_map(registry::shown)
-            .find(|&(i, _)| i == set as usize - 1)
-        {
+        if let Some(options) = registry::OPTIONS.get(set as usize - 1) {
             let title = (options.title.unwrap())(options.context, registry::language());
             if !title.is_null() {
                 native::caption(title);
@@ -344,18 +327,18 @@ pub extern "C" fn mode_switch(help: u32, mode: u32, force: u32) {
     if let Some((number, topic)) = set_added(category, index) {
         if topic.open.is_some() {
             native::help_close(help);
-            EVENTS.push(Event::SetHelpOpen { number: number as u8 });
+            EVENTS.push(Event::SetHelpOpen { number: number as u16 });
         }
     } else if let Some((number, topic)) = added(category, index) {
         if topic.open.is_some() {
             native::help_close(help);
-            EVENTS.push(Event::HelpOpen { number: number as u8 });
+            EVENTS.push(Event::HelpOpen { number: number as u16 });
         }
     }
 }
 
 /// From `forge_onUpdate`: a set help topic's `open` callback.
-pub fn open_set(number: u8) {
+pub fn open_set(number: u16) {
     if let Some(topic) = registry::SET_HELP.get(number as usize) {
         if let Some(open) = topic.help.open {
             open(topic.help.context);
@@ -364,7 +347,7 @@ pub fn open_set(number: u8) {
 }
 
 /// From `forge_onUpdate`: the topic's `open` callback.
-pub fn open(number: u8) {
+pub fn open(number: u16) {
     if let Some(topic) = registry::HELP.get(number as usize) {
         if let Some(open) = topic.open {
             open(topic.context);

@@ -21,7 +21,13 @@ use core::sync::atomic::{AtomicPtr, Ordering};
 
 /// The table version this module is written for. A later version only adds entries at the end of
 /// the table and fields at the end of a record, and Purple-lib reads a record by its `size`.
-pub const PURPLELIB_API_VERSION: u32 = 5;
+pub const PURPLELIB_API_VERSION: u32 = 6;
+
+/// `Options::parent_row` (version 6): the page opens from every page row of `parent` that no other page
+/// names.
+pub const ANY_ROW: u32 = u32::MAX;
+/// What `Options::rows` gets when the page opens from the Mod Options list (version 6).
+pub const NO_ROW: u32 = u32::MAX;
 
 /// Row kinds, for `OptionRow::kind`. A value counts from 0 in every kind, below the row's count.
 /// A labels row shows `labels[value]`.
@@ -89,13 +95,13 @@ pub struct OptionRow {
 /// One Mod Options page, `PurpleLibOptions`. Keep it in a `static`: its address names the page.
 #[repr(C)]
 pub struct Options {
-    /// `size_of::<Options>()`: 52 on the Switch (40 before version 5).
+    /// `size_of::<Options>()`: 56 on the Switch (52 in version 5, 40 before it).
     pub size: u32,
     /// Passed back unchanged to every callback.
     pub context: *mut c_void,
     /// The page's name in the list and its window title.
     pub title: Option<extern "C" fn(*mut c_void, u32) -> *const c_char>,
-    /// 1..=255 rows, fixed at registration.
+    /// 0..=65535 rows, fixed at registration. Ignored when `rows` is set.
     pub row_count: u32,
     /// Describes one row. False only for an index you don't have.
     pub row: Option<extern "C" fn(*mut c_void, u32, u32, *mut OptionRow) -> bool>,
@@ -115,7 +121,12 @@ pub struct Options {
     /// Optional, version 5: this page opens from row `parent_row` of `parent`, a `ROW_PAGE` row,
     /// and is left out of the Mod Options list. Null for a top page.
     pub parent: *const Options,
+    /// Version 6: `ANY_ROW` shares the page between the page rows of `parent`.
     pub parent_row: u32,
+    /// Optional, version 6: how many rows the page has now, 0..=65535. Called each time the player opens
+    /// the page, just before it shows, and at no other time: build your rows here. The second argument
+    /// is the row pressed on the parent page, or `NO_ROW`. Runs inside the game's update.
+    pub rows: Option<extern "C" fn(*mut c_void, u32) -> u32>,
 }
 // SAFETY: Purple-lib only reads the record. Its pointers are dereferenced only by unsafe code.
 unsafe impl Sync for Options {}
@@ -157,7 +168,7 @@ pub struct Api {
 #[cfg(target_pointer_width = "32")]
 const _: () = assert!(
     core::mem::size_of::<OptionRow>() == 40
-        && core::mem::size_of::<Options>() == 52
+        && core::mem::size_of::<Options>() == 56
         && core::mem::size_of::<Help>() == 28
         && core::mem::size_of::<Api>() == 32
 );
@@ -237,7 +248,7 @@ pub fn options_shown(api: &Api, options: &Options) -> bool {
 pub fn options_row(api: &Api, options: &Options) -> Option<u32> {
     u32::try_from((api.options_row)(options)).ok()
 }
-/// Whether this page's own help screen is open over it. `keep` takes version 5 or later, which
+/// Whether this page's own help screen is open over it. `keep` takes version 6 or later, which
 /// has this entry.
 pub fn help_shown(api: &Api, options: &Options) -> bool {
     (api.help_shown)(options)

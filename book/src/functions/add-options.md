@@ -26,11 +26,11 @@ Used in: [Getting started](../manual/getting-started.md), [A Mod Options page](.
 `true` when Purple-lib accepted the page, `false` when it refused it. It refuses when:
 
 - `options` is null or not aligned to 4 bytes;
-- `size` is below 40, version 2's record (this header's is 52 on the Switch);
+- `size` is below 40, version 2's record (this header's is 56 on the Switch);
 - `title`, `row`, `get` or `set` is null;
-- `row_count` is outside 1 to 255;
-- 254 pages are already registered, counting every mod and every page opened from a page row (128
-  up to Purple-lib r22);
+- `row_count` is over 65535 and `rows` is null;
+- 65535 pages are already registered, counting every mod and every page opened from a page row;
+- no memory is left;
 - registration has closed, because you called it outside `purplelib_on_register`;
 - a page was already added from the same `options` address.
 
@@ -47,7 +47,8 @@ address to [`add_set_help`](add-set-help.md), [`options_shown`](options-shown.md
 each with its own record. In Rust, the `&'static` keeps the record in place.
 
 Purple-lib checks the page again right after `purplelib_on_register` returns, by calling your
-`title` and every `row` once. It drops the page, with a warning in its log, when:
+`title` and every `row` once. On a page with [`rows`](../callbacks/page.md#rows) it calls only
+`title`. It drops the page, with a warning in its log, when:
 
 - `title` returns null;
 - `row` returns `false`, or describes a row that breaks the rules in
@@ -56,8 +57,8 @@ Purple-lib checks the page again right after `purplelib_on_register` returns, by
 - a text row has no `value_text`, or `value_text` returns null for the row's first or last value;
 - an action row has no `action`.
 
-After that check, each row's kind, its label or value count and whether it wraps must stay the
-same for the rest of the run. A row that later comes back different is drawn blank.
+It checks the rows again each time the page opens. Until the page closes, each row's kind, its label or
+value count and whether it wraps must stay the same. A row that comes back different is drawn blank.
 
 ## Example
 
@@ -67,6 +68,7 @@ same for the rest of the run. A row that later comes back different is drawn bla
 // closed is optional; value_text and action are needed only for text and action rows.
 const PurpleLibOptions OPTIONS = {
     sizeof(PurpleLibOptions), nullptr, title, 3, row, get, set, closed, nullptr, nullptr, nullptr, nullptr, 0,
+    nullptr,
 };
 
 extern "C" void purplelib_on_register(const PurpleLibApi *api) {
@@ -93,6 +95,7 @@ static OPTIONS: Options = Options {
     value_help: None,
     parent: core::ptr::null(),
     parent_row: 0,
+    rows: None,
 };
 
 /// # Safety

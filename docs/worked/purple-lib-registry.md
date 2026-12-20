@@ -5,7 +5,7 @@ Worked example from `mods/purple-lib/`. Game facts it rests on are in `mhgu-unde
 ## API and registry
 
 The plugin has eight API exports (`api::EXPORTS`): `registry.rs` holds `purplelib_api_version`
-(5) and the three add calls, `window.rs` `purplelib_options_shown`, `_row` and
+(6) and the three add calls, `window.rs` `purplelib_options_shown`, `_row` and
 `purplelib_help_shown`, `input.rs` `purplelib_hold_input`. `registry::API` is the same eight as a
 table (`api::Api`: the version word, then seven function pointers, 32 bytes; version 3's table
 ends after `add_set_help`, at 28), which is what `API.md` documents. `link/exported.txt`
@@ -24,8 +24,10 @@ line). Please do Better r32 to r36 are version 2 mods: they find the exports the
 register, r36 beside the tester on both hosts. Please do Better r37 uses the call. Please do Better
 r31 (API version 1) does not register.
 
-The add calls copy the record into a fixed registry (`core/src/api.rs` `Registry`: 254 sets, 255
-topics, 255 set topics; a topic's index is a byte, 0xff for none) and do not depend on Purple-lib's own `forge_onInit`, so a version 2 mod
+The add calls copy the record into a growing registry (`core/src/registry.rs`: 65535 sets, topics and
+set topics; an index is 16 bits, 0xffff for none). Storage is Forge's `malloc`, always through
+`try_reserve`: with no memory left the call is refused and logged. Lists change on the main thread
+only, before the freeze. Keys sit in one sorted list, so a lookup never scans the sets. The calls do not depend on Purple-lib's own `forge_onInit`, so a version 2 mod
 that found the exports itself may call them from its `forge_onInit`. `api::read_record`
 reads a record by its `size`: at least version 2's (40-byte options, 28-byte help) is accepted, and
 the first `size` bytes, at most this build's record, are copied over zeroes. A later version may
@@ -35,18 +37,19 @@ key is the address of the record its mod passed, which `purplelib_options_shown`
 `purplelib_add_set_help` look up, so a second set from one address is refused. Forge runs every plugin's `forge_onLoad` and `forge_onInit` in turn
 (`tools/forge-local/source/forge/plugin.cpp` `forge_plugin_loadPlugins`), and `forge_onUpdate` starts
 afterwards from the game's update hook. So registration closes at Purple-lib's first update
-(`registry::freeze`), which calls every `title` and `row` once with the language then, records each
-row's shape (`values::Shape`), checks every label of each labels row (`api::labels_present`; later
+(`registry::freeze`), which calls every `title` and `row` once with the language then (only `title` for
+a page with `rows`), checks every label of each labels row (`api::labels_present`; later
 calls check the first 16), asks each text row's `value_text` for its first and last value,
 drops a set or topic whose callback fails, and then installs the help topics. Then it places every
 set with `nesting::place` (version 5): a set whose `parent` is null is a top page, in the list
-(`SHOWN`); a child keeps its parent's index and row (`PARENT`). Refused children are logged with
+(`SHOWN`); the children go in one list sorted by parent and row (`CHILDREN`). Placing walks down from the
+top pages, so its time follows the number of sets. Refused children are logged with
 their reason (`nesting::Refusal`), and a refusal never removes the parent.
 The language passed to callbacks is session (`0x188ca48`) +0xa5, 0 before the session exists.
 
 ## A page's own help
 
-`purplelib_add_set_help(options, help)` (registry `SET_HELP`, 255 topics, 255 a set, category 0)
+`purplelib_add_set_help(options, help)` (registry `SET_HELP`, 65535 topics, 255 a set, category 0)
 adds a topic to the help screen of the set registered with `options`. In Mod Options, slot 0x94
 tests the game's help button (`0x65f830`: menu bit 0x1, or 0x8 when `sUserInfo` +0x446d swaps
 it) while browsing a set with topics, and the guide shows it ({`buttonName` 15 or 14, "Mod
@@ -66,7 +69,7 @@ closed (+0x4c 0xff), whatever closed it.
 
 `help::install` (at the first update, after the registry's check) handles each category 1..18
 that got topics. It checks the table word's page is RW (`svcQueryMemory`; RW on Eden, Ryubing and
-MHGURecomp) and copies the category's 12-byte record and native topic array into plugin storage. It
+MHGURecomp) and copies the category's 12-byte record and native topic array into one allocation of that size, never freed. It
 appends one 16-byte record per added topic: title, head and page ids are message 0.. of the
 category's body table (record +6), the page count is the topic's, and the lock is 0. It sets the
 copy's count byte (+4) and topic pointer (+8), then points the table word at the copy. The native

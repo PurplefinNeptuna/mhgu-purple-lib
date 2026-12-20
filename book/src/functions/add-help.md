@@ -31,7 +31,7 @@ Used in: [Help topics](../manual/help-topics.md).
 - `title` or `page` is null;
 - `category` is outside 1 to 18 (see [Help screens](../reference/help-screens.md));
 - `page_count` is outside 1 to 16;
-- 255 topics are already registered, counting every mod;
+- 65535 topics are already registered, counting every mod, or no memory is left;
 - registration has closed.
 
 ## When to call

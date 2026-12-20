@@ -8,6 +8,7 @@
 - [A Mod Options page](manual/page.md)
   - [Rows](manual/rows.md)
   - [Pages inside pages](manual/pages.md)
+  - [Lists that change](manual/lists.md)
   - [Languages](manual/languages.md)
   - [The page's own help](manual/page-help.md)
 - [Help topics](manual/help-topics.md)

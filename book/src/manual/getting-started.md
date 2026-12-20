@@ -70,6 +70,7 @@ void closed(void *) { g_save = true; }
 // In order: size, context, title, row count, row, get, set, closed, value_text, action.
 const PurpleLibOptions OPTIONS = {
     sizeof(PurpleLibOptions), nullptr, title, 1, row, get, set, closed, nullptr, nullptr, nullptr, nullptr, 0,
+    nullptr,
 };
 
 // Export this next to forge_onInit.
@@ -135,6 +136,7 @@ static OPTIONS: Options = Options {
     value_help: None,
     parent: core::ptr::null(),
     parent_row: 0,
+    rows: None,
 };
 
 /// # Safety

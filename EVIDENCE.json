@@ -657,5 +657,13 @@
     "user": "\"done\", after being asked to open Mod Options and the Charge Blade entries",
     "accepted": "Accepted on MHGURecomp beside the Charge Blade to 4G plugins, unitemized. The log shows Mod Options opened; it does not name the Charge Blade pages.",
     "note": "The moveset plugin logged \"rise-cb: unsupported or overlapping hook at main+0x00B84114\"; KatEquipmentBox hooks that address first. Not a Purple-lib site."
+  },
+  "static_r41": {
+    "date": "2026-12-20",
+    "nro_sha256": "99023fe8a2a95d551838b6ac5db53ab9c80b749b09f2679bb2b439d8677a6659",
+    "core_host_tests": 69,
+    "verify": "48 game windows and 16 vtable slots against the pinned main, imports, exports, C++ example, GE audit, payload inventory",
+    "string_lifetime": "Read in the pinned main: 0x56e808 and 0x56fac8 reach 0x547564, whose holder setters (0xa55228, 0xa562fc, 0xa3f740, 0xa40f88) parse the string into glyph nodes and keep no pointer. The button guide 0x644c34 keeps its label pointer.",
+    "runtime_test": "NOT RUN"
   }
 }
