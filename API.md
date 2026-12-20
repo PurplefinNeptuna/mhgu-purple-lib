@@ -11,7 +11,7 @@ your settings in your own file (an INI, say) and read them at start, and treat t
 page and help topics as an easier way to change and explain them. Don't make a feature reachable
 only through Purple-lib, and don't list it as a requirement of your mod.
 
-This is API version 6, which Purple-lib r42 and later provide. It adds rows counted as the page opens
+This is API version 6, which Purple-lib r43 and later provide. It adds rows counted as the page opens
 (`rows`), pages shared by many rows (`PURPLELIB_ANY_ROW`), and pages of 0 to 65535 rows.
 Purple-lib r34 to r40 provide version 5, which added picker lists
 (`PURPLELIB_ROW_LIST`) with a help line for each value (`value_help`), pages inside pages

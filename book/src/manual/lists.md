@@ -3,7 +3,7 @@
 A page can have a different number of rows each time the player opens it, such as a list of saved
 sets. One shared page can then show the details of whichever row the player picked.
 
-This needs API version 6, Purple-lib r42 or later.
+This needs API version 6, Purple-lib r43 or later.
 
 1. [Counting the rows](#counting-the-rows)
 2. [One page for every row](#one-page-for-every-row)

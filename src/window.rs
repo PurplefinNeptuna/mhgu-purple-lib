@@ -218,6 +218,8 @@ extern "C" fn v_title(_this: u32) -> *const u8 {
 /// page's own rows can be disabled.
 extern "C" fn v_describe(_this: u32, record: u32, page: u32, row: u32) {
     disabled::mark(row, false);
+    // The redraw uses one record for all eight rows and never clears it.
+    action_record(record, c"".as_ptr() as u32);
     if picker::picking().is_some() {
         picker::describe(record, page, row);
         return;

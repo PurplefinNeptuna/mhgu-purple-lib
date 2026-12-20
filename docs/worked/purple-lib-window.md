@@ -105,6 +105,10 @@ and the window's close free them. A page with no rows gives the window one row, 
 rows has 0 pages and the redraw then draws 8 (`0x5e63c0`). Describe names that row "Empty" and marks it
 disabled, so A is denied. Every blank row of a page is marked the same way.
 
+A blank row must still be written. The redraw sets up one record on its stack before the loop
+(`0x5e63ec`..`0x5e6450`), and the loop (`0x5e65b4`..`0x5e6858`) never resets it. Left alone, a blank row
+shows the row above it, or the game's Off/On (kind 0) at the top. Describe first writes an empty action row.
+
 Shared pages (version 6): `nesting::child_of` looks up the exact (parent, row), then (parent,
 `ANY_ROW`). B goes to the row kept on the stack, as a shared page has no row of its own.
 

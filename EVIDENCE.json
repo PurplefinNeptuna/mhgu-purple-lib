@@ -674,5 +674,28 @@
     "with_tester": "Purple-lib Tester r23's records through this core on the host: 302 pages taken, 16 in the list, 2 left out (SecondShared, TooDeep), 412 help topics, 305 page help topics, all 15 self-checks passed.",
     "string_lifetime": "Read in the pinned main: 0x56e808 and 0x56fac8 reach 0x547564, whose holder setters (0xa55228, 0xa562fc, 0xa3f740, 0xa40f88) parse the string into glyph nodes and keep no pointer. The button guide 0x644c34 keeps its label pointer.",
     "runtime_test": "NOT RUN"
+  },
+  "runtime_r42_recomp_2026_12_20": {
+    "emulator": "MHGURecomp",
+    "with": "Purple-lib Tester r23",
+    "log_copy": "work/purple-lib-limits/runs/r42-recomp-2026-12-20.txt",
+    "log": [
+      "[purple-lib-tester] self-checks: 15 passed, 0 failed, 0 not run yet",
+      "[purple-lib] 262156 bytes of memory for the open pages' rows",
+      "[purple-lib-tester] opened the list: 65535 rows"
+    ],
+    "user": [
+      "no pause, good",
+      "pressing entry 4 row 4 in test 7 broke the row??"
+    ],
+    "finding": "Blank rows showed the game's gray Off and On: the redraw reuses one record for all rows and Purple-lib left a blank row's record unwritten. r43 writes it. r40 has the same fault.",
+    "accepted": "Not accepted as a build."
+  },
+  "static_r43": {
+    "date": "2026-12-20",
+    "nro_sha256": "fc5c3134481af8757cb72f8925058552550148e18d723732c2ae0404409427a6",
+    "core_host_tests": 69,
+    "verify": "48 game windows and 16 vtable slots against the pinned main, imports, exports, C++ example, GE audit, payload inventory",
+    "runtime_test": "NOT RUN"
   }
 }

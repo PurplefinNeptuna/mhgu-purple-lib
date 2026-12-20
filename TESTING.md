@@ -1,12 +1,12 @@
-# Testing Purple-lib r42
+# Testing Purple-lib r43
 
-r42 takes longer pages, more pages and more help topics. It counts a page's rows each time the page
+r43 takes longer pages, more pages and more help topics. It counts a page's rows each time the page
 opens, and lets many rows open one shared page. Purple-lib Tester r23 uses all of it and checks most of
 it by itself: install both and follow its [TESTING.md](../purple-lib-tester/TESTING.md).
 
 ## Steps
 
-1. Install Purple-lib r42 and Purple-lib Tester r23 beside your usual Mod Options mods.
+1. Install Purple-lib r43 and Purple-lib Tester r23 beside your usual Mod Options mods.
 2. Follow the tester's steps on MHGURecomp.
 3. Open Mod Options and change one row on another mod's page. It works as before.
 
@@ -18,7 +18,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r42 loaded: 16 hooks; API version 6` | Every hook installed and the window copy built |
+| `r43 loaded: 16 hooks; API version 6` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
 | `help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 2 while Mod Options is open` | The help bar's text was found, in help bar class BAR; its own AutoWrap and AutoScale, and what Purple-lib sets |
 | `help bar text not found (step N, help bar vtable 0x...); its wrapping is left as the game's` | The lookup stopped at step N (1 the help bar or its class, 2 its GUI, 3 the instance, 4 the part, 5 not a text class): send the log |
