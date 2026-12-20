@@ -12,7 +12,7 @@ CONFIG=json.loads((MOD/'build.local.json').read_text()) if (MOD/'build.local.jso
 for key in ('rust_bin','cargo_home','cargo_forge','devkitarm','inputs','python'):
     if key in CONFIG and not Path(CONFIG[key]).is_absolute():
         CONFIG[key]=str(MOD/CONFIG[key])
-VERSION='r41'
+VERSION='r42'
 BUILD_ROOT=ROOT/('build/purple-lib/candidates/'+VERSION)
 WORK_ROOT=ROOT/('work/purple-lib/candidates/'+VERSION)
 CARGO_TARGET=ROOT/'work/purple-lib/cargo-target'
