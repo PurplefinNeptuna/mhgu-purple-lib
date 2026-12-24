@@ -90,9 +90,11 @@ Category 0 is refused: its page view (mode 2) also sets a per-topic picture from
 longer) stay valid. Page text uses `\r\n`, five lines at most. A screen holds 255 topics with the
 game's (`help::MAX_TOPICS`, the most the game's count byte holds; cUIOHelp reads it with `ldrb` and
 compares unsigned, `0x5ab550`, `0x5abb04`, `0x5abbd0`, `0x5abcdc`): past that the later-registered
-topics are left out and logged. The game pages the grid by the count alone: Village/Hub with 211
-topics showed 27 pages and a page help with 202 showed 26, each titled to the last (MHGURecomp). A
-full 255 is unseen.
+topics are omitted. Check the install result before relying on an overflow log.
+The MHGURecomp screenshots described in EVIDENCE.json show last pages 27 and 26, both ending at Extra topic 200.
+Category 18 has 10 native plus 201 added topics. The tester's second set has two ordinary plus 200 extra topics.
+See Purple-lib Tester commit 48e624c, src/lib.rs. The 206 set topics logged across all sets are not one grid's count.
+The full 255 remains unobserved in that test.
 
 The five-line convention is a layout constraint. Registration checks page counts and pointers.
 In src/help.rs, the native grid and page draws run first. Rewrite only visible added panels and clamp the page index.
