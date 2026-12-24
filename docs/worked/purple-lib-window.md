@@ -16,13 +16,13 @@ template lacked: `vpush` of d registers (`vpush {d8}` at `0x66f0a8`), data proce
 
 | Offset | Function | Detour |
 | --- | --- | --- |
-| `0x792490` / `0x6786d0` | Lobby / quest slot 0xb0, "has a submenu" (menu, top index) | For index 14 (lobby) / 10 (quest): `0x670098(menu, 2, 1)` and return 1, when the submenu row and help arrays (+0xb4, +0xcc) hold 2 |
-| `0x7918d8` / `0x6793d0` | Lobby / quest slot 0x9c, submenu fill | Row 0 = the top list's Options row (enabled byte, text, help entry bytes +4..+12); row 1 = {1, "Mod Options"}, help flag 0xff |
-| `0x66fd7c` | Slot 0x8c, submenu help line | At level 1 on row 1: "Change the settings of your installed mods." through `0x65e5bc(4,0,1,14,0,1,text)` |
-| `0x674da0` | Options page runner, both menus | At step +0x58 == 0: object 31's vtable = the copy for row 1, ForGame's for row 0; on a nonzero return, ForGame's back |
+| `0x792490` / `0x6786d0` | Lobby / quest slot 0xb0, "has a submenu" (menu, top index) | If the original says no and no outside move applies, for index 14 (lobby) / 10 (quest): `0x670098(menu, 2, 1)` and return 1, when the submenu row and help arrays (+0xb4, +0xcc) hold 2 |
+| `0x7918d8` / `0x6793d0` | Lobby / quest slot 0x9c, submenu fill | Row 0 = the top list's Options row (enabled byte, text, help entry bytes +4..+12); row 1 = {window::available(), "Mod Options"}, help flag 0xff |
+| `0x66fd7c` | Slot 0x8c, submenu help line | At level 1 on row 1: localized MOD_OPTIONS_HELP or NO_MOD_OPTIONS_HELP through `0x65e5bc(4,0,1,14,0,1,text)` |
+| `0x674da0` | Options page runner, both menus | At step +0x58 == 0: object 31's vtable = the copy for an active Mod Options choice, ForGame's otherwise. Leave unknown vtables alone; on a nonzero return, ForGame's back |
 | `0x674e7c` | Options close helper (forced close) | ForGame's vtable back |
-| `0x5ab7c0` | cUIOHelp topic grid fill (help) | Added topics on the grid page get their titles (the mod's `title`): panel slot j shows topic page x (columns x rows) + j; text through `0x56e808(panel, +0x50, +0x8c, title)`, skipping hidden panels (+0x88 = 2) |
-| `0x5ababc` | cUIOHelp page view draw, mode 1 (help) | On an added topic: `title` into instance 0x11 part 2, `page(+0xb0)` into instance 0x14 (`0x56fac8`) |
+| `0x5ab7c0` | cUIOHelp topic grid fill (help) | Within the first eight panels, added topics on the grid page get their titles (the mod's `title`): panel slot j shows topic page x (columns x rows) + j; text through `0x56e808(panel, +0x50, +0x8c, title)`, skipping hidden panels (+0x88 = 2) |
+| `0x5ababc` | cUIOHelp page view draw, mode 1 (help) | On an added topic: `title` into instance 0x11 part 2, `page(min(+0xb0, page_count − 1))` into instance 0x14 (`0x56fac8`) |
 | `0xbaade4` | `sPad::move` (pad), called only from `sFestaPad::move` `0x3ddf1c` before it builds the gameplay and menu views | While a mod holds the input (`core/src/hold.rs`): zeroes the 66 input bytes from +400 of the nine `sPad::Pad` records (`PAD_*`), as WishFinder's welcome window does; WishFinder hooks it too |
 | `0x3ddf1c` | `sFestaPad::move` (pad): `sPad::move`, then `0x3de064` builds the gameplay view +0x6b98 and the menu view +0x6bf0 (cur, prev, pressed, released from +4, from what the view's translator returns for the pad's +0x1d0), then the menu view's D-pad repeat +0x6c34 and stick repeat +0x6c3c | While the hold blocks: in both views cur and pressed = 0, released = prev; both repeats = 0 |
 | `0x792728` | Town avatar controls (avatar): read the menu view's pressed word for X, Y, (+) and (−) | While the hold blocks: the menu view's four words are 0 during the call and put back after |
@@ -70,7 +70,7 @@ The Charge Blade to 4G plugins do so in `forge_onInit`, and they load before Pur
 The copy's update calls ForGame's own `0x5e7000` directly, which runs the base update while byte
 +0x85 is 0. Then `build` copies the 0xa4-byte vtable with its two header words into plugin
 memory and replaces slots 0x4c (update, for disabled rows), 0x60 (row count), 0x64 (title), 0x68 (describe row), 0x6c (get), 0x74
-(set), 0x90 (base redraw `0x5e635c`, then the row's help line) and 0x94 (per frame: B back to the
+(set), 0x84 (state change), 0x90 (base redraw `0x5e635c`, then the row's help line) and 0x94 (per frame: B back to the
 list, the cancel snapshot and the hold). The
 shared base update `0x5e5840` drives input: rows 8 a page, A to edit, Left/Right call slot 0x74
 at once, A keeps, B restores the value from when A was pressed, B in browsing sets +0x80 = 2 and
@@ -80,7 +80,7 @@ help's page view does not (seen on Eden and MHGURecomp).
 The window opens on the list (`navigation`'s stack empty): slot 0x60 gives the number of top pages on show, 0x64
 "Mod Options" (`text::MOD_OPTIONS`), 0x68 a row named by the set's `title` and shaped as an
 action row, 0x90 the submenu's help line (`MOD_OPTIONS_HELP`). A on a list row reaches slot 0x84
-as an action row does; it leaves editing, puts that set on the stack (`navigation::enter`), sizes
+as an action row does; it leaves editing, puts that set on the stack (`navigation::open`), sizes
 the cursor to the set's rows (`0x54ee34(+0x4c, rows, 3)`), puts page +0x5c and row +0x59 at 0 and sets the dirty bit.
 B while browsing plays the cancel tone and stores state 8 and +0x80 = 2 (`0x5e5eb8`..`0x5e5ed0`),
 then the base update still runs the redraw and slot 0x94; the runner closes when +0x80 is not 1
@@ -92,7 +92,7 @@ the list on its own row, a child page to its parent with the cursor on the page 
 Pages inside pages (`navigation.rs`, `core/src/stack.rs`, version 5): the stack holds up to
 `nesting::MAX_DEPTH` (16) pages, the one on screen last. Each has its registry index, the row it
 opened from and its rows' shapes. An index is written before the depth grows to cover it,
-so other threads read a whole stack. A on a `ROW_PAGE` row reaches slot 0x84 in state 2 as an
+so readers see initialized entries. Separate queries can span a navigation change. A on a `ROW_PAGE` row reaches slot 0x84 in state 2 as an
 action row does; the copy leaves editing, pushes the row's child (`registry::child_of`) and shows
 its rows from (0, 0) through the same `show` as list -> set. A page row whose child was left out at
 the check is drawn blank and does nothing. Page rows have no value (`Shape::no_value`), so
@@ -100,7 +100,7 @@ describe, get, set and the hold treat them as action rows, and the popup rows ne
 
 Rows as a page opens (version 6): `navigation::open` is the one way to open a page. It asks `rows`, or
 takes `row_count`, then `stack::check` reads every row once and keeps one packed shape a row (4 bytes,
-one exact allocation, 0 for a malformed row). Nothing else counts rows, so an open page cannot change size. `back`
+one exact allocation, 0 for a malformed row). The count stays fixed until close. Excess counts or reservation failure give an empty page. `back`
 and the window's close free them. A page with no rows gives the window one row, because a window of 0
 rows has 0 pages and the redraw then draws 8 (`0x5e63c0`). Describe names that row "Empty" and marks it
 disabled, so A is denied. Every blank row of a page is marked the same way.
@@ -113,15 +113,15 @@ Shared pages (version 6): `nesting::child_of` looks up the exact (parent, row), 
 `ANY_ROW`). B goes to the row kept on the stack, as a shared page has no row of its own.
 
 In a set the slots call the set on screen (`registry`): 0x60 its rows on the stack, 0x64 `title`, 0x68 `row`
-(left blank when the row's shape, its kind, value count and wrap, differs from the check as
-the page opened), 0x6c `get` (clamped below the value count), 0x74 `set` (marks the set changed), 0x90 the
+(blank when kind, value count, wrap or list mode differs from the check as
+the page opened), 0x6c `get` (out-of-range values become zero), 0x74 `set` (marks the set changed), 0x90 the
 row's `help`. When the window closes, `forge_onUpdate` calls `closed` for every set changed while
-it was open.
+it was open, if the close event arrives. The 64-entry ring drops and counts the newest event on overflow.
 
 Every row is record kind 8: the value shows as `label[value]` from the record (+0xe count, +0x10
 sixteen `char*`); the redraw draws it only for value <= 15 (`0x5e673c`). A labels row of up to 16
-labels gives the window its labels, min 0, max count - 1 and the wrap byte from its flag. A
-numbers or text row, or a labels row of more than 16 labels (`core/src/values.rs`), is shown as three labels {previous, current, next} written into
+labels outside popup rows 22–24 gives the window its labels, min 0, max count - 1 and the wrap byte from its flag. A
+numbers or text row, or a labels row with over 16 labels or at a popup position (`core/src/values.rs`), is shown as three labels {previous, current, next} written into
 `rows::TEXTS` (8 page rows x 3 x 64 bytes), get is always 1, and slot 0x74's 0 and 2 step the
 mod's value back and forward; Purple-lib wraps it, and at a real end of a row that stops min or
 max is 1, so the window hides that arrow and refuses the step (`0x5e5e04`..`0x5e6140`). The
@@ -143,11 +143,11 @@ ForGame (`0x5e69cc`). The copy's slot 0x84 sees state 2 on an action row and lea
 `forge_onUpdate`, which calls the set's `action`. get and set are never called for action rows.
 
 Picker lists (`picker.rs`, version 5): A on a set row with `ROW_LIST` (labels and text rows;
-`Shape::list`, bit 19 of the packed shape) reaches slot 0x84 in state 2 as an action row does. The
-copy leaves editing the same way, stores the row in `PICK` and shows the row's value count, the
+`Shape::list`, bit 20, with wrapping at bit 19 of the packed shape) reaches slot 0x84 in state 2 as an action row does. The
+copy leaves editing the same way, stores the row plus one in `PICK` and shows the row's value count, the
 cursor on the current value (`pages::list_position`). While `PICK` is set, slots 0x60, 0x64, 0x68
 and 0x90 give the value count, the row's name, one action-shaped row per value (named by
-`value_text` into `TEXTS` slot 0) and a help line; get answers 0 and set does nothing. The help line
+`rows::value_text` into `TEXTS` slot 0) and a help line; get answers 0 and set does nothing. The help line
 is the set's `value_help` for the cursor's value, copied into one 256-byte buffer (`picker::LINE`), or the row's `help` when there is none, or an empty line when the row
 has none either. The base redraw leaves the bar as it was, so a page row with no `help` also writes
 an empty line; without it the previous row's line stays. The base update sets the dirty
@@ -157,7 +157,7 @@ so the value follows the cursor; `open` keeps the value from before in `ORIGINAL
 value reaches slot 0x84 again: `follow` runs once more, then the set comes back on that
 row. B gives state 8 and +0x80 = 2 as in a set, and slot 0x94 sets `ORIGINAL` again when it differs
 (`picker::cancel`) and goes back to the set instead.
-`CURSOR`, `BEFORE`, the guide and the help button are left alone while `PICK` is set, and
+While `PICK` is set, slot 0x94 skips `CURSOR`, `BEFORE` and help input, and removes the guide entry.
 `prepare` and `restore` clear it. The window never confirms an edit there, so the popup rows
 never open a game popup.
 
@@ -170,32 +170,32 @@ disabled color, through the `Color` setter. Each part's color is saved before th
 and put back when its row is enabled again, and at the window's open and close. Slot 0x4c wraps
 ForGame's update `0x5e7000`: while browsing a page with A pressed on a disabled row, it plays tone
 3 and clears A in the menu pressed word for the call, then puts it back. So the base update plays
-no tone 1 and never edits; Up, Down and B work as usual.
+The check uses the cursor before update. Simultaneous A and movement test the row being left.
 
 Shown and row (`window.rs`): `prepare` sets `OPEN` and shows the list when it puts the copy on
 the window and `restore` clears it, on the runner's close and the forced close alike; slot 0x94 writes the cursor's
-set row into `CURSOR` every update. `purplelib_options_shown(options)` is `OPEN` and the page on
+set row into `CURSOR` outside the picker. `purplelib_options_shown(options)` is `OPEN` and the page on
 screen, the top of the stack, being the one registered with `options` (the caller's record address, the set's registry
-key); `purplelib_options_row` adds `CURSOR`, else -1. `purplelib_help_shown(options)` (version 4)
+key). `purplelib_options_row` returns the set row or -1 for an empty or hidden page. `purplelib_help_shown(options)` (version 4)
 is `help::help_set()`, the set whose own help `open_set_help` opened (`SET_OPEN`, registry index
 + 1), being that set; `set_help_closed` clears it in the update after the help closes, so it is
 at most one update late. `options_shown` stays true under the help. Atomics only, any thread.
 
 Input hold (`core/src/hold.rs`, `src/input.rs`): each `purplelib_hold_input` call keeps the block
-for 10 pad updates; after the calls stop it lasts until every button is up in Forge's input
-(`forge::input`, which reads `nn::hid` itself) or 180 pad updates. Forge's ImGui reads that same
+for 10 pad updates. Then it waits for release of the monitored buttons in Forge's input
+(`forge::input`, which reads `nn::hid` itself), releasing at the latest on the 180th additional update. Forge's ImGui reads that same
 input, so the mod's window keeps it.
 Emptying the pad records is not enough on MHGURecomp 0.17 with `[Actions] Enable=1` (its default):
 its game actions replace the answers of the translators `0x3de4b0` (gameplay) and `0x3de4f8` (menu)
-with the buttons of its own active bindings, ORs a virtual bit 0x8000 into the gameplay word when the
-weapon R-action is split from Dash, and writes its town actions into the menu view's words around
+with the buttons of its own active bindings, add virtual bit 0x8000 to the hunt word when the split
+weapon R-action is active, and write town actions into the menu view's words around
 `0x792728` (`runtime/hle/input_view.c`). Its hooks there are outer layers, run in front of any
 plugin's hook whatever the install order, so Purple-lib's hooks after them see what it wrote. The
 pad records still need emptying: the sticks are read from them.
 
-Button guide: while a set with its own help is on screen, slot 0x94 keeps one extra guide entry,
-{(−) or (+), "Mod Help"} in the game's language (`core/src/text.rs`), through
-`window::guide_sync`: WishFinder's method. The guide is UI object 5 of manager
+Button guide: outside the picker, a set with help requests a free guide entry through slot 0x94.
+The pair is {(−) or (+), "Mod Help"} in the game's language (`core/src/text.rs`), through
+`guide::guide_sync`. If all four slots are taken, the entry is omitted. The guide is UI object 5 of manager
 `0x55d2b4(*0x1899458, 0)`, with four extras at +0x228 {icon, label}. `0x65e8cc` adds one and
 lays the guide out again, and does nothing when the pair is already there. An unwanted
 Purple-lib entry, matched by label address, is freed by hand and the guide laid out with its
@@ -209,11 +209,11 @@ French, Spanish, German, Italian, Traditional and Simplified Chinese and Korean,
 Korean: the game has no Korean language. A Korean patch (MHGU-Korean 1.0.5) replaces the English
 text, so the session byte reads English. `registry::check_korean`, from `forge_onUpdate` before the
 first `freeze`, reads the item text table at cell `0x18583ac` (`rGUIMessage`: count `+0x88`, `char*`
-array `+0x98`, as `0xb84114`) and looks for a Hangul syllable in string 2 (`text::korean_patch`):
+array `+0x98`, as `0xb84114`) and checks up to 64 bytes of string 2 for Hangul (`text::korean_patch`):
 1.4.0 has "Book of Combos 1", the patch "조합서① 입문편" (itemData_eng: 0 of 5982 Hangul strings
 in 1.4.0, 5979 under the patch). Cell 0 means not loaded: it asks again next update; the first
 other answer is final and logged. On Eden and MHGURecomp the cell is still 0 at the first update, so
-the decision comes after `freeze` and the mods' first calls (the row shapes) get English. The cell's one store is `0x193680` in the item setup `0x19355c`,
+the decision can follow `freeze`. Fixed rows can first see English. Dynamic rows are checked on open. The known direct store is `0x193680` in the item setup `0x19355c`,
 boot state 7 (`0xb450`, from `0xab58`). Then `language()` gives `text::KOREAN` (6) where the byte
 means English, to Purple-lib's text and to the mods' callbacks; the game itself sends byte 6 to its
 English case (`0x37a2e4`). The patch's own plugin exports only the standard `forge_*` names, so no
@@ -231,12 +231,12 @@ Help bar wrapping (`wrap.rs`, `core/src/wrap.rs`): the help bar is UI object 4 o
 `GUIDE_CELL`, a `cUIOUnderExpWindow` (vtable `0x1777b48`) or its one subclass `cUIOKaiwaExpWindow`
 (`0x1777bc0`). Each class's set-text slot 0x64 writes through `0x56e808`: the base `0x642b6c` as
 instance 1, part 13, the subclass `0x6431bc` as instance 9, part 1. The setter's lookup `0x547564`
-takes the instance from GUI +0xf8 (below the count at +0x298) and the part from the instance's
+takes the instance from GUI +0xf8 (below the count at +0x298). Use a recognized text instance directly, otherwise take the part from the instance's
 objects at +0xd8. In the Options window object 4 is the subclass. The lookup accepts a holder by its
 DTI (slot 0x14), so only those exact classes, never a subclass. `prepare` follows that path and, only
 when the holder's vtable is `cGUIObjMessage` (`0x178fdc8`), `cGUIObjText` (`0x178fe58`),
 `cGUIInstMessage` (`0x178f7ac`) or `cGUIInstText` (`0x178f848`), saves its AutoWrap (DTI getter) and sets it to `WRAP_ON`, 2, through the DTI setter,
-which only stores the 2-bit field; `restore` puts the saved value back. The game's own AutoWrap is 0
+which only stores the 2-bit field. `restore` checks the saved address for a supported vtable before restoring. The observed AutoWrap is 0
 and AutoScale 1 (squeeze). A long line wraps at the box's width, about 65 characters on MHGURecomp and
 Eden: AutoWrap 1 breaks mid-word, 2 at a space (the two hosts pick different spaces). The box holds 3
 rows; a 4th draws outside it, and nothing squeezes the rows vertically.
