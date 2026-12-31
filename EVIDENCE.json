@@ -737,5 +737,25 @@
     ],
     "count": "the warning appears 7 times",
     "finding": "Definitive Edition 6.3.0 gives the Options window its own vtable at 0x5e6f3c. r43 took only the game's or its own, so Mod Options opened the game's Options. 6.3.1 changes the game's vtable in place instead."
+  },
+  "static_r45": {
+    "date": "2026-12-31",
+    "nro_sha256": "c0346751a1b4b6e573b4e4c57b318e627ca19492cb586190e8296fb1b8c501ce",
+    "verify": "49 game windows and 16 vtable slots against the pinned main, imports, exports, C++ example, GE audit, payload inventory",
+    "arm": "tests/submenu_y.py: 4 cases on the built detour"
+  },
+  "runtime_r45_recomp_2027_01_01": {
+    "date": "2027-01-01",
+    "emulator": "MHGURecomp",
+    "log_copy": "work/purple-lib/runs/r45-recomp-2027-01-01.txt",
+    "log": [
+      "[purple-lib] r45 loaded: 17 hooks; API version 6",
+      "mhgu-de: options: Quest End Skip row added"
+    ],
+    "user": "\"ok, its working\"",
+    "nro_sha256": "c0346751a1b4b6e573b4e4c57b318e627ca19492cb586190e8296fb1b8c501ce",
+    "with": "Purple-lib Tester, Definitive Edition",
+    "accepted": "Gameplay-accepted on MHGURecomp.",
+    "not_covered": "The log has no \"options vtable copy\" line, so no mod gave the Options window its own vtable in this run."
   }
 }
