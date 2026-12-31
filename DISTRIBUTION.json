@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "PUBLISHED",
-  "reason": "Pages of up to 65,535 rows, more pages and help topics, rows counted when a page opens, and one page shared by many rows; blank rows show nothing",
+  "status": "DEVELOPMENT",
+  "reason": "Mod Options opens whichever vtable another mod gave the game's Options window, and puts that one back; start-up no longer compares the Options vtable entries.",
   "publication": {
-    "published": true,
-    "url": "https://github.com/PurplefinNeptuna/mhgu-purple-lib/releases/tag/r43",
-    "date": "2026-12-20"
+    "published": false,
+    "url": null,
+    "date": null
   },
   "runtime_platform": "switch",
-  "version": "r43",
+  "version": "r44",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r43.zip",
-  "runtime_test": "r43 works on MHGURecomp and Eden. See EVIDENCE.json.",
+  "archive": "purple-lib-r44-candidate.zip",
+  "runtime_test": "r44 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -98,7 +98,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r43.zip": {
+    "purple-lib-api-r44.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -197,7 +197,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r43: 69 host tests, verify.py (48 game windows) and packaging pass.",
+    "static_summary": "r44: not built yet.",
     "manual_summary": "r43 works on MHGURecomp (\"yes all working\") and Eden (\"all working now in eden\") with Purple-lib Tester r23. r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
@@ -209,16 +209,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r43/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": "fc5c3134481af8757cb72f8925058552550148e18d723732c2ae0404409427a6"
+      "source": "build/purple-lib/candidates/r44/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r43/package/manifest.json",
-      "sha256": "3773f38bc064e391e00efc88cfc06092e203262e227b5284c97004b014086eda"
+      "source": "build/purple-lib/candidates/r44/package/manifest.json",
+      "sha256": ""
     }
   },
-  "approval": {
-    "date": "2026-12-20",
-    "basis": "The user accepted r43 on MHGURecomp (\"yes all working\") and Eden (\"all working now in eden\"), and approved the release (\"yes, release, dont forget the mdbook, also github release\"). Installed NRO sha256 fc5c3134481af8757cb72f8925058552550148e18d723732c2ae0404409427a6."
-  }
+  "candidate": "build/purple-lib/candidates/r44/delivery",
+  "candidate_builder": "scripts/build.py"
 }
