@@ -26,6 +26,7 @@ WINDOWS = [
     (0x66ed24, 'hook: start menu base update (menu), slot 0x24: in state +0x38 = 2 it always calls slot 0x64',
      'MENU_BASE_UPDATE'),
     (0x66f0a8, 'hook: start menu update (menu, opening), slot 0x64 of both menus', 'MENU_UPDATE'),
+    (0x62cb68, 'hook: start menu submenu y setter (submenu object, y in s0), called only by 0x66f0a8', 'SUBMENU_Y'),
     (0x5e635c, 'call: cUIOOptionWindowBase redraw (window)'),
     (0x5e5840, 'check: cUIOOptionWindowBase update, which ForGame update 0x5e7000 tail-calls'),
     (0x54ee34, 'call: cursor length (cursor, count, page mode)'),

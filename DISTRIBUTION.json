@@ -197,7 +197,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r45: not built yet.",
+    "static_summary": "r45: host tests, 49 game windows, 16 vtable slots and the native audit pass. The built submenu y detour passes 4 emulated cases.",
     "manual_summary": "r43 works on MHGURecomp (\"yes all working\") and Eden (\"all working now in eden\") with Purple-lib Tester r23. r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [

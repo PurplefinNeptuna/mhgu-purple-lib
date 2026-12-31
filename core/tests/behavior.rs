@@ -13,7 +13,7 @@ fn word(window: &[u8; 64], index: usize) -> u32 {
 fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
     let targets = [
         0x792490, 0x6786d0, 0x7918d8, 0x6793d0, 0x66fd7c, 0x674da0, 0x674e7c, 0x5ab7c0, 0x5ababc, 0x5aa968, 0xbaade4,
-        0x3ddf1c, 0x792728, 0x66f868, 0x66ed24, 0x66f0a8,
+        0x3ddf1c, 0x792728, 0x66f868, 0x66ed24, 0x66f0a8, 0x62cb68,
     ];
     assert_eq!(
         SIGNATURES[..HOOK_COUNT].iter().map(|w| w.0).collect::<Vec<_>>(),
@@ -50,6 +50,14 @@ fn the_signature_table_starts_with_the_hook_targets_in_index_order() {
         assert!(SIGNATURES.iter().any(|w| w.0 == called), "{called:#x} unchecked");
     }
     assert_eq!(SIGNATURES.last().unwrap().0, 0x172e52c, "build note last");
+}
+
+#[test]
+fn a_submenu_sits_on_an_even_line() {
+    // Options is at 317 in the village and hub; 1080p draws a line as 1.5 pixels.
+    for (y, even) in [(317.0f32, 316.0f32), (316.0, 316.0), (316.5, 316.0), (0.0, 0.0), (-3.0, -4.0)] {
+        assert_eq!(f32::from_bits(even_line(y.to_bits())), even, "{y}");
+    }
 }
 
 #[test]

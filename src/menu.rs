@@ -209,6 +209,20 @@ pub extern "C" fn menu_update(menu: u32, opening: u32) -> u32 {
     call_original!(MENU_UPDATE, fn(u32, u32) -> u32, menu, opening)
 }
 
+core::arch::global_asm!(include_str!("submenu_y.S"), options(raw));
+core::arch::global_asm!(".hidden submenu_y_tap\n.hidden submenu_y");
+unsafe extern "C" {
+    pub fn submenu_y_tap();
+}
+
+/// The y a submenu is about to get, as float bits, for `submenu_y.S`: the y to use in the low word and the original
+/// setter in the high one.
+#[unsafe(no_mangle)]
+extern "C" fn submenu_y(y: u32) -> u64 {
+    let y = if ACTIVE.load(Ordering::Acquire) { even_line(y) } else { y };
+    u64::from(original(SUBMENU_Y)) << 32 | u64::from(y)
+}
+
 /// The start menu's forced close of the Options page.
 pub extern "C" fn options_close(menu: u32) {
     call_original!(OPTIONS_CLOSE, fn(u32), menu);

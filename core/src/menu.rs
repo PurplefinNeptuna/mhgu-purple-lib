@@ -47,6 +47,12 @@ pub const MENU_SLOTS: [(u32, u32, u32); 4] = [
 pub const SESSION_CELL: u32 = 0x188ca48;
 pub const SESSION_LANGUAGE: u32 = 0xa5;
 
+/// The even layout line at or above a submenu's y, both as float bits. At 1080p an odd line starts on half a pixel,
+/// where the frame's border changes color partway across.
+pub fn even_line(y: u32) -> u32 {
+    ((f32::from_bits(y) as i32 & !1) as f32).to_bits()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Menu {
     Lobby = 0,

@@ -9,3 +9,5 @@ list against every copy of it. `core/tests/examples.rs` runs the Rust example th
 real record checks and a table built as Purple-lib builds its own. `scripts/verify.py` then checks the staged NRO: every signature
 window against the pinned NSO (in game only the hook sites' 8 bytes and the build ID), imports, exports, text relocations and GE-affecting instructions. Neither run touches
 a game, so runtime behavior stays separate evidence.
+
+`submenu_y.py` runs the built submenu y detour in Unicorn: the y the original gets, and the registers it must keep.

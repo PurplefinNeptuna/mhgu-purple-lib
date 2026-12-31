@@ -93,6 +93,7 @@ pub extern "C" fn forge_onInit() {
     detours[TOP_INPUT] = menu::top_input as *const () as u32;
     detours[MENU_BASE_UPDATE] = menu::menu_base_update as *const () as u32;
     detours[MENU_UPDATE] = menu::menu_update as *const () as u32;
+    detours[SUBMENU_Y] = menu::submenu_y_tap as *const () as u32;
     // The window copy first: without it no hook goes in.
     match window::build().and_then(|()| hooks::install(base, &detours)) {
         Ok(()) => {

@@ -4,7 +4,7 @@ Worked example from `mods/purple-lib/`. Game facts it rests on are in `mhgu-unde
 
 ## Hooks
 
-Sixteen Forge entry hooks. The submenu hooks act once the window copy is built. Mod Options is
+Seventeen Forge entry hooks. The submenu hooks act once the window copy is built. Mod Options is
 enabled only while some mod's set passed the check, and grayed otherwise (fill writes its enabled
 byte; the help reader writes `text::NO_MOD_OPTIONS_HELP`). The help hooks act for added topics.
 Otherwise each passes straight through. Each runs the original once with its own arguments and only reads or
@@ -29,6 +29,7 @@ template lacked: `vpush` of d registers (`vpush {d8}` at `0x66f0a8`), data proce
 | `0x66f868` | Top list input (menu), level 0 of both menus: moves the top cursor; on A stores +0x4c and asks slot 0xb0 | Decides whether this A counts as outside (below): the sizer then leaves Options without a submenu, and the runner opens ForGame's window. Marks the menu when the call changed the page |
 | `0x66ed24` | Start menu base update (menu), slot 0x24; the lobby's slot 0x24 `0x78f38c` calls it | Notes the state +0x38 before and after, and the top cursor place at entry. Open (2) on both sides with no start menu update inside means another plugin's slot 0x64 handled the update alone: the menu is marked |
 | `0x66f0a8` | Start menu update (menu, opening), slot 0x64 | Marks that it ran inside the base update of that menu, whoever called it. Marks the menu when the top cursor place differs from the one at the base update's entry |
+| `0x62cb68` | Submenu y setter (submenu object, y in s0), called only by `0x66f0a8` | Rounds y down to an even line, so the frame starts on a whole pixel at 1080p. Covers every start menu submenu. `src/submenu_y.S` carries the float, which the soft-float plugin can't receive |
 | `0x5aa968` | cUIOHelp mode switch (help, mode, force) | Entering the page view (+0x4c = 1) on an added topic with `open`: closes the help (`0x5aaa7c(help, 0)`; the update returns right after the switch) and queues `open` for `forge_onUpdate` |
 
 Outside moves (`menu::top_input`): the Charge Blade to 4G plugins add a third top list page of their own. While it
