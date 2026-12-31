@@ -19,8 +19,8 @@ template lacked: `vpush` of d registers (`vpush {d8}` at `0x66f0a8`), data proce
 | `0x792490` / `0x6786d0` | Lobby / quest slot 0xb0, "has a submenu" (menu, top index) | If the original says no and no outside move applies, for index 14 (lobby) / 10 (quest): `0x670098(menu, 2, 1)` and return 1, when the submenu row and help arrays (+0xb4, +0xcc) hold 2 |
 | `0x7918d8` / `0x6793d0` | Lobby / quest slot 0x9c, submenu fill | Row 0 = the top list's Options row (enabled byte, text, help entry bytes +4..+12); row 1 = {window::available(), "Mod Options"}, help flag 0xff |
 | `0x66fd7c` | Slot 0x8c, submenu help line | At level 1 on row 1: localized MOD_OPTIONS_HELP or NO_MOD_OPTIONS_HELP through `0x65e5bc(4,0,1,14,0,1,text)` |
-| `0x674da0` | Options page runner, both menus | At step +0x58 == 0: object 31's vtable = the copy for an active Mod Options choice, ForGame's otherwise. Leave unknown vtables alone; on a nonzero return, ForGame's back |
-| `0x674e7c` | Options close helper (forced close) | ForGame's vtable back |
+| `0x674da0` | Options page runner, both menus | At step +0x58 == 0, for an active Mod Options choice: keep object 31's vtable, whichever it is, and put the copy on. On a nonzero return, put the kept one back |
+| `0x674e7c` | Options close helper (forced close) | The kept vtable back |
 | `0x5ab7c0` | cUIOHelp topic grid fill (help) | Within the first eight panels, added topics on the grid page get their titles (the mod's `title`): panel slot j shows topic page x (columns x rows) + j; text through `0x56e808(panel, +0x50, +0x8c, title)`, skipping hidden panels (+0x88 = 2) |
 | `0x5ababc` | cUIOHelp page view draw, mode 1 (help) | On an added topic: `title` into instance 0x11 part 2, `page(min(+0xb0, page_count − 1))` into instance 0x14 (`0x56fac8`) |
 | `0xbaade4` | `sPad::move` (pad), called only from `sFestaPad::move` `0x3ddf1c` before it builds the gameplay and menu views | While a mod holds the input (`core/src/hold.rs`): zeroes the 66 input bytes from +400 of the nine `sPad::Pad` records (`PAD_*`), as WishFinder's welcome window does; WishFinder hooks it too |
@@ -64,9 +64,10 @@ The runner has exactly two callers (`0x7904ac` lobby, `0x677f64` quest) and the 
 ## The window
 
 Object 31 of the start menu is `cUIOOptionWindowForGame` (vtable `0x1772c88`). `window::build`
-runs before any hook is installed and checks five ForGame slots: 0x14, 0x18, 0x60, 0x84 and 0x90.
-It leaves out 0x4c, the update, because a plugin may patch that slot in the game's vtable first.
-The Charge Blade to 4G plugins do so in `forge_onInit`, and they load before Purple-lib on Eden.
+runs before any hook is installed. It compares no slot: another plugin may change any of them first.
+The Charge Blade to 4G plugins patch 0x4c in `forge_onInit`, and they load before Purple-lib on Eden.
+Definitive Edition 6.3.0 gives the window a vtable of its own at `0x5e6f3c`; 6.3.1 changes ForGame's slots
+in place as the first window is made. `scripts/verify.py` checks five slots against the pinned main.
 The copy's update calls ForGame's own `0x5e7000` directly, which runs the base update while byte
 +0x85 is 0. Then `build` copies the 0xa4-byte vtable with its two header words into plugin
 memory and replaces slots 0x4c (update, for disabled rows), 0x60 (row count), 0x64 (title), 0x68 (describe row), 0x6c (get), 0x74

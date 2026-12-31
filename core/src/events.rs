@@ -6,8 +6,6 @@ use core::sync::atomic::{AtomicU32, Ordering};
 pub enum Event {
     /// The fill could not add the Options submenu: its arrays hold fewer than two rows.
     NoRoom { menu: u8, rows: u8, help: u8 },
-    /// The game's Options window had an unknown vtable; it was left as the game's.
-    Foreign { menu: u8 },
     /// Mod Options closed, by its runner (B) or the start menu's forced close.
     Closed { forced: bool },
     /// A help topic with an `open` callback was chosen; the help closed. `number` is its index
@@ -35,7 +33,6 @@ impl Event {
     pub const fn pack(self) -> [u32; 2] {
         let (kind, small, wide): (u32, u32, u32) = match self {
             Event::NoRoom { menu, rows, help } => (1, menu as u32, (rows as u32) << 8 | help as u32),
-            Event::Foreign { menu } => (2, menu as u32, 0),
             Event::Closed { forced } => (3, forced as u32, 0),
             Event::HelpOpen { number } => (4, number as u32, 0),
             Event::Action { set, row } => (5, set as u32, row as u32),
@@ -57,7 +54,6 @@ impl Event {
                 rows: (wide >> 8) as u8,
                 help: wide as u8,
             },
-            2 => Event::Foreign { menu: small as u8 },
             3 => Event::Closed { forced: small != 0 },
             4 => Event::HelpOpen { number: small },
             5 => Event::Action {

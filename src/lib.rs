@@ -93,7 +93,7 @@ pub extern "C" fn forge_onInit() {
     detours[TOP_INPUT] = menu::top_input as *const () as u32;
     detours[MENU_BASE_UPDATE] = menu::menu_base_update as *const () as u32;
     detours[MENU_UPDATE] = menu::menu_update as *const () as u32;
-    // The window copy first: a class it does not recognize leaves the game with no hook at all.
+    // The window copy first: without it no hook goes in.
     match window::build().and_then(|()| hooks::install(base, &detours)) {
         Ok(()) => {
             ACTIVE.store(true, Ordering::Release);
@@ -233,10 +233,6 @@ pub extern "C" fn forge_onUpdate(_delta: f32) {
         match event {
             Event::NoRoom { menu, rows, help } => log::warn!(
                 "{TAG} Options submenu not added ({} start menu): {rows} rows and {help} help entries, 2 needed",
-                menu_name(menu)
-            ),
-            Event::Foreign { menu } => log::warn!(
-                "{TAG} the Options window ({} start menu) has an unknown vtable; left as the game's",
                 menu_name(menu)
             ),
             Event::Closed { .. } => window::notify_closed(),

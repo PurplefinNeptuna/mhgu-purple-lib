@@ -30,6 +30,7 @@ struct Table(UnsafeCell<[u32; WORDS]>);
 unsafe impl Sync for Table {}
 static TABLE: Table = Table(UnsafeCell::new([0; WORDS]));
 static READY: AtomicBool = AtomicBool::new(false);
+static SWAP: Swap = Swap::new();
 
 /// The window is open with the copy (from `prepare` for Mod Options to `restore`), and the cursor's
 /// set row there, from `v_frame`: what `purplelib_options_shown` and `purplelib_options_row` answer,
@@ -44,17 +45,12 @@ fn forgame() -> u32 {
     base() + FORGAME_VTABLE
 }
 
-/// Copy ForGame's vtable once its identifying slots match, and point the replaced slots at ours.
+/// Copy ForGame's vtable and point the replaced slots at ours. Its other slots are taken as they are,
+/// another plugin's included.
 pub fn build() -> Result<(), &'static str> {
     let source = forgame() - (VTABLE_HEADER_WORDS * 4) as u32;
     if !readable(source, (WORDS * 4) as u32) {
         return Err("Inactive: Options window vtable unreadable");
-    }
-    if FORGAME_SLOTS
-        .iter()
-        .any(|&(slot, offset)| word(forgame() + slot) != base() + offset)
-    {
-        return Err("Inactive: Options window vtable differs");
     }
     // SAFETY: called before any hook is installed, so nothing reads the table during this write.
     let table = unsafe { &mut *TABLE.0.get() };
@@ -92,7 +88,7 @@ pub fn available() -> bool {
     ready() && registry::shown_sets() > 0
 }
 
-/// The start menu's Options window, when its vtable is ForGame's or our copy.
+/// The start menu's Options window: object 31 is one by its place, whichever vtable it has.
 fn window(menu: u32) -> Option<u32> {
     let objects = word(menu + MENU_OBJECTS);
     let window = if objects == 0 {
@@ -100,40 +96,37 @@ fn window(menu: u32) -> Option<u32> {
     } else {
         word(objects + OPTION_WINDOW * 4)
     };
-    (window != 0 && [forgame(), ours()].contains(&word(window))).then_some(window)
+    (window != 0).then_some(window)
 }
 
-/// Before the runner opens the window: the copy for Mod Options, ForGame's for the game's
-/// Options. False when the window is missing or has a vtable this plugin does not know.
-pub fn prepare(menu: u32, mods: bool) -> bool {
-    let Some(window) = window(menu) else { return false };
-    if mods && available() {
+/// Before the runner opens the window: the copy for Mod Options. The game's Options keep the vtable
+/// the window has, which another plugin may have replaced.
+pub fn prepare(menu: u32, mods: bool) {
+    if !mods || !available() {
+        restore(menu);
+    } else if let Some(window) = window(menu) {
         navigation::reset();
         picker::reset();
         rows::clear_changed();
         CURSOR.store(0, Ordering::Relaxed);
         disabled::restore();
+        SWAP.on(word(window), ours());
         write_word(window, ours());
         OPEN.store(true, Ordering::Release);
         crate::wrap::enable();
-    } else {
-        write_word(window, forgame());
     }
-    true
 }
 
-/// Put ForGame's vtable back; true when the copy was on the window.
+/// Put back the vtable the window had before the copy; true when the copy was on the window.
 pub fn restore(menu: u32) -> bool {
     let Some(window) = window(menu) else { return false };
-    if word(window) != ours() {
-        return false;
-    }
+    let Some(before) = SWAP.off(word(window), ours()) else { return false };
     OPEN.store(false, Ordering::Release);
     navigation::reset();
     picker::reset();
     crate::wrap::restore();
     disabled::restore();
-    write_word(window, forgame());
+    write_word(window, before);
     true
 }
 

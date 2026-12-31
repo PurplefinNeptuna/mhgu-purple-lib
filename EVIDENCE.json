@@ -727,5 +727,15 @@
     "with": "Purple-lib Tester r23",
     "other_mods": "Custom Arena 2.2.0 and the Kat mods (KatLib, KatEquipmentBox, KatSmithy) were off. Two earlier launches crashed: in Custom Arena opening a rom: path, and in KatEquipmentBox 1.1.0-rc1 calling katlib_menu_colors at address 0 (logs r43-eden-2026-12-20.txt and -b.txt).",
     "accepted": "Gameplay-accepted on Eden."
+  },
+  "refused_vtable_r43_recomp_2026_12_31": {
+    "log_copy": "work/purple-lib/runs/recomp-20261231-1239.txt",
+    "mods": "Purple-lib r43, Definitive Edition 6.3.0",
+    "quotes": [
+      "mhgu-de: options vtable copy at 2fb87f8: ok",
+      "[purple-lib] the Options window (village/hub start menu) has an unknown vtable; left as the game's"
+    ],
+    "count": "the warning appears 7 times",
+    "finding": "Definitive Edition 6.3.0 gives the Options window its own vtable at 0x5e6f3c. r43 took only the game's or its own, so Mod Options opened the game's Options. 6.3.1 changes the game's vtable in place instead."
   }
 }

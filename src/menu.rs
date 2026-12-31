@@ -152,18 +152,14 @@ pub extern "C" fn submenu_help(menu: u32) {
     }
 }
 
-/// The Options runner, both menus. Before its open step the window gets the vtable its submenu
-/// row needs; when the runner hands back (window closed) ForGame's is put back.
+/// The Options runner, both menus. Before its open step the window gets our vtable for Mod Options;
+/// when the runner hands back (window closed) the one it had is put back.
 pub extern "C" fn options_runner(menu: u32) -> u32 {
     if ACTIVE.load(Ordering::Acquire) && word(menu + MENU_STEP) == 0 {
         // After an outside move the submenu was skipped, so +0x50 still holds an older choice.
         let row = word(menu + MENU_ROW);
         let mods = active() && options_menu(menu).is_some() && row == ROW_MOD_OPTIONS && !moved();
-        if !window::prepare(menu, mods) && mods {
-            EVENTS.push(Event::Foreign {
-                menu: menu_code(menu_of(menu)),
-            });
-        }
+        window::prepare(menu, mods);
     }
     let result = call_original!(OPTIONS_RUNNER, fn(u32) -> u32, menu);
     if result != 0 && ACTIVE.load(Ordering::Acquire) && window::restore(menu) {

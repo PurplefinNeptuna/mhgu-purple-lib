@@ -1,6 +1,8 @@
 # Purple-lib: development
 
-**Current state.** r43 is PUBLISHED as the GitHub release `r43`, accepted on MHGURecomp and Eden. It is API version 6: pages of 0 to
+**Current state.** r44 is a DEVELOPMENT candidate, not run in game. It opens Mod Options whichever vtable
+another mod gave the Options window. r43 is the last accepted build, PUBLISHED on GitHub, with MHGURecomp and Eden
+runs. Both are API version 6: pages of 0 to
 65,535 rows, `rows` (rows counted as a page opens), shared pages (`ANY_ROW`), and 65,535 pages and
 topics of each kind, in memory sized by what mods register. A child page's own help now shows that
 page's title. Purple-lib Tester (`mods/purple-lib-tester`) uses every feature. Please do Better
@@ -81,8 +83,8 @@ logs them and runs the mods' `closed` and `open` there. Log lines are listed in 
 - Add a field anywhere but the end of an API record, or make a new field required: a mod built for an earlier header sends a shorter record.
 - Add an entry anywhere but the end of `api::Api`, or remove an export: a mod built for an earlier header reads the table by position, and version 2 mods find the exports by name.
 - Rely on the pad records alone to block the game's buttons: MHGURecomp's game actions build the views from its own bindings.
-- Check ForGame's update slot 0x4c at start: other plugins patch it in the game's vtable before
-  Purple-lib starts, and the copy calls `0x5e7000` directly anyway. `scripts/verify.py` still checks it in the pinned main.
+- Compare the Options window's vtable or ForGame's slots in game: other mods change both, and a refusal
+  closes every mod's settings. `scripts/verify.py` checks the slots in the pinned main.
 - Compare the top cursor between frames to find another plugin's move: each menu's slot 0x48 list
   setup resets it through `0x67006c` too.
 - Give the window 0 rows: it then draws eight (`0x5e63c0`).

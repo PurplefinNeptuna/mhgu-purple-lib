@@ -1,6 +1,8 @@
 //! The Options window, `cUIOOptionWindowForGame`: the native functions the plugin calls on it,
 //! its vtable slots, its fields and the row record. Offsets are main-relative; field offsets are
 //! from the window or the record.
+use core::sync::atomic::{AtomicU32, Ordering};
+
 /// Native functions the plugin calls, checked by signature window before any hook.
 pub const BASE_REDRAW: u32 = 0x5e635c;
 /// The base update ForGame's update `0x5e7000` tail-calls.
@@ -15,11 +17,10 @@ pub const FORGAME_VTABLE: u32 = 0x1772c88;
 /// Vtable words the copy holds, from two words before the table (its header) to slot 0xa0.
 pub const VTABLE_HEADER_WORDS: usize = 2;
 pub const VTABLE_WORDS: usize = 0xa4 / 4;
-/// ForGame slots whose values identify the class before the copy is made: slot, main offset.
-/// `scripts/verify.py` checks every entry against the pinned main.
+/// ForGame slots that show `FORGAME_VTABLE` is the class's table: slot, main offset. Only
+/// `scripts/verify.py` checks them, against the pinned main: another plugin may change them in game.
 /// Slot 0x84, which the copy replaces, is empty in ForGame (`bx lr`).
-/// Slot 0x4c, the update, is left out: another plugin may patch it in the game's vtable before
-/// Purple-lib starts. The copy calls `disabled::FORGAME_UPDATE` directly and never reads that slot.
+/// The copy calls `disabled::FORGAME_UPDATE` directly and never reads slot 0x4c, the update.
 /// `0x5e7000` tail-calls the base update while byte +0x85 is 0 (open and close write 0; no
 /// write of its other mode, 10, is in the window's code) and returns for other values.
 pub const FORGAME_SLOTS: [(u32, u32); 5] =
@@ -60,3 +61,23 @@ pub const RECORD_LABELS: u32 = 0x10; // 16 char*
 pub const KIND_LABELS: u32 = 8;
 /// Menu tone for a cursor step, as the window plays for a value change.
 pub const TONE_MOVE: u32 = 4;
+
+/// The vtable the Options window had before Purple-lib's copy went on. Another plugin may have given
+/// the window its own, so it is never compared, only kept and put back.
+pub struct Swap(AtomicU32);
+
+impl Swap {
+    pub const fn new() -> Swap {
+        Swap(AtomicU32::new(0))
+    }
+    /// Before the copy `ours` goes on a window that has `current`.
+    pub fn on(&self, current: u32, ours: u32) {
+        if current != ours {
+            self.0.store(current, Ordering::Relaxed);
+        }
+    }
+    /// The vtable to put back on a window that has `current`; None when the copy is not on it.
+    pub fn off(&self, current: u32, ours: u32) -> Option<u32> {
+        (current == ours).then(|| self.0.load(Ordering::Relaxed))
+    }
+}

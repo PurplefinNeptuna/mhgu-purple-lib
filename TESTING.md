@@ -1,14 +1,14 @@
-# Testing Purple-lib r43
+# Testing Purple-lib r44
 
-r43 takes longer pages, more pages and more help topics. It counts a page's rows each time the page
-opens, and lets many rows open one shared page. Purple-lib Tester r23 uses all of it and checks most of
-it by itself: install both and follow its [TESTING.md](../purple-lib-tester/TESTING.md).
+r44 opens Mod Options even when another mod gave the Options window its own vtable, as Definitive Edition
+6.3.0 does. Nothing else changed.
 
 ## Steps
 
-1. Install Purple-lib r43 and Purple-lib Tester r23 beside your usual Mod Options mods.
-2. Follow the tester's steps on MHGURecomp.
-3. Open Mod Options and change one row on another mod's page. It works as before.
+1. Install Purple-lib r44 beside Definitive Edition and your usual Mod Options mods.
+2. Open Start > Options > Mod Options, change one row and close it.
+3. Open the game's own Options. Definitive Edition's Quest End Skip row is on the last page and changes.
+4. Open Mod Options once more.
 
 Send `recomplog.txt`, which MHGURecomp replaces at every launch.
 
@@ -18,7 +18,7 @@ All start with `[purple-lib]`.
 
 | Line | Meaning |
 | --- | --- |
-| `r43 loaded: 16 hooks; API version 6` | Every hook installed and the window copy built |
+| `r44 loaded: 16 hooks; API version 6` | Every hook installed and the window copy built |
 | `Korean patch: the game's English item text is Korean; language 6` | A Korean patch was found: Purple-lib's words in Korean, mods get language 6. Before `purplelib_on_register called`: found at the first update |
 | `help bar text: CLASS in BAR, AutoWrap N, AutoScale M; AutoWrap 2 while Mod Options is open` | The help bar's text was found, in help bar class BAR; its own AutoWrap and AutoScale, and what Purple-lib sets |
 | `help bar text not found (step N, help bar vtable 0x...); its wrapping is left as the game's` | The lookup stopped at step N (1 the help bar or its class, 2 its GUI, 3 the instance, 4 the part, 5 not a text class): send the log |
@@ -35,6 +35,6 @@ All start with `[purple-lib]`.
 | `no memory ...` | The shared memory is full: send the log |
 | `refused at the check`, `help topics not added`, `topics left out` | A mod's registration was refused: send the log |
 | `Mod Options set N ("title") left out: reason` | A page opened from a page row was refused (no parent, not a page row, a second page for one row, a second shared page, more than 16 deep, or a loop): send the log |
-| `Options submenu not added`, `unknown vtable`, `events dropped`, `item text table unreadable` | Problems: send the log |
+| `Options submenu not added`, `events dropped`, `item text table unreadable` | Problems: send the log |
 | `the game refused to open a Mod Options help screen` | (−) on a page with help, but the game did not open it: send the log |
 | `Inactive: ...` | Purple-lib refused to start; nothing was changed |

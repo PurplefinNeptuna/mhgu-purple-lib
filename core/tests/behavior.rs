@@ -183,7 +183,6 @@ fn events_survive_packing() {
             rows: 1,
             help: 7,
         },
-        Event::Foreign { menu: 1 },
         Event::Closed { forced: true },
         Event::Closed { forced: false },
         Event::HelpOpen { number: 31 },
@@ -210,13 +209,13 @@ fn events_survive_packing() {
 fn a_full_ring_drops_the_newest_and_counts_it() {
     let ring = Ring::new();
     for i in 0..RING + 3 {
-        ring.push(Event::Foreign { menu: (i % 2) as u8 });
+        ring.push(Event::HelpOpen { number: i as u16 });
     }
     assert_eq!(ring.take_dropped(), 3);
     assert_eq!(ring.take_dropped(), 0);
     let mut n = 0;
     while let Some(event) = ring.pop() {
-        assert_eq!(event, Event::Foreign { menu: (n % 2) as u8 });
+        assert_eq!(event, Event::HelpOpen { number: n as u16 });
         n += 1;
     }
     assert_eq!(n, RING);
@@ -292,4 +291,18 @@ fn holding_left_or_right_steps_on_the_game_s_repeat_bits_but_not_on_the_press() 
     );
     assert_eq!(range.repeat(0, 0, PAD_LEFT), Step::Ignore, "a real end");
     assert_eq!(range.repeat(50, 0, 0x10 | 0x40), Step::Ignore, "Up and Down");
+}
+
+#[test]
+fn the_window_gets_back_the_vtable_it_had() {
+    let (ours, game, other) = (0x5000, 0x1000, 0x2000);
+    let swap = Swap::new();
+    // The copy is not on the window: nothing to put back.
+    assert_eq!(swap.off(other, ours), None);
+    for before in [game, other] {
+        swap.on(before, ours);
+        // A second open without a close in between keeps the first vtable.
+        swap.on(ours, ours);
+        assert_eq!(swap.off(ours, ours), Some(before));
+    }
 }
