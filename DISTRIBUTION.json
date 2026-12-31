@@ -2,17 +2,17 @@
   "schema_version": 1,
   "mod": "purple-lib",
   "status": "DEVELOPMENT",
-  "reason": "Mod Options opens whichever vtable another mod gave the game's Options window, and puts that one back; start-up no longer compares the Options vtable entries.",
+  "reason": "Start menu submenus sit on an even layout line, so their border no longer breaks partway across at 1080p.",
   "publication": {
     "published": false,
     "url": null,
     "date": null
   },
   "runtime_platform": "switch",
-  "version": "r44",
+  "version": "r45",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r44-candidate.zip",
-  "runtime_test": "r44 has not run. See EVIDENCE.json.",
+  "archive": "purple-lib-r45-candidate.zip",
+  "runtime_test": "r45 has not run. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
     "mods/purple-lib/DISTRIBUTION_NOTICES.md",
@@ -98,7 +98,7 @@
     "TESTING.md": "mods/purple-lib/TESTING.md"
   },
   "archives": {
-    "purple-lib-api-r44.zip": {
+    "purple-lib-api-r45.zip": {
       "purple-lib-book/.nojekyll": "mods/purple-lib/book/html/.nojekyll",
       "purple-lib-book/404.html": "mods/purple-lib/book/html/404.html",
       "purple-lib-book/ayu-highlight.css": "mods/purple-lib/book/html/ayu-highlight.css",
@@ -197,7 +197,7 @@
     "manual": [
       "mods/purple-lib/EVIDENCE.json"
     ],
-    "static_summary": "r44 builds, and its host tests and verify pass. A host test keeps and puts back a vtable that is not the game's. Gameplay NOT RUN.",
+    "static_summary": "r45: not built yet.",
     "manual_summary": "r43 works on MHGURecomp (\"yes all working\") and Eden (\"all working now in eden\") with Purple-lib Tester r23. r34 works on MHGURecomp and Eden with Purple-lib Tester r22 and Skin Loader r27: a picker list sets the value under the cursor, and B puts the old one back (\"ok, both ran on eden, and all works well\"). r33 works on Eden and r32 on MHGURecomp: disabled rows and empty help lines. r31 works on Eden and MHGURecomp: long help lines wrap at a space, about 65 characters a row, 3 rows fit. r22 works on Eden and MHGURecomp 0.17.5."
   },
   "dependencies": [
@@ -209,14 +209,14 @@
   ],
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
-      "source": "build/purple-lib/candidates/r44/package/romfs/nativeNX/plugins/purple_lib.nro",
+      "source": "build/purple-lib/candidates/r45/package/romfs/nativeNX/plugins/purple_lib.nro",
       "sha256": ""
     },
     "manifest.json": {
-      "source": "build/purple-lib/candidates/r44/package/manifest.json",
+      "source": "build/purple-lib/candidates/r45/package/manifest.json",
       "sha256": ""
     }
   },
-  "candidate": "build/purple-lib/candidates/r44/delivery",
+  "candidate": "build/purple-lib/candidates/r45/delivery",
   "candidate_builder": "scripts/build.py"
 }
