@@ -1,8 +1,8 @@
 # Purple-lib: development
 
-**Current state.** r45 is READY_TO_DISTRIBUTE, accepted on MHGURecomp. It puts start menu submenus
+**Current state.** r45 is PUBLISHED as the GitHub release `r45`, accepted on MHGURecomp. It puts start menu submenus
 on an even line for a clean border at 1080p, and opens Mod Options whichever vtable another mod gave the Options
-window (that case has not run). r43 is PUBLISHED on GitHub, with MHGURecomp and Eden runs. Both are API version 6: pages of 0 to
+window (that case has not run). r43 is the last build accepted on Eden. Both are API version 6: pages of 0 to
 65,535 rows, `rows` (rows counted as a page opens), shared pages (`ANY_ROW`), and 65,535 pages and
 topics of each kind, in memory sized by what mods register. A child page's own help now shows that
 page's title. Purple-lib Tester (`mods/purple-lib-tester`) uses every feature. Please do Better
