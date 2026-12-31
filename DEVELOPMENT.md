@@ -1,6 +1,6 @@
 # Purple-lib: development
 
-**Current state.** r45 is a DEVELOPMENT candidate, accepted on MHGURecomp. It puts start menu submenus
+**Current state.** r45 is READY_TO_DISTRIBUTE, accepted on MHGURecomp. It puts start menu submenus
 on an even line for a clean border at 1080p, and opens Mod Options whichever vtable another mod gave the Options
 window (that case has not run). r43 is PUBLISHED on GitHub, with MHGURecomp and Eden runs. Both are API version 6: pages of 0 to
 65,535 rows, `rows` (rows counted as a page opens), shared pages (`ANY_ROW`), and 65,535 pages and

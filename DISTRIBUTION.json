@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "mod": "purple-lib",
-  "status": "DEVELOPMENT",
+  "status": "READY_TO_DISTRIBUTE",
   "reason": "Start menu submenus sit on an even layout line, so their border no longer breaks partway across at 1080p.",
   "publication": {
     "published": false,
@@ -11,7 +11,7 @@
   "runtime_platform": "switch",
   "version": "r45",
   "package_name": "Purple-lib",
-  "archive": "purple-lib-r45-candidate.zip",
+  "archive": "purple-lib-r45.zip",
   "runtime_test": "r45 accepted on MHGURecomp. See EVIDENCE.json.",
   "runtime_active": true,
   "notices": [
@@ -210,13 +210,15 @@
   "payloads": {
     "romfs/nativeNX/plugins/purple_lib.nro": {
       "source": "build/purple-lib/candidates/r45/package/romfs/nativeNX/plugins/purple_lib.nro",
-      "sha256": ""
+      "sha256": "c0346751a1b4b6e573b4e4c57b318e627ca19492cb586190e8296fb1b8c501ce"
     },
     "manifest.json": {
       "source": "build/purple-lib/candidates/r45/package/manifest.json",
-      "sha256": ""
+      "sha256": "1954cde77471ec009ece73fd6281e9802761bb996bc6565c69ec4cb27ddf6bab"
     }
   },
-  "candidate": "build/purple-lib/candidates/r45/delivery",
-  "candidate_builder": "scripts/build.py"
+  "approval": {
+    "date": "2027-01-01",
+    "basis": "The user accepted the r45 run on MHGURecomp (\"ok, its working\") and asked for release (\"promote, then publish\"), NRO c0346751a1b4b6e573b4e4c57b318e627ca19492cb586190e8296fb1b8c501ce."
+  }
 }
